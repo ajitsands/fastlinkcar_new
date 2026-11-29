@@ -142,16 +142,27 @@ class AA_PDF extends TCPDF
         }
 
         $this->SetTextColor($accentRgb[0], $accentRgb[1], $accentRgb[2]);
-        $this->SetFont('helvetica', 'B', 16);
-        $this->SetXY(20, 7);
-        $this->Cell(0, 8, strtoupper($ps['company_name'] ?? 'FAST LINK'), 0, 1, 'R');
+        $this->SetFont('helvetica', 'B', 15);
+        $this->SetXY(20, 6);
+        $this->Cell(0, 7, strtoupper($ps['company_name'] ?? 'FAST LINK'), 0, 1, 'R');
         $this->SetTextColor(70, 70, 70);
-        $this->SetFont('helvetica', '', 9);
-        $subLine = !empty($ps['header_address']) ? $ps['header_address'] : ($ps['header_subtitle'] ?? 'Kingdom of Bahrain');
-        $this->Cell(0, 5, $subLine, 0, 1, 'R');
+        $this->SetFont('helvetica', '', 8.5);
+        if (!empty($ps['header_subtitle'])) {
+            $this->Cell(0, 4.5, $ps['header_subtitle'], 0, 1, 'R');
+        }
+        $addrLine = trim((string)($ps['header_address'] ?? ''));
+        if ($addrLine !== '') {
+            $this->Cell(0, 4.5, $addrLine, 0, 1, 'R');
+        }
+        $contactParts = [];
+        if (!empty($ps['header_phone'])) $contactParts[] = 'Tel: ' . $ps['header_phone'];
+        if (!empty($ps['header_email'])) $contactParts[] = 'Email: ' . $ps['header_email'];
+        if (!empty($contactParts)) {
+            $this->Cell(0, 4.5, implode('  |  ', $contactParts), 0, 1, 'R');
+        }
         $this->SetDrawColor($accentRgb[0], $accentRgb[1], $accentRgb[2]);
         $this->SetLineWidth(0.5);
-        $this->Line(20, 28, $this->getPageWidth() - 15, 28);
+        $this->Line(20, 30, $this->getPageWidth() - 15, 30);
     }
 
    public function Footer()
@@ -198,37 +209,22 @@ class AA_PDF extends TCPDF
     }
 
     /* --------------------------
-       FOOTER LINE
+       FOOTER LINE & NOTE
     -------------------------- */
-    $this->SetY(-30);
+    $this->SetY(-22);
     $this->SetDrawColor($accentRgb[0], $accentRgb[1], $accentRgb[2]);
     $this->Line(20, $this->GetY(), $page_w - 15, $this->GetY());
     $this->Ln(2);
 
-    /* --------------------------
-       COMPANY CONTACT DETAILS
-    -------------------------- */
     if (!empty($ps['show_footer'])) {
-        $this->SetFont('dejavusans', '', 8);
-        $this->SetTextColor(60, 70, 85);
-        $fPhone = htmlspecialchars((string)($ps['header_phone'] ?? ''));
-        $fEmail = htmlspecialchars((string)($ps['header_email'] ?? ''));
-        $fAddr  = htmlspecialchars((string)($ps['header_address'] ?? ''));
-        $fText  = htmlspecialchars((string)($ps['footer_text'] ?? ''));
-
-        $html = '
-        <table width="100%" cellpadding="1">
-            <tr>
-                <td width="35%"><b>' . $fPhone . '</b></td>
-                <td width="30%" align="center"><b>' . $fEmail . '</b></td>
-                <td width="35%" align="right"><b>' . $fAddr . '</b></td>
-            </tr>' . ($fText !== '' ? '
-            <tr>
-                <td colspan="3" align="center" style="font-size:7.5pt; color:#64748b;">' . $fText . '</td>
-            </tr>' : '') . '
-        </table>';
-
-        $this->writeHTML($html, true, false, true, false, '');
+        $fText = trim((string)($ps['footer_text'] ?? ''));
+        $fNote = trim((string)($ps['footer_note'] ?? ''));
+        $line = $fText !== '' ? $fText : $fNote;
+        if ($line !== '') {
+            $this->SetFont('dejavusans', '', 8);
+            $this->SetTextColor(100, 116, 139);
+            $this->Cell(0, 4.5, $line, 0, 1, 'C');
+        }
     }
 
     /* --------------------------

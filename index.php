@@ -79,8 +79,11 @@ if (!empty($_SERVER['HTTP_HOST'])) {
     $reqHost    = $_SERVER['HTTP_HOST'];
     $envBase    = $_ENV['BASE_URL'] ?? '';
     $envHost    = $envBase !== '' ? strtolower((string)parse_url($envBase, PHP_URL_HOST)) : '';
+    $envPort    = $envBase !== '' ? (string)parse_url($envBase, PHP_URL_PORT) : '';
+    $envHostPort = $envHost . ($envPort !== '' ? ':' . $envPort : '');
+    $reqHostPort = strtolower($reqHost);
     $reqHostLow = strtolower(explode(':', $reqHost)[0]);
-    if ($envBase === '' || $envBase === '/' || $envHost !== $reqHostLow) {
+    if ($envBase === '' || $envBase === '/' || $envHostPort !== $reqHostPort) {
         $resolvedBase = $reqScheme . '://' . $reqHost . '/';
         $_ENV['BASE_URL'] = $resolvedBase;
         $_SERVER['BASE_URL'] = $resolvedBase;

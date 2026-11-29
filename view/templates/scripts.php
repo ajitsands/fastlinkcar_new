@@ -137,7 +137,14 @@
 			const logo = document.getElementById('companyLogo');
 
 			if (savedLogo && logo) {
-				logo.src = savedLogo;
+				try {
+					const u = new URL(savedLogo, window.location.origin);
+					if (u.origin === window.location.origin) {
+						logo.src = savedLogo;
+					} else {
+						localStorage.removeItem('selectedCompanyLogo');
+					}
+				} catch (e) {}
 			}
 		});
 

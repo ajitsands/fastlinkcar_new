@@ -386,72 +386,116 @@ foreach ($p as $k => $v) {
     $w[$k] = ($v / $total_p) * $availWidth;
 }
 
-$pdf->SetFillColor(220, 220, 220);
+$pdf->SetFillColor($accentRgb[0], $accentRgb[1], $accentRgb[2]);
+$pdf->SetTextColor(255, 255, 255);
+$pdf->SetDrawColor(200, 210, 225);
 $pdf->SetFont('helvetica', 'B', $font_size_table);
 
-$h_h = 20;
+$h_h = 13;
 
 $pdf->MultiCell($w['no'],      $h_h, 'No',                 1, 'C', 1, 0, '', '', true, 0, false, true, $h_h, 'M');
-$pdf->MultiCell($w['car'],     $h_h, 'Type of Car',        1, 'C', 1, 0, '', '', true, 0, false, true, $h_h, 'M');
-$pdf->MultiCell($w['service'], $h_h, 'Service Type',       1, 'C', 1, 0, '', '', true, 0, false, true, $h_h, 'M');
+$pdf->MultiCell($w['car'],     $h_h, 'Item / Vehicle',     1, 'C', 1, 0, '', '', true, 0, false, true, $h_h, 'M');
+$pdf->MultiCell($w['service'], $h_h, 'Service',            1, 'C', 1, 0, '', '', true, 0, false, true, $h_h, 'M');
 $pdf->MultiCell($w['period'],  $h_h, 'Period',             1, 'C', 1, 0, '', '', true, 0, false, true, $h_h, 'M');
 $pdf->MultiCell($w['months'],  $h_h, 'Duration',           1, 'C', 1, 0, '', '', true, 0, false, true, $h_h, 'M');
 $pdf->MultiCell($w['qty'],     $h_h, 'Qty',                1, 'C', 1, 0, '', '', true, 0, false, true, $h_h, 'M');
-
 $pdf->MultiCell($w['unit'],    $h_h, "Unit Price\n(BHD)",  1, 'C', 1, 0, '', '', true, 0, false, true, $h_h, 'M');
-$pdf->MultiCell($w['excl'],    $h_h, "Amount Excl.\nVAT",  1, 'C', 1, 0, '', '', true, 0, false, true, $h_h, 'M');
-
+$pdf->MultiCell($w['excl'],    $h_h, "Excl. VAT\n(BHD)",   1, 'C', 1, 0, '', '', true, 0, false, true, $h_h, 'M');
 $pdf->MultiCell($w['vat_p'],   $h_h, "VAT\n%",             1, 'C', 1, 0, '', '', true, 0, false, true, $h_h, 'M');
-$pdf->MultiCell($w['vat_a'],   $h_h, "VAT\nAmount",        1, 'C', 1, 0, '', '', true, 0, false, true, $h_h, 'M');
+$pdf->MultiCell($w['vat_a'],   $h_h, "VAT Amt\n(BHD)",     1, 'C', 1, 0, '', '', true, 0, false, true, $h_h, 'M');
+$pdf->MultiCell($w['incl'],    $h_h, "Total\n(BHD)",       1, 'C', 1, 1, '', '', true, 0, false, true, $h_h, 'M');
 
-$pdf->MultiCell($w['incl'],    $h_h, "Amount Incl.\nVAT",  1, 'C', 1, 1, '', '', true, 0, false, true, $h_h, 'M');
-
+$pdf->SetTextColor(30, 41, 59);
 $pdf->SetFont('helvetica', '', $font_size_table);
 $count = 1;
-$grand_total = 0;
-foreach ($items as $item) {
-    $qty = (float) ($item['qty'] ?? 0);
-    $price = (float) ($item['price'] ?? 0);
-    $vat_p = (float) ($item['vat'] ?? 0);
-    $amount_excl = $qty * $price;
-    $vat_amt = ($amount_excl * $vat_p) / 100;
-    $amount_incl = (float) ($item['total'] ?? ($amount_excl + $vat_amt));
-    $grand_total += $amount_incl;
-    $dur = $item['duration'] . ' ' . $item['rate_type_id'] . ($item['duration'] > 1 ? 's' : '');
-    $period =
-    date('d-M-Y H:i', strtotime($item['period_from'])) .
-    "\nTo\n" .
-    date('d-M-Y H:i', strtotime($item['period_to']));
+$sumExcl = 0;
+$sumVat  = 0;
+$sumIncl = 0;
+if (!is_array($items)) $items = [];
+foreach ($items as $idx => $item) {
+    $qty      = (float)($item['qty'] ?? 0);
+    $durNum   = (float)($item['duration'] ?? 1);
+    $effDur   = $durNum > 0 ? $durNum : 1;
+    $price    = (float)($item['price'] ?? 0);
+    $vat_p    = (float)($item['vat'] ?? 0);
+    $amount_excl = $qty * $effDur * $price;
+    $vat_amt     = ($amount_excl * $vat_p) / 100;
+    $amount_incl = isset($item['total']) && is_numeric($item['total']) ? (float)$item['total'] : ($amount_excl + $vat_amt);
 
+    $sumExcl += $amount_excl;
+    $sumVat  += $vat_amt;
+    $sumIncl += $amount_incl;
+
+    $rateLbl = trim((string)($item['rate_type_id'] ?? ''));
+    $dur = $durNum . ($rateLbl !== '' ? (' ' . $rateLbl . ($durNum > 1 ? 's' : '')) : '');
+    $pFrom = !empty($item['period_from']) ? date('d-M-Y H:i', strtotime($item['period_from'])) : '-';
+    $pTo   = !empty($item['period_to']) ? date('d-M-Y H:i', strtotime($item['period_to'])) : '-';
+    $period = ($pFrom !== '-' || $pTo !== '-') ? ($pFrom . "\nto\n" . $pTo) : '-';
+
+    $fill = ($idx % 2 === 1) ? 1 : 0;
+    $pdf->SetFillColor(248, 250, 253);
     $h_r = 14;
-    $pdf->MultiCell($w['no'], $h_r, $count++, 1, 'C', 0, 0, '', '', true, 0, false, true, $h_r, 'M');
-    $pdf->MultiCell($w['car'], $h_r, $item['item_name'] ?? '-', 1, 'L', 0, 0, '', '', true, 0, false, true, $h_r, 'M');
-    $pdf->MultiCell($w['service'], $h_r, $item['service_type'] ?? "Rental Without Driver", 1, 'L', 0, 0, '', '', true, 0, false, true, $h_r, 'M');
-    $pdf->MultiCell($w['period'], $h_r, ($period ?? "") , 1, 'C', 0, 0, '', '', true, 0, false, true, $h_r, 'M');
-    $pdf->MultiCell($w['months'], $h_r, $dur ?? 1, 1, 'C', 0, 0, '', '', true, 0, false, true, $h_r, 'M');
-    $pdf->MultiCell($w['qty'], $h_r, $item['qty'] ?? 0, 1, 'C', 0, 0, '', '', true, 0, false, true, $h_r, 'M');
-    $pdf->MultiCell($w['unit'], $h_r, number_format($price, 3), 1, 'R', 0, 0, '', '', true, 0, false, true, $h_r, 'M');
-    $pdf->MultiCell($w['excl'], $h_r, number_format($amount_excl, 3), 1, 'R', 0, 0, '', '', true, 0, false, true, $h_r, 'M');
-    $pdf->MultiCell($w['vat_p'], $h_r, $vat_p . '%', 1, 'C', 0, 0, '', '', true, 0, false, true, $h_r, 'M');
-    $pdf->MultiCell($w['vat_a'], $h_r, number_format($vat_amt, 3), 1, 'R', 0, 0, '', '', true, 0, false, true, $h_r, 'M');
-    $pdf->MultiCell($w['incl'], $h_r, number_format($amount_incl, 3), 1, 'R', 0, 1, '', '', true, 0, false, true, $h_r, 'M');
+    $pdf->MultiCell($w['no'], $h_r, $count++, 1, 'C', $fill, 0, '', '', true, 0, false, true, $h_r, 'M');
+    $pdf->MultiCell($w['car'], $h_r, $item['item_name'] ?? '-', 1, 'L', $fill, 0, '', '', true, 0, false, true, $h_r, 'M');
+    $pdf->MultiCell($w['service'], $h_r, $item['service_type'] ?? 'Rental Without Driver', 1, 'L', $fill, 0, '', '', true, 0, false, true, $h_r, 'M');
+    $pdf->MultiCell($w['period'], $h_r, $period, 1, 'C', $fill, 0, '', '', true, 0, false, true, $h_r, 'M');
+    $pdf->MultiCell($w['months'], $h_r, $dur, 1, 'C', $fill, 0, '', '', true, 0, false, true, $h_r, 'M');
+    $pdf->MultiCell($w['qty'], $h_r, $qty, 1, 'C', $fill, 0, '', '', true, 0, false, true, $h_r, 'M');
+    $pdf->MultiCell($w['unit'], $h_r, number_format($price, 3), 1, 'R', $fill, 0, '', '', true, 0, false, true, $h_r, 'M');
+    $pdf->MultiCell($w['excl'], $h_r, number_format($amount_excl, 3), 1, 'R', $fill, 0, '', '', true, 0, false, true, $h_r, 'M');
+    $pdf->MultiCell($w['vat_p'], $h_r, $vat_p . '%', 1, 'C', $fill, 0, '', '', true, 0, false, true, $h_r, 'M');
+    $pdf->MultiCell($w['vat_a'], $h_r, number_format($vat_amt, 3), 1, 'R', $fill, 0, '', '', true, 0, false, true, $h_r, 'M');
+    $pdf->MultiCell($w['incl'], $h_r, number_format($amount_incl, 3), 1, 'R', $fill, 1, '', '', true, 0, false, true, $h_r, 'M');
 }
 
-$pdf->SetFillColor(27, 61, 148);
-$pdf->SetTextColor(255, 255, 255);
-$pdf->SetFont('helvetica', 'B', 10);
+// Totals & Discount Summary
+$subtotalBeforeVat = (isset($data['subtotal']) && (float)$data['subtotal'] > 0) ? (float)$data['subtotal'] : $sumExcl;
+$discountPct       = (float)($data['total_discount'] ?? 0);
+$discountAmt       = (float)($data['total_discount_amount'] ?? 0);
+$afterDiscount     = (isset($data['after_discount_amount']) && (float)$data['after_discount_amount'] > 0)
+    ? (float)$data['after_discount_amount']
+    : max(0, $subtotalBeforeVat - $discountAmt);
+$finalVatTotal     = (isset($data['vat_total']) && (float)$data['vat_total'] > 0) ? (float)$data['vat_total'] : $sumVat;
+$finalGrandTotal   = (isset($data['grand_total']) && (float)$data['grand_total'] > 0) ? (float)$data['grand_total'] : $sumIncl;
+
 $total_w_label = array_sum(array_slice(array_values($w), 0, 10));
-$pdf->Cell($total_w_label, 10, 'NET TOTAL', 1, 0, 'R', 1);
-$pdf->Cell($w['incl'], 10, number_format($grand_total, 3), 1, 1, 'R', 1);
+$pdf->SetFillColor(244, 247, 255);
+$pdf->SetTextColor(30, 41, 59);
+$pdf->SetFont('helvetica', 'B', 8.5);
+$pdf->Cell($total_w_label, 7, 'Subtotal (Excl. VAT)', 1, 0, 'R', 1);
+$pdf->Cell($w['incl'], 7, number_format($subtotalBeforeVat, 3), 1, 1, 'R', 1);
+
+if ($discountPct > 0 || $discountAmt > 0) {
+    $pdf->SetTextColor(185, 28, 28);
+    $discLabel = 'Discount' . ($discountPct > 0 ? ' (' . rtrim(rtrim(number_format($discountPct, 2), '0'), '.') . '%)' : '');
+    $pdf->Cell($total_w_label, 7, $discLabel, 1, 0, 'R', 1);
+    $pdf->Cell($w['incl'], 7, '-' . number_format($discountAmt, 3), 1, 1, 'R', 1);
+
+    $pdf->SetTextColor(30, 41, 59);
+    $pdf->Cell($total_w_label, 7, 'After Discount', 1, 0, 'R', 1);
+    $pdf->Cell($w['incl'], 7, number_format($afterDiscount, 3), 1, 1, 'R', 1);
+}
+
+$pdf->SetTextColor(30, 41, 59);
+$pdf->Cell($total_w_label, 7, 'VAT Total', 1, 0, 'R', 1);
+$pdf->Cell($w['incl'], 7, number_format($finalVatTotal, 3), 1, 1, 'R', 1);
+
+$pdf->SetFillColor($accentRgb[0], $accentRgb[1], $accentRgb[2]);
+$pdf->SetTextColor(255, 255, 255);
+$pdf->SetFont('helvetica', 'B', 9.5);
+$pdf->Cell($total_w_label, 9, 'NET TOTAL (BHD)', 1, 0, 'R', 1);
+$pdf->Cell($w['incl'], 9, number_format($finalGrandTotal, 3), 1, 1, 'R', 1);
 
 // Notes section
 $pdf->Ln(4);
-$pdf->SetTextColor(27, 61, 148);
+$pdf->SetTextColor($accentRgb[0], $accentRgb[1], $accentRgb[2]);
 $pdf->SetFont('helvetica', 'B', 10);
-$pdf->Cell(0, 5, 'Note :', 0, 1);
+$pdf->Cell(0, 5, 'Terms & Notes :', 0, 1);
 $pdf->SetTextColor(0, 0, 0);
-$pdf->SetFont('helvetica', '', 10);
-$display_notes = !empty($custom_notes) ? $custom_notes : "We feel certain you will find our quotation meeting with your kind approval. If you require any further information, please feel free to contact us on 39000199";
+$pdf->SetFont('helvetica', '', 9.5);
+$compPhone = !empty($printSettings['header_phone']) ? $printSettings['header_phone'] : '';
+$defaultNote = 'We feel certain you will find our quotation meeting with your kind approval.' . ($compPhone !== '' ? ' For further information, please contact us on ' . $compPhone . '.' : '');
+$display_notes = !empty($custom_notes) ? $custom_notes : $defaultNote;
 $pdf->writeHTML($display_notes, true, false, true, false, 'L');
 
 $total_pages = $pdf->getNumPages();
@@ -464,47 +508,20 @@ if ($pdf->GetY() > ($pdf->getPageHeight() - $sig_threshold)) {
     $pdf->AddPage();
 }
 
-$pdf->Ln(8);
+$pdf->Ln(6);
 
 $pdf->SetTextColor(0, 0, 0);
-$pdf->SetFont('helvetica', '', 10);
+$pdf->SetFont('helvetica', '', 9.5);
+$pdf->MultiCell(0, 5, 'Thank you for your interest in our services. We look forward to serving you.', 0, 'L', false, 1);
 
-$pdf->MultiCell(
-    0,
-    5,
-    'Thank you for your interest in our services. We look forward to serving you.',
-    0,
-    'L',
-    false,
-    1
-);
-
-$pdf->Ln(4);
-
+$pdf->Ln(3);
 $pdf->SetFont('helvetica', 'B', 11);
-$pdf->SetTextColor(27, 61, 148);
+$pdf->SetTextColor($accentRgb[0], $accentRgb[1], $accentRgb[2]);
+$pdf->Cell(0, 6, strtoupper($printSettings['company_name'] ?? 'FAST LINK'), 0, 1, 'L');
 
-$pdf->Cell(
-    0,
-    6,
-    'A.A. CAR RENTAL CO. W.L.L.',
-    0,
-    1,
-    'L'
-);
-
-$pdf->SetTextColor(0, 0, 0);
-
+$pdf->SetTextColor(70, 70, 70);
 $pdf->SetFont('helvetica', '', 9);
-
-$pdf->Cell(
-    0,
-    5,
-    'Authorized Vehicle Rental Services',
-    0,
-    1,
-    'L'
-);
+$pdf->Cell(0, 5, !empty($printSettings['header_subtitle']) ? $printSettings['header_subtitle'] : 'Authorized Vehicle Rental Services', 0, 1, 'L');
 
 
 while (ob_get_level()) {

@@ -393,10 +393,37 @@ include ROOT_PATH . '/view/envinclude.php';
                     if (v.model_price_json) {
                         try {
                             const prices = JSON.parse(v.model_price_json) || [];
-                            const html = prices.filter(p => p.amount).map(p =>
-                                `<div class="d-flex justify-content-between small border-bottom py-1"><span class="text-muted">${esc(p.item)}</span><strong class="text-success">${esc(p.amount)} BHD</strong></div>`
-                            ).join('');
-                            $('#vpPricingList').html(html || '<div class="text-muted small">No pricing configured.</div>');
+                            const groups = { Hour: [], Day: [], Week: [], Month: [], Year: [], Other: [] };
+                            prices.forEach(p => {
+                                if (p.amount !== undefined && p.amount !== null && String(p.amount).trim() !== '') {
+                                    const itemLower = String(p.item || '').toLowerCase();
+                                    let groupName = 'Other';
+                                    if (itemLower.includes('hour')) groupName = 'Hour';
+                                    else if (itemLower.includes('day')) groupName = 'Day';
+                                    else if (itemLower.includes('week')) groupName = 'Week';
+                                    else if (itemLower.includes('month')) groupName = 'Month';
+                                    else if (itemLower.includes('year')) groupName = 'Year';
+
+                                    let displayName = p.item || '';
+                                    if (itemLower.includes('without driver')) displayName = 'W/O Driver';
+                                    else if (itemLower.includes('with driver')) displayName = 'With Driver';
+                                    groups[groupName].push({ name: displayName, amount: p.amount });
+                                }
+                            });
+                            let html = '<div class="row g-2 w-100">';
+                            let hasAny = false;
+                            for (const [gName, items] of Object.entries(groups)) {
+                                if (items.length > 0) {
+                                    hasAny = true;
+                                    html += `<div class="col-6"><div class="border rounded px-2 py-1 bg-lighter"><div class="text-center text-muted fw-bold border-bottom mb-1" style="font-size: 11px;">${esc(gName)}</div>`;
+                                    items.forEach(i => {
+                                        html += `<div class="d-flex justify-content-between align-items-center mb-1"><span class="text-muted" style="font-size: 11px;">${esc(i.name)}</span><strong class="text-success" style="font-size: 11px;">${Number(i.amount || 0).toFixed(3)} BHD</strong></div>`;
+                                    });
+                                    html += '</div></div>';
+                                }
+                            }
+                            html += '</div>';
+                            $('#vpPricingList').html(hasAny ? html : '<div class="text-muted small">No pricing configured.</div>');
                         } catch (e) {}
                     }
                     $('#vehicleProfileModal').modal('show');

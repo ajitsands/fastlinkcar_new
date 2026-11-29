@@ -1331,6 +1331,38 @@ break;
                 $vehicle = $stmt->fetch(PDO::FETCH_ASSOC);
 
                 if ($vehicle) {
+                    // Filter model_price_json to only items currently present in tbl_vehicle_pricing_master (Pricing tab)
+                    try {
+                        $masterItems = $this->varPDOModelObj->varDBPDO
+                            ->query("SELECT ids, price_item FROM tbl_vehicle_pricing_master WHERE price_status = 'Active' ORDER BY ids ASC")
+                            ->fetchAll(PDO::FETCH_ASSOC);
+                        $rawPrices = json_decode((string)($vehicle['model_price_json'] ?? '[]'), true);
+                        $priceById = [];
+                        $priceByName = [];
+                        if (is_array($rawPrices)) {
+                            foreach ($rawPrices as $rp) {
+                                if (isset($rp['ids'])) {
+                                    $priceById[(string)$rp['ids']] = $rp['amount'] ?? '';
+                                }
+                                if (!empty($rp['item'])) {
+                                    $priceByName[strtolower(trim((string)$rp['item']))] = $rp['amount'] ?? '';
+                                }
+                            }
+                        }
+                        $filteredPrices = [];
+                        foreach ($masterItems as $mItem) {
+                            $mId = (string)$mItem['ids'];
+                            $mName = (string)$mItem['price_item'];
+                            $amt = $priceById[$mId] ?? ($priceByName[strtolower(trim($mName))] ?? '');
+                            $filteredPrices[] = [
+                                'ids'    => $mId,
+                                'item'   => $mName,
+                                'amount' => $amt,
+                            ];
+                        }
+                        $vehicle['model_price_json'] = json_encode($filteredPrices);
+                    } catch (\Throwable $ignore) {}
+
                     $vehicle['current_user_name'] = null;
                     $vehicle['current_user_contact'] = null;
                     

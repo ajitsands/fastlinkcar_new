@@ -89,18 +89,13 @@ if (!function_exists('getPrintSettings')) {
         $settings['logo_abs_path'] = file_exists($absLogo) ? $absLogo : '';
         $settings['logo_web_path'] = '../' . $relLogo;
         $settings['logo_base64']   = ($settings['logo_abs_path'] !== '')
-
-        ? ('data:image/' . (strtolower(pathinfo($settings['logo_abs_path'], PATHINFO_EXTENSION)) === 'jpg' ? 'jpeg' : strtolower(pathinfo($settings['logo_abs_path'], PATHINFO_EXTENSION))) . ';base64,' . base64_encode(file_get_contents($settings['logo_abs_path'])))
-        : '';
+            ? base64_encode(file_get_contents($settings['logo_abs_path']))
+            : '';
 
         $relSeal = ltrim(str_replace('\\', '/', (string)($settings['seal_signature_path'] ?? '')), '/');
         $absSeal = $relSeal !== '' ? ($rootDir . '/' . $relSeal) : '';
         $settings['seal_rel_path'] = ($absSeal !== '' && file_exists($absSeal)) ? $relSeal : '';
         $settings['seal_abs_path'] = ($absSeal !== '' && file_exists($absSeal)) ? $absSeal : '';
-
-        return $settings;
-            ? base64_encode(file_get_contents($settings['logo_abs_path']))
-            : '';
 
         // Parse hex accent_color into RGB array [r, g, b] for TCPDF
         $hex = ltrim($settings['accent_color'], '#');

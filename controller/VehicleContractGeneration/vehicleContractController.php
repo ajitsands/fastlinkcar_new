@@ -241,7 +241,7 @@ class VehiclesContractController
             $bookingCompanyId = $this->company_id;
         }
 
-        $companyCode = 'AA'; // Default fallback
+        $companyCode = 'FL'; // Default fallback
         if (!empty($bookingCompanyId) && $bookingCompanyId !== 'all') {
             $stmtComp = $pdo->selectexecuteQuery(
                 "SELECT company_code FROM tbl_company WHERE ids = :company_id",
@@ -1404,7 +1404,7 @@ class VehiclesContractController
                     $this->varPDOModelObj->varDBPDO->beginTransaction();
 
                     // Fetch Company Code
-                    $companyCode = 'AA'; // Default fallback
+                    $companyCode = 'FL'; // Default fallback
                     if (!empty($company_id) && $company_id !== 'all') {
                         $stmtComp = $this->varPDOModelObj->selectexecuteQuery(
                             "SELECT company_code FROM tbl_company WHERE ids = :company_id",

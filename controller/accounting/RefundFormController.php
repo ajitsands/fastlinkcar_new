@@ -3,7 +3,7 @@
 $action = $_POST['action'] ?? $_GET['action'] ?? '';
 
 if ($action == 'save_refund') {
-    $company_code = $_POST['company_code'] ?? 'AA';
+    $company_code = $_POST['company_code'] ?? 'FL';
     $date = $_POST['refund_date'] ?? date('Y-m-d');
     $customer_code = $_POST['customer_code'] ?? '';
     $agreement_no = $_POST['agreement_no'] ?? '';

@@ -238,7 +238,7 @@ class VehiclesContractListController
     
         $year = date('Y');
     
-        $prefix = "AA/$year/AGR/";
+        $prefix = "FL/$year/AGR/";
     
         // Get last agreement number for this year
         $sql = "SELECT agreement_no 

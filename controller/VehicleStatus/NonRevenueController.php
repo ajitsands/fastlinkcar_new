@@ -349,7 +349,7 @@ $this->params[2] = [
           case 'non_revenue_ticket_book':
                   $this->varPDOModelObj->Begin();
                   $year = date("Y");
-                $prefix = "AA/$year/NRT/";
+                $prefix = "FL/$year/NRT/";
                 $book_from = !empty($this->bookingDetails['from_datetime'])
                 ? date('Y-m-d H:i:s', strtotime($this->bookingDetails['from_datetime']))
                 : null;

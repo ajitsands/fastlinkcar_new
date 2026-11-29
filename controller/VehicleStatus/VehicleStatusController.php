@@ -1283,7 +1283,7 @@ $this->params[9] = [
                     
                     $cSql = "SELECT company_code FROM tbl_company WHERE ids = " . intval($this->company_id);
                     $cRes = json_decode($this->varPDOModelObj->ListFromTable($cSql), true);
-                    $company_code = ($cRes['status'] && !empty($cRes['data'])) ? $cRes['data'][0]['company_code'] : 'AA';
+                    $company_code = ($cRes['status'] && !empty($cRes['data'])) ? $cRes['data'][0]['company_code'] : 'FL';
 
                     $prefix = "{$company_code}/$year/RS/";
                 

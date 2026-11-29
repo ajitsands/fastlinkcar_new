@@ -63,7 +63,7 @@ class cashmemoController
         $this->storage_company_name = $_SESSION['company_name'] ?? 1;
         $this->storage_username = $_SESSION['user_name'] ?? '';
         $this->storage_userid = $_SESSION['user_id'] ?? 1;
-        $this->company_code = $_SESSION['company_code'] ?? 'AA';
+        $this->company_code = $_SESSION['company_code'] ?? 'FL';
         $this->allItemSubtotal = $_POST['allItemSubtotal'] ?? null;
         
         if (isset($_POST['company_id']) && !empty($_POST['company_id'])) {

@@ -66,7 +66,7 @@ class InvocieController
         $this->storage_company_name = $_POST['company_name'] ?? $_SESSION['company_name'] ?? '';
         $this->storage_username = $_SESSION['user_name'] ?? '';
         $this->storage_userid = $_SESSION['user_id'] ?? 1;
-        $this->company_code = $_POST['company_code'] ?? $_SESSION['company_code'] ?? 'AA';
+        $this->company_code = $_POST['company_code'] ?? $_SESSION['company_code'] ?? 'FL';
         $this->allItemSubtotal = $_POST['allItemSubtotal'] ?? null;
         
         $this->reference_number  = $_POST['reference_number'] ?? null;

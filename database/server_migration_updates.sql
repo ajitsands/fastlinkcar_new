@@ -80,6 +80,8 @@ CREATE TABLE IF NOT EXISTS tbl_print_settings (
     header_email VARCHAR(255) NULL,
     header_website VARCHAR(255) NULL,
     header_logo VARCHAR(255) NULL,
+    seal_signature_path VARCHAR(500) NULL,
+    signature_path VARCHAR(500) NULL,
     show_logo TINYINT(1) NOT NULL DEFAULT 1,
     logo_width INT NOT NULL DEFAULT 150,
     footer_text TEXT NULL,
@@ -113,4 +115,66 @@ ALTER TABLE tbl_customer_ledger
     MODIFY COLUMN trans_type VARCHAR(100) NOT NULL;
 
 ALTER TABLE tbl_vehicle_rentout_contracts
-    ADD COLUMN IF NOT EXISTS violations_json LONGTEXT NULL;
+    ADD COLUMN IF NOT EXISTS violations_json LONGTEXT NULL,
+    ADD COLUMN IF NOT EXISTS replaced_vehicle_json LONGTEXT NULL;
+
+-- 7. Quotation Print Settings: Seal & Signature paths
+ALTER TABLE tbl_print_settings
+    ADD COLUMN IF NOT EXISTS seal_signature_path VARCHAR(500) NULL AFTER header_logo,
+    ADD COLUMN IF NOT EXISTS signature_path VARCHAR(500) NULL AFTER seal_signature_path;
+
+-- 8. Quotation Intro & Terms: Default template flag per company
+ALTER TABLE tbl_quotation_introduction
+    ADD COLUMN IF NOT EXISTS is_default TINYINT(1) NOT NULL DEFAULT 0;
+
+ALTER TABLE tbl_terms_and_condition
+    ADD COLUMN IF NOT EXISTS is_default TINYINT(1) NOT NULL DEFAULT 0;
+
+-- 9. Company Prefix Update (AA -> FL)
+UPDATE tbl_company SET company_code = 'FL' WHERE ids = 1;
+
+-- 10. Sold Vehicles & Contract Feedback Tables & Ledger Head Standard Price
+CREATE TABLE IF NOT EXISTS `tbl_vehicle_sales` (
+  `ids` int(11) NOT NULL AUTO_INCREMENT,
+  `vehicle_id` int(11) NOT NULL,
+  `company_id` int(11) DEFAULT '1',
+  `vehicle_number` varchar(100) DEFAULT NULL,
+  `car_type` varchar(255) DEFAULT NULL,
+  `model_year` int(11) DEFAULT NULL,
+  `car_color` varchar(100) DEFAULT NULL,
+  `sale_date` date NOT NULL,
+  `mileage_km` int(11) DEFAULT NULL,
+  `buyer_name` varchar(255) NOT NULL,
+  `cpr_id_number` varchar(100) DEFAULT NULL,
+  `contact_phone` varchar(50) DEFAULT NULL,
+  `contact_mobile` varchar(50) DEFAULT NULL,
+  `email` varchar(150) DEFAULT NULL,
+  `sale_amount` decimal(12,3) NOT NULL DEFAULT '0.000',
+  `note` text,
+  `created_by` int(11) DEFAULT NULL,
+  `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`ids`),
+  KEY `idx_vs_vehicle_id` (`vehicle_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `tbl_contract_feedback` (
+  `ids` int(11) NOT NULL AUTO_INCREMENT,
+  `contract_id` int(11) NOT NULL,
+  `agreement_no` varchar(100) DEFAULT NULL,
+  `feedback_date` date NOT NULL,
+  `feedback_notes` text NOT NULL,
+  `taken_by` varchar(150) NOT NULL,
+  `created_by` int(11) DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`ids`),
+  KEY `idx_contract_feedback_cid` (`contract_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE tbl_ledger_heads
+    ADD COLUMN IF NOT EXISTS standard_price DECIMAL(10,3) NOT NULL DEFAULT 0.000;
+
+ALTER TABLE tbl_terms_and_condition_contract
+    CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+ALTER TABLE tbl_vehicle_rentout_contracts
+    MODIFY terms_condition LONGTEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;

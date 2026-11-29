@@ -1,8 +1,8 @@
 <form id="DriverDetailsForm" name="DriverDetailsForm">
 
-<div class="layout-demo-placeholder ">
+<div class="layout-demo-placeholder">
 	
-	<div class="container-fluid flex-grow-1 container-p-y">
+	<div>
 
                
                 <div class="row">
@@ -11,10 +11,7 @@
                     <!-- Product Information -->
                     <div class="card mb-6">
                       <div class="card-header d-flex align-items-center justify-content-between pb-3">
-                        <div>
-                          <h5 class="card-title mb-0">Driver Registration Details</h5>
-                          <small class="text-muted">Add or manage driver information</small>
-                        </div>
+                        <h5 class="card-title mb-0">Driver Registration Details</h5>
                         <div id="driverStatusBadgeContainer">
                             <span class="badge bg-label-success" id="driverStatusBadge">New Entry</span>
                         </div>

@@ -8,7 +8,7 @@
 <form id="CustomerDetailsForm" name="CustomerDetailsForm">
 
     <div class="layout-demo-wrapper mt-0">
-        <div class="container-fluid flex-grow-1 pt-0 pb-1">
+        <div class="pt-0 pb-1">
 
             <!-- Add User -->
            

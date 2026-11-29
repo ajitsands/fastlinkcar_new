@@ -72,19 +72,13 @@ $printSettings = getPrintSettings(null, $companyId);
                 <div class="content-wrapper">
                     <?php include ROOT_PATH . '/view/templates/menu.php'; ?>
 
-                    <div class="container-xxl flex-grow-1 container-p-y">
-                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
-                            <div>
-                                <h4 class="fw-bold mb-1" style="color: #1b3d94;">
-                                    <i class="ri-printer-line me-1"></i> Print Header & Footer Master
-                                </h4>
-                                <p class="text-muted mb-0">Customize the logo, header, and footer displayed across all Fast Link print formats and PDFs.</p>
-                            </div>
+                    <div class="container-fluid flex-grow-1 container-p-y">
+                        <div class="d-flex flex-wrap justify-content-end align-items-center mb-3 gap-2">
                             <div class="d-flex gap-2">
                                 <button type="button" id="btnResetBlueLogo" class="btn btn-outline-primary btn-sm">
                                     <i class="ri-refresh-line me-1"></i> Use Fast Link Blue Logo
                                 </button>
-                                <button type="button" id="btnSavePrintSettings" class="btn btn-primary">
+                                <button type="button" id="btnSavePrintSettings" class="btn btn-primary btn-sm">
                                     <i class="ri-save-line me-1"></i> Save Settings
                                 </button>
                             </div>

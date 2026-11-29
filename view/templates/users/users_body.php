@@ -79,7 +79,7 @@
 <form id="UserDetailsForm" name="UserDetailsForm">
     <input type="hidden" id="editUserId">
 
-    <div class="container-fluid flex-grow-1 pt-0 pb-1">
+    <div class="pt-0 pb-1">
         <div class="row">
             <!-- Left Column: User Form -->
             <div class="col-12 col-lg-8 mb-4">

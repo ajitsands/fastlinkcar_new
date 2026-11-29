@@ -23,7 +23,8 @@ if (!function_exists('getPrintSettings')) {
             'header_email'    => '',
             'header_website'  => '',
             'header_logo'     => 'assets/img/logo_new/fastlinklogoblue.png',
-            'seal_signature_path' => '',
+            'seal_signature_path' => 'uploads/print_logos/default_company_seal.png',
+            'signature_path'  => 'uploads/print_logos/default_authorized_signature.png',
             'show_logo'       => 1,
             'logo_width'      => 150,
             'footer_text'     => 'Thank you for choosing Fast Link Car Rental.',
@@ -68,6 +69,12 @@ if (!function_exists('getPrintSettings')) {
         }
 
         $settings = $row ? array_merge($defaults, $row) : $defaults;
+        if ($row && !array_key_exists('seal_signature_path', $row) || ($row && $row['seal_signature_path'] === null)) {
+            $settings['seal_signature_path'] = $defaults['seal_signature_path'];
+        }
+        if ($row && !array_key_exists('signature_path', $row) || ($row && $row['signature_path'] === null)) {
+            $settings['signature_path'] = $defaults['signature_path'];
+        }
 
         if (empty($settings['header_logo'])) {
             $settings['header_logo'] = 'assets/img/logo_new/fastlinklogoblue.png';
@@ -96,6 +103,11 @@ if (!function_exists('getPrintSettings')) {
         $absSeal = $relSeal !== '' ? ($rootDir . '/' . $relSeal) : '';
         $settings['seal_rel_path'] = ($absSeal !== '' && file_exists($absSeal)) ? $relSeal : '';
         $settings['seal_abs_path'] = ($absSeal !== '' && file_exists($absSeal)) ? $absSeal : '';
+
+        $relSig = ltrim(str_replace('\\', '/', (string)($settings['signature_path'] ?? '')), '/');
+        $absSig = $relSig !== '' ? ($rootDir . '/' . $relSig) : '';
+        $settings['signature_rel_path'] = ($absSig !== '' && file_exists($absSig)) ? $relSig : '';
+        $settings['signature_abs_path'] = ($absSig !== '' && file_exists($absSig)) ? $absSig : '';
 
         // Parse hex accent_color into RGB array [r, g, b] for TCPDF
         $hex = ltrim($settings['accent_color'], '#');

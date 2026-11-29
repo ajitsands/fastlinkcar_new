@@ -108,39 +108,67 @@
 
 <!-- Quotation Seal & Signature Settings Modal -->
 <div class="modal fade" id="quotationSettingsModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-md modal-dialog-centered">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header text-white py-2" style="background: linear-gradient(135deg, #1b3d94, #153075);">
-                <div>
-                    <h5 class="modal-title text-white mb-0">
-                        <i class="ri-settings-3-line me-1"></i> Quotation Settings
-                    </h5>
-                    <small class="text-white-50">Upload company Seal &amp; Signature for Quotation Print</small>
-                </div>
+                <h5 class="modal-title text-white mb-0">
+                    <i class="ri-settings-3-line me-1"></i> Quotation Settings &mdash; Seal &amp; Signature
+                </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
                 <div id="qsAlert" class="alert d-none py-2 small" role="alert"></div>
                 <div class="mb-3">
-                    <label class="form-label form-label-sm fw-semibold" for="qs_company_id">Company</label>
+                    <label class="form-label form-label-sm fw-semibold mb-1" for="qs_company_id">Company</label>
                     <select id="qs_company_id" class="form-select form-select-sm"></select>
+                    <small class="text-muted d-block mt-1">Upload the Company Seal and Authorized Signature for the selected company. These appear on printed quotations.</small>
                 </div>
-                <div class="p-3 rounded border text-center mb-3" style="background-color: #f4f7ff; border-color: #cfe0ff !important; min-height: 110px; display:flex; align-items:center; justify-content:center;">
-                    <img id="qs_seal_preview" src="" alt="Seal &amp; Signature" class="d-none" style="max-height: 95px; max-width: 100%; object-fit: contain;">
-                    <span id="qs_seal_placeholder" class="text-muted small">No Seal &amp; Signature uploaded for this company</span>
-                </div>
-                <div class="mb-2">
-                    <label class="form-label form-label-sm fw-semibold" for="qs_seal_file">Upload Seal &amp; Signature (PNG / JPG / WEBP)</label>
-                    <input type="file" id="qs_seal_file" class="form-control form-control-sm" accept="image/png,image/jpeg,image/webp">
+
+                <div class="row g-3">
+                    <!-- Company Seal Card -->
+                    <div class="col-md-6">
+                        <div class="border rounded p-3 h-100" style="border-color: #dce3f5 !important; background: #fbfcff;">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="fw-semibold text-dark small"><i class="ri-verified-badge-line me-1 text-primary"></i>Company Seal</span>
+                                <button type="button" id="qs_btn_remove_seal" class="btn btn-xs btn-outline-danger py-0 px-2 d-none">
+                                    <i class="ri-delete-bin-line me-1"></i>Remove
+                                </button>
+                            </div>
+                            <div class="p-2 rounded border text-center mb-2 bg-white" style="border-color: #e2e8f0 !important; height: 140px; display:flex; align-items:center; justify-content:center;">
+                                <img id="qs_seal_preview" src="" alt="Company Seal" class="d-none" style="max-height: 120px; max-width: 100%; object-fit: contain;">
+                                <span id="qs_seal_placeholder" class="text-muted small">No Company Seal uploaded</span>
+                            </div>
+                            <input type="file" id="qs_seal_file" class="form-control form-control-sm" accept="image/png,image/jpeg,image/webp">
+                            <small class="text-muted d-block mt-1">Recommended: transparent PNG</small>
+                        </div>
+                    </div>
+
+                    <!-- Authorized Signature Card -->
+                    <div class="col-md-6">
+                        <div class="border rounded p-3 h-100" style="border-color: #dce3f5 !important; background: #fbfcff;">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="fw-semibold text-dark small"><i class="ri-pen-nib-line me-1 text-primary"></i>Authorized Signature</span>
+                                <button type="button" id="qs_btn_remove_signature" class="btn btn-xs btn-outline-danger py-0 px-2 d-none">
+                                    <i class="ri-delete-bin-line me-1"></i>Remove
+                                </button>
+                            </div>
+                            <div class="p-2 rounded border text-center mb-2 bg-white" style="border-color: #e2e8f0 !important; height: 140px; display:flex; align-items:center; justify-content:center;">
+                                <img id="qs_signature_preview" src="" alt="Authorized Signature" class="d-none" style="max-height: 120px; max-width: 100%; object-fit: contain;">
+                                <span id="qs_signature_placeholder" class="text-muted small">No Authorized Signature uploaded</span>
+                            </div>
+                            <input type="file" id="qs_signature_file" class="form-control form-control-sm" accept="image/png,image/jpeg,image/webp">
+                            <small class="text-muted d-block mt-1">Recommended: transparent PNG</small>
+                        </div>
+                    </div>
                 </div>
             </div>
             <div class="modal-footer justify-content-between py-2">
-                <button type="button" id="qs_btn_remove_seal" class="btn btn-sm btn-outline-danger d-none">
-                    <i class="ri-delete-bin-line me-1"></i> Remove Seal
-                </button>
-                <div class="ms-auto d-flex gap-2">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Close</button>
-                    <button type="button" id="qs_btn_save" class="btn btn-sm btn-primary">
+                <a href="/PrintFormatMaster" target="_blank" class="btn btn-sm btn-outline-secondary">
+                    <i class="ri-printer-line me-1"></i> Full Header/Footer &amp; Theme Settings
+                </a>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" id="qs_btn_save" class="btn btn-sm btn-primary" style="background-color:#1b3d94; border-color:#1b3d94;">
                         <i class="ri-save-line me-1"></i> Save Seal &amp; Signature
                     </button>
                 </div>

@@ -26,6 +26,10 @@ class PrintFormatMasterController
             if ($chkSeal && $chkSeal->rowCount() == 0) {
                 $this->pdo->exec("ALTER TABLE tbl_print_settings ADD COLUMN seal_signature_path VARCHAR(500) NULL");
             }
+            $chkSig = $this->pdo->query("SHOW COLUMNS FROM tbl_print_settings LIKE 'signature_path'");
+            if ($chkSig && $chkSig->rowCount() == 0) {
+                $this->pdo->exec("ALTER TABLE tbl_print_settings ADD COLUMN signature_path VARCHAR(500) NULL");
+            }
         } catch (Throwable $ignore) {}
 
         $action = $_POST['action'] ?? $_GET['action'] ?? null;
@@ -183,37 +187,49 @@ class PrintFormatMasterController
         }
     }
 
+    private function uploadPrintAsset($fileKey, $prefix, $label)
+    {
+        if (empty($_FILES[$fileKey]['name']) || $_FILES[$fileKey]['error'] !== UPLOAD_ERR_OK) {
+            return null;
+        }
+        $ext = strtolower(pathinfo($_FILES[$fileKey]['name'], PATHINFO_EXTENSION));
+        $allowed = ['png', 'jpg', 'jpeg', 'webp'];
+        if (!in_array($ext, $allowed, true)) {
+            throw new RuntimeException("Only PNG, JPG, JPEG, or WEBP {$label} images are allowed.");
+        }
+        $uploadDir = ROOT_PATH . '/uploads/print_logos';
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0755, true);
+        }
+        $fileName = $prefix . '_c' . $this->companyId . '_' . time() . '.' . $ext;
+        $destPath = $uploadDir . '/' . $fileName;
+        if (!move_uploaded_file($_FILES[$fileKey]['tmp_name'], $destPath)) {
+            throw new RuntimeException("Failed to save uploaded {$label} image.");
+        }
+        return 'uploads/print_logos/' . $fileName;
+    }
+
     private function saveSealOnly()
     {
         try {
-            if (empty($_FILES['seal_file']['name']) || $_FILES['seal_file']['error'] !== UPLOAD_ERR_OK) {
-                echo json_encode(['status' => 'error', 'message' => 'Please choose a Seal & Signature image file to upload.']);
+            $newSealPath = $this->uploadPrintAsset('seal_file', 'seal', 'Company Seal');
+            $newSigPath  = $this->uploadPrintAsset('signature_file', 'sign', 'Authorized Signature');
+
+            if ($newSealPath === null && $newSigPath === null) {
+                echo json_encode(['status' => 'error', 'message' => 'Please choose a Company Seal or Authorized Signature image to upload.']);
                 return;
             }
-            $ext = strtolower(pathinfo($_FILES['seal_file']['name'], PATHINFO_EXTENSION));
-            $allowed = ['png', 'jpg', 'jpeg', 'webp'];
-            if (!in_array($ext, $allowed, true)) {
-                echo json_encode(['status' => 'error', 'message' => 'Only PNG, JPG, JPEG, or WEBP seal images are allowed.']);
-                return;
-            }
-            $uploadDir = ROOT_PATH . '/uploads/print_logos';
-            if (!is_dir($uploadDir)) {
-                mkdir($uploadDir, 0755, true);
-            }
-            $sealFileName = 'seal_c' . $this->companyId . '_' . time() . '.' . $ext;
-            $sealDestPath = $uploadDir . '/' . $sealFileName;
-            if (!move_uploaded_file($_FILES['seal_file']['tmp_name'], $sealDestPath)) {
-                echo json_encode(['status' => 'error', 'message' => 'Failed to save uploaded seal & signature image.']);
-                return;
-            }
-            $sealPath = 'uploads/print_logos/' . $sealFileName;
 
             $current = getPrintSettings($this->pdo, $this->companyId);
+            $sealPath = $newSealPath !== null ? $newSealPath : ($current['seal_signature_path'] ?? 'uploads/print_logos/default_company_seal.png');
+            $sigPath  = $newSigPath !== null ? $newSigPath : ($current['signature_path'] ?? 'uploads/print_logos/default_authorized_signature.png');
+
             $sql = "INSERT INTO tbl_print_settings (
-                        company_id, company_name, header_logo, seal_signature_path, updated_by
-                    ) VALUES (?, ?, ?, ?, ?)
+                        company_id, company_name, header_logo, seal_signature_path, signature_path, updated_by
+                    ) VALUES (?, ?, ?, ?, ?, ?)
                     ON DUPLICATE KEY UPDATE
                         seal_signature_path = VALUES(seal_signature_path),
+                        signature_path = VALUES(signature_path),
                         updated_by = VALUES(updated_by)";
             $stmt = $this->pdo->prepare($sql);
             $stmt->execute([
@@ -221,6 +237,7 @@ class PrintFormatMasterController
                 $current['company_name'] ?? 'FAST LINK',
                 $current['header_logo'] ?? 'assets/img/logo_new/fastlinklogoblue.png',
                 $sealPath,
+                $sigPath,
                 $this->userId
             ]);
 
@@ -238,13 +255,32 @@ class PrintFormatMasterController
     private function removeSeal()
     {
         try {
-            $stmt = $this->pdo->prepare("UPDATE tbl_print_settings SET seal_signature_path = '', updated_by = ? WHERE company_id = ?");
-            $stmt->execute([$this->userId, $this->companyId]);
+            $type = $_POST['type'] ?? 'seal';
+            $current = getPrintSettings($this->pdo, $this->companyId);
+            $sealPath = ($type === 'seal' || $type === 'both') ? '' : ($current['seal_signature_path'] ?? '');
+            $sigPath  = ($type === 'signature' || $type === 'both') ? '' : ($current['signature_path'] ?? '');
+
+            $sql = "INSERT INTO tbl_print_settings (
+                        company_id, company_name, header_logo, seal_signature_path, signature_path, updated_by
+                    ) VALUES (?, ?, ?, ?, ?, ?)
+                    ON DUPLICATE KEY UPDATE
+                        seal_signature_path = VALUES(seal_signature_path),
+                        signature_path = VALUES(signature_path),
+                        updated_by = VALUES(updated_by)";
+            $stmt = $this->pdo->prepare($sql);
+            $stmt->execute([
+                $this->companyId,
+                $current['company_name'] ?? 'FAST LINK',
+                $current['header_logo'] ?? 'assets/img/logo_new/fastlinklogoblue.png',
+                $sealPath,
+                $sigPath,
+                $this->userId
+            ]);
 
             $updated = getPrintSettings($this->pdo, $this->companyId);
             echo json_encode([
                 'status'  => 'success',
-                'message' => 'Seal & signature removed.',
+                'message' => $type === 'signature' ? 'Authorized Signature removed.' : 'Company Seal removed.',
                 'data'    => $updated
             ]);
         } catch (Throwable $e) {

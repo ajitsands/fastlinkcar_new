@@ -174,40 +174,26 @@ class AA_PDF extends TCPDF
     $accentRgb = $ps['accent_rgb'] ?? [27, 61, 148];
 
     /* --------------------------
-       SEAL & SIGNATURE (Company Master)
+       SEAL & SIGNATURE (Company Master - Last Page)
     -------------------------- */
-    $seal_file = !empty($ps['seal_abs_path']) ? $ps['seal_abs_path'] : '';
+    if (!empty($this->isLastPage)) {
+        $seal_file = !empty($ps['seal_abs_path']) ? $ps['seal_abs_path'] : '';
+        $sig_file  = !empty($ps['signature_abs_path']) ? $ps['signature_abs_path'] : '';
+        $hasSeal = ($seal_file !== '' && file_exists($seal_file) && is_file($seal_file) && @getimagesize($seal_file) !== false);
+        $hasSig  = ($sig_file !== '' && file_exists($sig_file) && is_file($sig_file) && @getimagesize($sig_file) !== false);
 
-    if (
-        !empty($this->isLastPage) &&
-        $seal_file !== '' &&
-        file_exists($seal_file) &&
-        is_file($seal_file) &&
-        @getimagesize($seal_file) !== false
-    ) {
-        $img_w = 35;
-        $x_pos = $page_w - $img_w - 15;
-        $y_pos = $page_h - 68;
-
-        $this->Image(
-            $seal_file,
-            $x_pos,
-            $y_pos,
-            $img_w,
-            0,
-            '',
-            '',
-            'T',
-            false,
-            300,
-            '',
-            false,
-            false,
-            0,
-            false,
-            false,
-            false
-        );
+        if ($hasSeal) {
+            $seal_w = 32;
+            $seal_x = $hasSig ? ($page_w - 88) : ($page_w - $seal_w - 15);
+            $seal_y = $page_h - 66;
+            $this->Image($seal_file, $seal_x, $seal_y, $seal_w, 0, '', '', 'T', false, 300, '', false, false, 0, false, false, false);
+        }
+        if ($hasSig) {
+            $sig_w = 38;
+            $sig_x = $page_w - $sig_w - 15;
+            $sig_y = $page_h - 56;
+            $this->Image($sig_file, $sig_x, $sig_y, $sig_w, 0, '', '', 'T', false, 300, '', false, false, 0, false, false, false);
+        }
     }
 
     /* --------------------------

@@ -2516,9 +2516,11 @@ $(document).on('change', '.quotation-status', function () {
 function loadQuotationSealSettings(companyId) {
     $('#qsAlert').addClass('d-none');
     $('#qs_seal_file').val('');
+    $('#qs_signature_file').val('');
     $.get('/PrintFormatMasterController', { action: 'get_settings', company_id: companyId }, function(res) {
-        if (res && res.status === 'success' && res.data && res.data.seal_rel_path) {
-            const rel = String(res.data.seal_rel_path).replace(/^\/+/, '');
+        const d = (res && res.status === 'success' && res.data) ? res.data : {};
+        if (d.seal_rel_path) {
+            const rel = String(d.seal_rel_path).replace(/^\/+/, '');
             $('#qs_seal_preview').attr('src', '/' + rel + '?t=' + Date.now()).removeClass('d-none');
             $('#qs_seal_placeholder').addClass('d-none');
             $('#qs_btn_remove_seal').removeClass('d-none');
@@ -2526,6 +2528,16 @@ function loadQuotationSealSettings(companyId) {
             $('#qs_seal_preview').attr('src', '').addClass('d-none');
             $('#qs_seal_placeholder').removeClass('d-none');
             $('#qs_btn_remove_seal').addClass('d-none');
+        }
+        if (d.signature_rel_path) {
+            const sigRel = String(d.signature_rel_path).replace(/^\/+/, '');
+            $('#qs_signature_preview').attr('src', '/' + sigRel + '?t=' + Date.now()).removeClass('d-none');
+            $('#qs_signature_placeholder').addClass('d-none');
+            $('#qs_btn_remove_signature').removeClass('d-none');
+        } else {
+            $('#qs_signature_preview').attr('src', '').addClass('d-none');
+            $('#qs_signature_placeholder').removeClass('d-none');
+            $('#qs_btn_remove_signature').addClass('d-none');
         }
     }, 'json');
 }
@@ -2560,16 +2572,31 @@ $(document).on('change', '#qs_seal_file', function() {
     }
 });
 
+$(document).on('change', '#qs_signature_file', function() {
+    if (this.files && this.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            $('#qs_signature_preview').attr('src', e.target.result).removeClass('d-none');
+            $('#qs_signature_placeholder').addClass('d-none');
+        };
+        reader.readAsDataURL(this.files[0]);
+    }
+});
+
 $(document).on('click', '#qs_btn_save', function() {
-    const fileInput = document.getElementById('qs_seal_file');
-    if (!fileInput || !fileInput.files || !fileInput.files[0]) {
-        $('#qsAlert').removeClass('d-none alert-success').addClass('alert-warning').text('Please choose a Seal & Signature image file to upload.');
+    const sealInput = document.getElementById('qs_seal_file');
+    const sigInput = document.getElementById('qs_signature_file');
+    const hasSeal = sealInput && sealInput.files && sealInput.files[0];
+    const hasSig = sigInput && sigInput.files && sigInput.files[0];
+    if (!hasSeal && !hasSig) {
+        $('#qsAlert').removeClass('d-none alert-success').addClass('alert-warning').text('Please choose a Company Seal or Authorized Signature image to upload.');
         return;
     }
     const fd = new FormData();
     fd.append('action', 'save_seal');
     fd.append('company_id', $('#qs_company_id').val() || '1');
-    fd.append('seal_file', fileInput.files[0]);
+    if (hasSeal) fd.append('seal_file', sealInput.files[0]);
+    if (hasSig) fd.append('signature_file', sigInput.files[0]);
     const $btn = $(this).prop('disabled', true);
     fetch('/PrintFormatMasterController', { method: 'POST', body: fd })
         .then(r => r.json())
@@ -2588,18 +2615,27 @@ $(document).on('click', '#qs_btn_save', function() {
         });
 });
 
-$(document).on('click', '#qs_btn_remove_seal', function() {
+function removeQuotationPrintAsset(type) {
     const fd = new FormData();
     fd.append('action', 'remove_seal');
+    fd.append('type', type);
     fd.append('company_id', $('#qs_company_id').val() || '1');
     fetch('/PrintFormatMasterController', { method: 'POST', body: fd })
         .then(r => r.json())
         .then(res => {
             if (res && res.status === 'success') {
-                $('#qsAlert').removeClass('d-none alert-warning alert-danger').addClass('alert-success').text('Seal & Signature removed.');
+                $('#qsAlert').removeClass('d-none alert-warning alert-danger').addClass('alert-success').text(res.message || 'Removed.');
                 loadQuotationSealSettings($('#qs_company_id').val());
             }
         });
+}
+
+$(document).on('click', '#qs_btn_remove_seal', function() {
+    removeQuotationPrintAsset('seal');
+});
+
+$(document).on('click', '#qs_btn_remove_signature', function() {
+    removeQuotationPrintAsset('signature');
 });
 
 function updateQuotationPrintButtons() {

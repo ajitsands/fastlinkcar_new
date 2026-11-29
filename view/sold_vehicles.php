@@ -19,9 +19,38 @@ include ROOT_PATH . '/view/envinclude.php';
     data-template="horizontal-menu-template-no-customizer">
 <head>
     <?php include ROOT_PATH . '/view/templates/head.php'; ?>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" />
     <link rel="stylesheet" href="<?= $_ENV['BASE_URL'] ?>assets/vendor/libs/datatables-bs5/datatables.bootstrap5.css" />
     <link rel="stylesheet" href="<?= $_ENV['BASE_URL'] ?>assets/vendor/libs/datatables-responsive-bs5/responsive.bootstrap5.css" />
     <link rel="stylesheet" href="<?= $_ENV['BASE_URL'] ?>assets/vendor/libs/select2/select2.css" />
+    <style>
+        .sv-card {
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+            background: #ffffff;
+        }
+        .sv-section-title {
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #1b3d94;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 6px;
+            margin-bottom: 12px;
+        }
+        #soldVehiclesTable { font-size: 12.5px; }
+        #soldVehiclesTable > thead > tr > th {
+            background-color: #eef3fc !important;
+            color: #1b3d94 !important;
+            border-bottom: 2px solid #1b3d94 !important;
+            font-weight: 600 !important;
+            text-transform: uppercase !important;
+            font-size: 0.76rem !important;
+            white-space: nowrap;
+        }
+    </style>
 </head>
 <body>
     <div class="layout-wrapper layout-navbar-full layout-horizontal layout-without-menu">
@@ -32,121 +61,140 @@ include ROOT_PATH . '/view/envinclude.php';
                     <?php include ROOT_PATH . '/view/templates/menu.php'; ?>
 
                     <div class="container-fluid flex-grow-1 container-p-y">
+                        <!-- Page Header -->
+                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                            <div>
+                                <h4 class="mb-0 fw-bold" style="color: #1b3d94;">
+                                    <i class="ri-price-tag-3-line me-1"></i> Sold Vehicles
+                                </h4>
+                                <small class="text-muted">Record vehicle sales and manage sold fleet records</small>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge bg-label-primary px-3 py-2" id="svTotalBadge">0 Sold</span>
+                                <span class="badge bg-label-success px-3 py-2" id="svTotalAmountBadge">Total: 0.000 BHD</span>
+                            </div>
+                        </div>
+
                         <div class="row g-4">
-                            <!-- Left: Sold Car Information Form -->
+                            <!-- Left: Sold Vehicle Form -->
                             <div class="col-12 col-lg-5">
-                                <div class="card shadow-sm border-0">
+                                <div class="card sv-card h-100">
                                     <div class="card-header border-bottom py-3 d-flex justify-content-between align-items-center">
                                         <h5 class="mb-0 fw-bold" style="color: #1b3d94;">
-                                            <i class="ri-price-tag-3-line me-1"></i> SOLD CAR INFORMATION
+                                            <i class="ri-car-line me-1"></i> Sold Vehicle Details
                                         </h5>
-                                        <span class="badge bg-label-danger d-none" id="svEditBadge">Editing Sale</span>
+                                        <span class="badge bg-label-warning d-none" id="svEditBadge">Editing Sale</span>
                                     </div>
                                     <div class="card-body pt-3">
                                         <form id="soldVehicleForm">
                                             <input type="hidden" id="sv_sale_id" value="0">
                                             <input type="hidden" id="sv_vehicle_id" value="0">
 
-                                            <div class="row g-2 align-items-center mb-2">
-                                                <label class="col-sm-4 col-form-label col-form-label-sm fw-semibold">Car No. <span class="text-danger">*</span></label>
-                                                <div class="col-sm-8">
-                                                    <select id="sv_car_select" class="form-select form-select-sm select2" style="width:100%;">
-                                                        <option value="">Select Car No.</option>
+                                            <div class="sv-section-title">Vehicle Information</div>
+                                            <div class="row g-3 mb-3">
+                                                <div class="col-12">
+                                                    <label class="form-label form-label-sm fw-semibold mb-1">Vehicle No. <span class="text-danger">*</span></label>
+                                                    <select id="sv_car_select" class="form-select select2" style="width:100%;">
+                                                        <option value="">Select Vehicle No.</option>
                                                     </select>
-                                                    <input type="text" id="sv_car_no_readonly" class="form-control form-control-sm bg-light d-none" readonly>
+                                                    <input type="text" id="sv_car_no_readonly" class="form-control bg-light d-none" readonly>
                                                 </div>
-                                            </div>
 
-                                            <div class="row g-2 align-items-center mb-2">
-                                                <label class="col-sm-4 col-form-label col-form-label-sm fw-semibold">Car Type</label>
-                                                <div class="col-sm-8">
-                                                    <input type="text" id="sv_car_type" class="form-control form-control-sm bg-light" readonly>
+                                                <div class="col-12 col-sm-6">
+                                                    <div class="form-floating form-floating-outline">
+                                                        <input type="text" id="sv_car_type" class="form-control bg-light" placeholder="Vehicle Type" readonly>
+                                                        <label for="sv_car_type">Brand / Model</label>
+                                                    </div>
                                                 </div>
-                                            </div>
 
-                                            <div class="row g-2 align-items-center mb-2">
-                                                <label class="col-sm-4 col-form-label col-form-label-sm fw-semibold">Model Year</label>
-                                                <div class="col-sm-8">
-                                                    <input type="text" id="sv_model_year" class="form-control form-control-sm bg-light" readonly>
+                                                <div class="col-6 col-sm-3">
+                                                    <div class="form-floating form-floating-outline">
+                                                        <input type="text" id="sv_model_year" class="form-control bg-light" placeholder="Year" readonly>
+                                                        <label for="sv_model_year">Year</label>
+                                                    </div>
                                                 </div>
-                                            </div>
 
-                                            <div class="row g-2 align-items-center mb-2">
-                                                <label class="col-sm-4 col-form-label col-form-label-sm fw-semibold">Car Color</label>
-                                                <div class="col-sm-8">
-                                                    <input type="text" id="sv_car_color" class="form-control form-control-sm bg-light" readonly>
-                                                </div>
-                                            </div>
-
-                                            <div class="row g-2 align-items-center mb-2">
-                                                <label class="col-sm-4 col-form-label col-form-label-sm fw-semibold">Sale Date <span class="text-danger">*</span></label>
-                                                <div class="col-sm-8">
-                                                    <input type="date" id="sv_sale_date" class="form-control form-control-sm" value="<?= date('Y-m-d') ?>" required>
-                                                </div>
-                                            </div>
-
-                                            <div class="row g-2 align-items-center mb-2">
-                                                <label class="col-sm-4 col-form-label col-form-label-sm fw-semibold">Current Mileage (km)</label>
-                                                <div class="col-sm-8">
-                                                    <input type="number" min="0" id="sv_mileage_km" class="form-control form-control-sm" placeholder="e.g. 85000">
-                                                </div>
-                                            </div>
-
-                                            <div class="row g-2 align-items-center mb-2">
-                                                <label class="col-sm-4 col-form-label col-form-label-sm fw-semibold">Buyer Name <span class="text-danger">*</span></label>
-                                                <div class="col-sm-8">
-                                                    <input type="text" id="sv_buyer_name" class="form-control form-control-sm" required placeholder="Enter buyer full name">
-                                                </div>
-                                            </div>
-
-                                            <div class="row g-2 align-items-center mb-2">
-                                                <label class="col-sm-4 col-form-label col-form-label-sm fw-semibold">CPR / ID Number</label>
-                                                <div class="col-sm-8">
-                                                    <input type="text" id="sv_cpr_id" class="form-control form-control-sm" placeholder="Optional">
-                                                </div>
-                                            </div>
-
-                                            <div class="row g-2 align-items-center mb-2">
-                                                <label class="col-sm-4 col-form-label col-form-label-sm fw-semibold">Contact Phone</label>
-                                                <div class="col-sm-8">
-                                                    <input type="text" id="sv_contact_phone" class="form-control form-control-sm" placeholder="Optional">
-                                                </div>
-                                            </div>
-
-                                            <div class="row g-2 align-items-center mb-2">
-                                                <label class="col-sm-4 col-form-label col-form-label-sm fw-semibold">Contact Mobile</label>
-                                                <div class="col-sm-8">
-                                                    <input type="text" id="sv_contact_mobile" class="form-control form-control-sm" placeholder="Optional">
-                                                </div>
-                                            </div>
-
-                                            <div class="row g-2 align-items-center mb-2">
-                                                <label class="col-sm-4 col-form-label col-form-label-sm fw-semibold">Email</label>
-                                                <div class="col-sm-8">
-                                                    <input type="email" id="sv_email" class="form-control form-control-sm" placeholder="Optional">
-                                                </div>
-                                            </div>
-
-                                            <div class="row g-2 align-items-center mb-2">
-                                                <label class="col-sm-4 col-form-label col-form-label-sm fw-semibold">Sale Amount <span class="text-danger">*</span></label>
-                                                <div class="col-sm-8">
-                                                    <div class="input-group input-group-sm">
-                                                        <input type="number" step="0.001" min="0" id="sv_sale_amount" class="form-control fw-bold" required placeholder="0.000">
-                                                        <span class="input-group-text">BD</span>
+                                                <div class="col-6 col-sm-3">
+                                                    <div class="form-floating form-floating-outline">
+                                                        <input type="text" id="sv_car_color" class="form-control bg-light" placeholder="Color" readonly>
+                                                        <label for="sv_car_color">Color</label>
                                                     </div>
                                                 </div>
                                             </div>
 
-                                            <div class="row g-2 mb-3">
-                                                <label class="col-sm-4 col-form-label col-form-label-sm fw-semibold">Note</label>
-                                                <div class="col-sm-8">
-                                                    <textarea id="sv_note" class="form-control form-control-sm" rows="3" placeholder="Sale remarks..."></textarea>
+                                            <div class="sv-section-title">Sale &amp; Buyer Details</div>
+                                            <div class="row g-3 mb-3">
+                                                <div class="col-12 col-sm-6">
+                                                    <div class="form-floating form-floating-outline">
+                                                        <input type="date" id="sv_sale_date" class="form-control" value="<?= date('Y-m-d') ?>" required>
+                                                        <label for="sv_sale_date">Sale Date <span class="text-danger">*</span></label>
+                                                    </div>
+                                                </div>
+
+                                                <div class="col-12 col-sm-6">
+                                                    <div class="form-floating form-floating-outline">
+                                                        <input type="number" min="0" id="sv_mileage_km" class="form-control" placeholder="e.g. 85000">
+                                                        <label for="sv_mileage_km">Current Mileage (km)</label>
+                                                    </div>
+                                                </div>
+
+                                                <div class="col-12 col-sm-6">
+                                                    <div class="form-floating form-floating-outline">
+                                                        <input type="text" id="sv_buyer_name" class="form-control" required placeholder="Buyer Name">
+                                                        <label for="sv_buyer_name">Buyer Name <span class="text-danger">*</span></label>
+                                                    </div>
+                                                </div>
+
+                                                <div class="col-12 col-sm-6">
+                                                    <div class="form-floating form-floating-outline">
+                                                        <input type="text" id="sv_cpr_id" class="form-control" placeholder="CPR / CR / ID Number">
+                                                        <label for="sv_cpr_id">CPR / ID Number</label>
+                                                    </div>
+                                                </div>
+
+                                                <div class="col-12 col-sm-6">
+                                                    <div class="form-floating form-floating-outline">
+                                                        <input type="text" id="sv_contact_mobile" class="form-control" placeholder="Mobile">
+                                                        <label for="sv_contact_mobile">Contact Mobile</label>
+                                                    </div>
+                                                </div>
+
+                                                <div class="col-12 col-sm-6">
+                                                    <div class="form-floating form-floating-outline">
+                                                        <input type="text" id="sv_contact_phone" class="form-control" placeholder="Phone">
+                                                        <label for="sv_contact_phone">Contact Phone</label>
+                                                    </div>
+                                                </div>
+
+                                                <div class="col-12 col-sm-6">
+                                                    <div class="form-floating form-floating-outline">
+                                                        <input type="email" id="sv_email" class="form-control" placeholder="Email">
+                                                        <label for="sv_email">Email</label>
+                                                    </div>
+                                                </div>
+
+                                                <div class="col-12 col-sm-6">
+                                                    <div class="form-floating form-floating-outline">
+                                                        <input type="number" step="0.001" min="0" id="sv_sale_amount" class="form-control fw-bold" required placeholder="0.000">
+                                                        <label for="sv_sale_amount">Sale Amount (BHD) <span class="text-danger">*</span></label>
+                                                    </div>
+                                                </div>
+
+                                                <div class="col-12">
+                                                    <div class="form-floating form-floating-outline">
+                                                        <textarea id="sv_note" class="form-control" style="height: 76px;" placeholder="Remarks / Notes"></textarea>
+                                                        <label for="sv_note">Remarks / Notes</label>
+                                                    </div>
                                                 </div>
                                             </div>
 
-                                            <div class="d-flex justify-content-end gap-2 pt-2 border-top">
-                                                <button type="submit" class="btn btn-sm btn-primary" id="btnSaveSale">Save</button>
-                                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btnCancelSale">Cancel</button>
+                                            <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                                                <button type="button" class="btn btn-outline-secondary" id="btnCancelSale">
+                                                    <i class="ri-refresh-line me-1"></i> Reset
+                                                </button>
+                                                <button type="submit" class="btn btn-primary" id="btnSaveSale">
+                                                    <i class="ri-save-line me-1"></i> Save Sale
+                                                </button>
                                             </div>
                                         </form>
                                     </div>
@@ -155,24 +203,23 @@ include ROOT_PATH . '/view/envinclude.php';
 
                             <!-- Right: Sold Vehicles List -->
                             <div class="col-12 col-lg-7">
-                                <div class="card shadow-sm border-0">
+                                <div class="card sv-card h-100">
                                     <div class="card-header border-bottom py-3 d-flex justify-content-between align-items-center">
                                         <h5 class="mb-0 fw-bold" style="color: #1b3d94;">
                                             <i class="ri-list-check-2 me-1"></i> Sold Vehicles List
                                         </h5>
-                                        <span class="badge bg-label-danger" id="svTotalBadge">0 Sold</span>
                                     </div>
                                     <div class="card-body pt-3">
                                         <div class="table-responsive">
-                                            <table id="soldVehiclesTable" class="table table-hover table-sm align-middle w-100">
-                                                <thead class="table-light">
+                                            <table id="soldVehiclesTable" class="table table-hover table-bordered table-sm align-middle w-100">
+                                                <thead>
                                                     <tr>
-                                                        <th>#</th>
+                                                        <th class="text-center">#</th>
                                                         <th>Sale Date</th>
-                                                        <th>Car No / Type</th>
+                                                        <th>Vehicle Details</th>
                                                         <th>Buyer / Contact</th>
                                                         <th class="text-end">Mileage</th>
-                                                        <th class="text-end">Amount (BD)</th>
+                                                        <th class="text-end">Amount (BHD)</th>
                                                         <th class="text-center">Action</th>
                                                     </tr>
                                                 </thead>
@@ -247,7 +294,7 @@ include ROOT_PATH . '/view/envinclude.php';
             $('#sv_car_type, #sv_model_year, #sv_car_color, #sv_mileage_km, #sv_buyer_name, #sv_cpr_id, #sv_contact_phone, #sv_contact_mobile, #sv_email, #sv_sale_amount, #sv_note').val('');
             $('#sv_sale_date').val(new Date().toISOString().slice(0, 10));
             $('#svEditBadge').addClass('d-none');
-            $('#btnSaveSale').text('Save');
+            $('#btnSaveSale').html('<i class="ri-save-line me-1"></i> Save Sale');
         }
 
         function loadAvailableVehicles() {
@@ -256,12 +303,12 @@ include ROOT_PATH . '/view/envinclude.php';
                 availableVehicles = res.data || [];
                 const $sel = $('#sv_car_select');
                 if ($sel.data('select2')) $sel.select2('destroy');
-                $sel.empty().append('<option value="">Select Car No.</option>');
+                $sel.empty().append('<option value="">Select Vehicle No.</option>');
                 availableVehicles.forEach(v => {
                     const label = `${v.vehicle_number} - ${v.brand_name ? v.brand_name + ' ' : ''}${v.model_names || ''} (${v.vehicle_status || 'Available'})`;
                     $sel.append(`<option value="${v.ids}">${esc(label)}</option>`);
                 });
-                $sel.select2({ placeholder: 'Select Car No.', width: '100%' });
+                $sel.select2({ placeholder: 'Select Vehicle No.', width: '100%' });
             }, 'json');
         }
 
@@ -269,7 +316,9 @@ include ROOT_PATH . '/view/envinclude.php';
             $.get('/SoldVehicleController', { action: 'list_sold_vehicles' }, function(res) {
                 if (!res || !res.status) return;
                 soldRows = res.data || [];
+                const totalAmt = soldRows.reduce((s, r) => s + (parseFloat(r.sale_amount) || 0), 0);
                 $('#svTotalBadge').text(`${soldRows.length} Sold`);
+                $('#svTotalAmountBadge').text(`Total: ${totalAmt.toFixed(3)} BHD`);
                 if (!dt) {
                     dt = $('#soldVehiclesTable').DataTable({
                         data: soldRows,
@@ -287,7 +336,7 @@ include ROOT_PATH . '/view/envinclude.php';
                             { data: 'sale_date', className: 'text-nowrap', render: v => fmtDate(v) },
                             {
                                 data: null,
-                                render: r => `<div class="fw-bold text-danger">${esc(r.vehicle_number || '')} <span class="badge rounded-pill ms-1 sv-status-badge" style="font-size:10px;">Sale Out</span></div><small class="text-muted">${esc(r.car_type || '')} ${r.model_year ? '(' + esc(r.model_year) + ')' : ''}</small>`
+                                render: r => `<div class="fw-bold text-primary">${esc(r.vehicle_number || '')} <span class="badge rounded-pill ms-1 sv-status-badge" style="font-size:10px;">Sale Out</span></div><small class="text-muted">${esc(r.car_type || '')} ${r.model_year ? '(' + esc(r.model_year) + ')' : ''}</small>`
                             },
                             {
                                 data: null,
@@ -401,7 +450,7 @@ include ROOT_PATH . '/view/envinclude.php';
             $('#sv_sale_amount').val(Number(r.sale_amount || 0).toFixed(3));
             $('#sv_note').val(r.note || '');
             $('#svEditBadge').removeClass('d-none');
-            $('#btnSaveSale').text('Update');
+            $('#btnSaveSale').html('<i class="ri-save-line me-1"></i> Update Sale');
         });
 
         $(document).on('click', '.btn-sv-revert', function() {

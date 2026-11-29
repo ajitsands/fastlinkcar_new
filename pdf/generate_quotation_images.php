@@ -469,6 +469,55 @@ $pdf->writeHTML($display_notes, true, false, true, false, 'L');
 $total_pages = $pdf->getNumPages();
 $pdf->setPage($total_pages);
 
+function drawQuotationSealAndSignature($pdf, $printSettings, $topY)
+{
+    $seal_file = !empty($printSettings['seal_abs_path']) ? $printSettings['seal_abs_path'] : '';
+    $sig_file  = !empty($printSettings['signature_abs_path']) ? $printSettings['signature_abs_path'] : '';
+    $hasSeal = ($seal_file !== '' && file_exists($seal_file) && is_file($seal_file) && @getimagesize($seal_file) !== false);
+    $hasSig  = ($sig_file !== '' && file_exists($sig_file) && is_file($sig_file) && @getimagesize($sig_file) !== false);
+    if (!$hasSeal && !$hasSig) {
+        return $topY;
+    }
+
+    $rightEdge = $pdf->getPageWidth() - 15;
+    $boxW = 36;
+    $imgH = 22;
+    $lineY = $topY + $imgH + 2;
+    $sealBoxX = $rightEdge - $boxW;
+    $sigBoxX = $hasSeal ? ($sealBoxX - $boxW - 6) : ($rightEdge - $boxW);
+
+    $prevAutoBreak = $pdf->getAutoPageBreak();
+    $prevBreakMargin = $pdf->getBreakMargin();
+    $pdf->SetAutoPageBreak(false, 0);
+
+    if ($hasSig) {
+        $imgW = 32;
+        $pdf->Image($sig_file, $sigBoxX + (($boxW - $imgW) / 2), $topY, $imgW, $imgH, '', '', 'T', true, 300, '', false, false, 0, 'CM');
+        $pdf->SetDrawColor(180, 188, 204);
+        $pdf->SetLineWidth(0.3);
+        $pdf->Line($sigBoxX, $lineY, $sigBoxX + $boxW, $lineY);
+        $pdf->SetXY($sigBoxX, $lineY + 1.5);
+        $pdf->SetTextColor(90, 95, 105);
+        $pdf->SetFont('helvetica', '', 8.5);
+        $pdf->Cell($boxW, 4.5, 'Authorized Signature', 0, 0, 'C');
+    }
+
+    if ($hasSeal) {
+        $imgW = 22;
+        $pdf->Image($seal_file, $sealBoxX + (($boxW - $imgW) / 2), $topY, $imgW, $imgH, '', '', 'T', true, 300, '', false, false, 0, 'CM');
+        $pdf->SetDrawColor(180, 188, 204);
+        $pdf->SetLineWidth(0.3);
+        $pdf->Line($sealBoxX, $lineY, $sealBoxX + $boxW, $lineY);
+        $pdf->SetXY($sealBoxX, $lineY + 1.5);
+        $pdf->SetTextColor(90, 95, 105);
+        $pdf->SetFont('helvetica', '', 8.5);
+        $pdf->Cell($boxW, 4.5, 'Company Seal', 0, 0, 'C');
+    }
+
+    $pdf->SetAutoPageBreak($prevAutoBreak, $prevBreakMargin);
+    return $lineY + 8;
+}
+
 // Ensure enough space remains for closing remarks + seal & signature
 $sig_threshold = (strtoupper($orientation) == 'L') ? 55 : 65;
 
@@ -478,7 +527,6 @@ if ($pdf->GetY() > ($pdf->getPageHeight() - $sig_threshold)) {
 
 $pdf->Ln(6);
 $blockTopY = $pdf->GetY();
-$rightEdge = $pdf->getPageWidth() - 15;
 
 $prevAutoBreak = $pdf->getAutoPageBreak();
 $prevBreakMargin = $pdf->getBreakMargin();
@@ -502,49 +550,10 @@ $pdf->SetFont('helvetica', '', 9);
 $pdf->Cell(88, 5, 'Authorized Signatory', 0, 1, 'L');
 $leftEndY = $pdf->GetY();
 
-// Right side: Authorized Signature & Company Seal on one horizontal line
-$seal_file = !empty($printSettings['seal_abs_path']) ? $printSettings['seal_abs_path'] : '';
-$sig_file  = !empty($printSettings['signature_abs_path']) ? $printSettings['signature_abs_path'] : '';
-$hasSeal = ($seal_file !== '' && file_exists($seal_file) && is_file($seal_file) && @getimagesize($seal_file) !== false);
-$hasSig  = ($sig_file !== '' && file_exists($sig_file) && is_file($sig_file) && @getimagesize($sig_file) !== false);
-
-$endY = $leftEndY;
-if ($hasSeal || $hasSig) {
-    $boxW = 36;
-    $imgH = 22;
-    $lineY = $blockTopY + $imgH + 2;
-    $sealBoxX = $rightEdge - $boxW;
-    $sigBoxX = $hasSeal ? ($sealBoxX - $boxW - 6) : ($rightEdge - $boxW);
-
-    if ($hasSig) {
-        $imgW = 32;
-        $pdf->Image($sig_file, $sigBoxX + (($boxW - $imgW) / 2), $blockTopY, $imgW, $imgH, '', '', 'T', true, 300, '', false, false, 0, 'CM');
-        $pdf->SetDrawColor(180, 188, 204);
-        $pdf->SetLineWidth(0.3);
-        $pdf->Line($sigBoxX, $lineY, $sigBoxX + $boxW, $lineY);
-        $pdf->SetXY($sigBoxX, $lineY + 1.5);
-        $pdf->SetTextColor(90, 95, 105);
-        $pdf->SetFont('helvetica', '', 8.5);
-        $pdf->Cell($boxW, 4.5, 'Authorized Signature', 0, 0, 'C');
-    }
-
-    if ($hasSeal) {
-        $imgW = 22;
-        $pdf->Image($seal_file, $sealBoxX + (($boxW - $imgW) / 2), $blockTopY, $imgW, $imgH, '', '', 'T', true, 300, '', false, false, 0, 'CM');
-        $pdf->SetDrawColor(180, 188, 204);
-        $pdf->SetLineWidth(0.3);
-        $pdf->Line($sealBoxX, $lineY, $sealBoxX + $boxW, $lineY);
-        $pdf->SetXY($sealBoxX, $lineY + 1.5);
-        $pdf->SetTextColor(90, 95, 105);
-        $pdf->SetFont('helvetica', '', 8.5);
-        $pdf->Cell($boxW, 4.5, 'Company Seal', 0, 0, 'C');
-    }
-
-    $endY = max($leftEndY, $lineY + 8);
-}
-
 $pdf->SetAutoPageBreak($prevAutoBreak, $prevBreakMargin);
-$pdf->SetY($endY);
+
+$rightEndY = drawQuotationSealAndSignature($pdf, $printSettings, $blockTopY);
+$pdf->SetY(max($leftEndY, $rightEndY));
 if (!empty($quotation_images)) {
     // Only add a new page if we are too far down the current page.
     // This prevents leaving a nearly blank page (e.g. if only "Best Regards" is on it).
@@ -583,6 +592,12 @@ if (!empty($quotation_images)) {
     $html_images .= '</table>';
     
     $pdf->writeHTML($html_images, true, false, true, false, '');
+
+    if ($pdf->GetY() > ($pdf->getPageHeight() - 58)) {
+        $pdf->AddPage();
+    }
+    $imgPageBottomY = $pdf->getPageHeight() - 56;
+    drawQuotationSealAndSignature($pdf, $printSettings, $imgPageBottomY);
 }
 
 $pdf->isLastPage = true;

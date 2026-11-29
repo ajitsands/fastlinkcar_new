@@ -108,15 +108,18 @@ if (!$sample_mode) {
 $quotation_no = $data['quotation_no'];
 $quotation_date = date('d-m-Y', strtotime($data['quotation_date']));
 $customer_name = $data['customer_name'];
-$customer_email = $data['customer_email'];
+$customer_email = $data['customer_email'] ?? '';
+$customer_phone = $data['customer_phone'] ?? '';
+$customer_cpr_cr = $data['customer_cpr_cr'] ?? '';
 $attention = $data['attention'] ?? '';
 $introduction = !empty($data['introduction']) ? $data['introduction'] : "With reference to your inquiry regarding the rental of Vehicles, we are pleased to quote our best prices as mention below:";
 $custom_notes = !empty($data['terms']) ? $data['terms'] : ($params['notes'] ?? "");
 $items = json_decode($data['items'], true);
-$customer_address = $data['customer_address'];
+$customer_address = $data['customer_address'] ?? '';
 
 require_once __DIR__ . '/print_settings_helper.php';
-$printSettings = getPrintSettings($mysqli ?? null);
+$qtnCompanyId = !empty($data['company_id']) ? (int)$data['company_id'] : 1;
+$printSettings = getPrintSettings($mysqli ?? null, $qtnCompanyId);
 
 class AA_PDF extends TCPDF
 {
@@ -155,126 +158,86 @@ class AA_PDF extends TCPDF
 {
     $page_w = $this->getPageWidth();
     $page_h = $this->getPageHeight();
+    $ps = $this->printSettings;
+    $accentRgb = $ps['accent_rgb'] ?? [27, 61, 148];
 
     /* --------------------------
-       SEAL & SIGNATURE
+       SEAL & SIGNATURE (Company Master)
     -------------------------- */
-   $seal_file = 'assets/img/logo/seal_and_sig_clean1.png';
+    $seal_file = !empty($ps['seal_abs_path']) ? $ps['seal_abs_path'] : '';
 
-if (
-    file_exists($seal_file) &&
-    is_file($seal_file) &&
-    @getimagesize($seal_file) !== false
-) {
+    if (
+        $seal_file !== '' &&
+        file_exists($seal_file) &&
+        is_file($seal_file) &&
+        @getimagesize($seal_file) !== false
+    ) {
+        $img_w = 35;
+        $x_pos = $page_w - $img_w - 15;
+        $y_pos = $page_h - 68;
 
-    $img_w = 35;
-
-    $x_pos = $page_w - $img_w - 15;
-    $y_pos = $page_h - 70;
-
-    $this->Image(
-        $seal_file,
-        $x_pos,
-        $y_pos,
-        $img_w,
-        0,
-        'PNG',
-        '',
-        'T',
-        false,
-        300,
-        '',
-        false,
-        false,
-        0,
-        false,
-        false,
-        false
-    );
-
-} else {
-
-    error_log('Seal image not found or invalid: ' . $seal_file);
-
-}
+        $this->Image(
+            $seal_file,
+            $x_pos,
+            $y_pos,
+            $img_w,
+            0,
+            '',
+            '',
+            'T',
+            false,
+            300,
+            '',
+            false,
+            false,
+            0,
+            false,
+            false,
+            false
+        );
+    }
 
     /* --------------------------
        FOOTER LINE
     -------------------------- */
     $this->SetY(-30);
-
-    $this->Line(
-        20,
-        $this->GetY(),
-        $page_w - 15,
-        $this->GetY()
-    );
-
+    $this->SetDrawColor($accentRgb[0], $accentRgb[1], $accentRgb[2]);
+    $this->Line(20, $this->GetY(), $page_w - 15, $this->GetY());
     $this->Ln(2);
 
-   
-
     /* --------------------------
-       CONTACT DETAILS
+       COMPANY CONTACT DETAILS
     -------------------------- */
-    $this->SetFont('dejavusans', '', 8);
+    if (!empty($ps['show_footer'])) {
+        $this->SetFont('dejavusans', '', 8);
+        $this->SetTextColor(60, 70, 85);
+        $fPhone = htmlspecialchars((string)($ps['header_phone'] ?? ''));
+        $fEmail = htmlspecialchars((string)($ps['header_email'] ?? ''));
+        $fAddr  = htmlspecialchars((string)($ps['header_address'] ?? ''));
+        $fText  = htmlspecialchars((string)($ps['footer_text'] ?? ''));
 
-    $html = '
-    <table width="100%" cellpadding="1">
-        <tr>
-            <td width="35%">
-                <b>+973 17300311 | +973 17300322</b>
-            </td>
+        $html = '
+        <table width="100%" cellpadding="1">
+            <tr>
+                <td width="35%"><b>' . $fPhone . '</b></td>
+                <td width="30%" align="center"><b>' . $fEmail . '</b></td>
+                <td width="35%" align="right"><b>' . $fAddr . '</b></td>
+            </tr>' . ($fText !== '' ? '
+            <tr>
+                <td colspan="3" align="center" style="font-size:7.5pt; color:#64748b;">' . $fText . '</td>
+            </tr>' : '') . '
+        </table>';
 
-            <td width="25%" align="center">
-                <b>info@aarental.com</b>
-            </td>
-
-            <td width="40%" align="right">
-                <b>Salmabad - Kingdom of Bahrain</b>
-            </td>
-        </tr>
-
-        <tr>
-            <td colspan="3"
-                align="right"
-                style="font-family:dejavusans;">
-                سلماباد - مملكة البحرين
-            </td>
-        </tr>
-    </table>';
-
-    $this->writeHTML(
-        $html,
-        true,
-        false,
-        true,
-        false,
-        ''
-    );
+        $this->writeHTML($html, true, false, true, false, '');
+    }
 
     /* --------------------------
        PAGE NUMBER
     -------------------------- */
     $this->SetY(-10);
-
-    $this->SetFont(
-        'helvetica',
-        '',
-        8
-    );
-
-    $this->Cell(
-        0,
-        5,
-        'Page ' .
-        $this->getAliasNumPage() .
-        ' / ' .
-        $this->getAliasNbPages(),
-        0,
-        0,
-        'C'
-    );
+    $this->SetFont('helvetica', '', 8);
+    $this->SetTextColor(90, 90, 90);
+    $this->Cell(0, 5, 'Page ' . $this->getAliasNumPage() . ' / ' . $this->getAliasNbPages(), 0, 0, 'C');
 }
 }
 
@@ -320,80 +283,68 @@ $leftWidth  = 110;
 $rightWidth = 65;
 
 // ===== LEFT SECTION =====
-$labelWidth = 15;
-$dataWidth  = 90;
+$labelWidth = 18;
+$dataWidth  = 88;
 
 $pdf->SetFont('helvetica', 'B', 10);
-
-// M/s
-$pdf->Cell($labelWidth, 6, 'M/s.', 0, 0);
+$pdf->Cell($labelWidth, 5.5, 'M/s.', 0, 0);
 $pdf->SetFont('helvetica', 'B', 11);
-$pdf->Cell($dataWidth, 6, strtoupper($customer_name), 0, 1);
+$pdf->Cell($dataWidth, 5.5, strtoupper($customer_name), 0, 1);
 
-// Attn
-$pdf->SetFont('helvetica', 'B', 10);
-$pdf->Cell($labelWidth, 6, 'Attn :', 0, 0);
-$pdf->SetFont('helvetica', '', 10);
-$pdf->Cell($dataWidth, 6, $attention, 0, 1);
+if (!empty($attention)) {
+    $pdf->SetFont('helvetica', 'B', 9.5);
+    $pdf->Cell($labelWidth, 5.5, 'Attn :', 0, 0);
+    $pdf->SetFont('helvetica', '', 9.5);
+    $pdf->Cell($dataWidth, 5.5, $attention, 0, 1);
+}
 
-// Email
-$pdf->SetFont('helvetica', 'B', 10);
-$pdf->Cell($labelWidth, 6, 'Email:', 0, 0);
-$pdf->SetFont('helvetica', '', 10);
-$pdf->Cell($dataWidth, 6, $customer_email, 0, 1);
+if (!empty($customer_phone)) {
+    $pdf->SetFont('helvetica', 'B', 9.5);
+    $pdf->Cell($labelWidth, 5.5, 'Tel  :', 0, 0);
+    $pdf->SetFont('helvetica', '', 9.5);
+    $pdf->Cell($dataWidth, 5.5, $customer_phone . (!empty($customer_cpr_cr) ? '  |  CPR/CR: ' . $customer_cpr_cr : ''), 0, 1);
+}
 
-// Address
-$pdf->SetFont('helvetica', 'B', 10);
-$pdf->Cell($labelWidth, 6, 'Addr :', 0, 0);
+if (!empty($customer_email)) {
+    $pdf->SetFont('helvetica', 'B', 9.5);
+    $pdf->Cell($labelWidth, 5.5, 'Email:', 0, 0);
+    $pdf->SetFont('helvetica', '', 9.5);
+    $pdf->Cell($dataWidth, 5.5, $customer_email, 0, 1);
+}
 
-$pdf->SetFont('helvetica', '', 9);
-
-$x = $pdf->GetX();
-$y = $pdf->GetY();
-
-$pdf->MultiCell(
-    $dataWidth,
-    5,
-    $customer_address,
-    0,
-    'L',
-    false,
-    1,
-    $x,
-    $y,
-    true
-);
+if (!empty($customer_address)) {
+    $pdf->SetFont('helvetica', 'B', 9.5);
+    $pdf->Cell($labelWidth, 5.5, 'Addr :', 0, 0);
+    $pdf->SetFont('helvetica', '', 9);
+    $x = $pdf->GetX();
+    $y = $pdf->GetY();
+    $pdf->MultiCell($dataWidth, 5, $customer_address, 0, 'L', false, 1, $x, $y, true);
+}
+$leftEndY = $pdf->GetY();
 
 // ===== RIGHT SECTION =====
 $pdf->SetXY(130, $startY);
-
 $pdf->SetFont('helvetica', 'B', 10);
-
-$pdf->SetTextColor(0, 0, 255);
+$pdf->SetTextColor($accentRgb[0], $accentRgb[1], $accentRgb[2]);
 $pdf->Cell(25, 6, 'Date', 0, 0, 'R');
-
 $pdf->SetTextColor(0, 0, 0);
 $pdf->Cell(5, 6, ':', 0, 0, 'C');
-
+$pdf->SetFont('helvetica', '', 10);
 $pdf->Cell(35, 6, $quotation_date, 0, 1, 'L');
 
 $pdf->SetX(130);
-
-$pdf->SetTextColor(0, 0, 255);
+$pdf->SetFont('helvetica', 'B', 10);
+$pdf->SetTextColor($accentRgb[0], $accentRgb[1], $accentRgb[2]);
 $pdf->Cell(25, 6, 'Qtn. No', 0, 0, 'R');
-
 $pdf->SetTextColor(0, 0, 0);
 $pdf->Cell(5, 6, ':', 0, 0, 'C');
-
+$pdf->SetFont('helvetica', 'B', 10);
 $pdf->Cell(35, 6, $quotation_no, 0, 1, 'L');
+$rightEndY = $pdf->GetY();
 
 // ===== MOVE BELOW THE TALLEST BLOCK =====
-$nextY = max(
-    $pdf->GetY(),
-    $startY + 22
-);
-
-$pdf->SetY($nextY + 5);
+$nextY = max($leftEndY, $rightEndY, $startY + 22);
+$pdf->SetY($nextY + 4);
 
 // ------------------------------------
 // INTRODUCTION

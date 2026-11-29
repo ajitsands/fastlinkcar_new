@@ -1585,6 +1585,7 @@ function loadDefaultQuotationTexts(forceOverwrite) {
 }
 
 $(document).ready(function() {
+    if (typeof updateQuotationPrintButtons === 'function') updateQuotationPrintButtons();
     setTimeout(function() {
         if (!$('#quotation_id').val()) {
             loadDefaultQuotationTexts(false);
@@ -1861,6 +1862,7 @@ function(response) {
     $('#quotation_id').val(q.id);
     $('#original_draft').val(q.draft);
     $('#quotation_number').val(q.quotation_no);
+    if (typeof updateQuotationPrintButtons === 'function') updateQuotationPrintButtons();
 
     $('#quotationNumber').text(q.quotation_no);
     $('#quotation_date').val(q.quotation_date);
@@ -2511,16 +2513,38 @@ $(document).on('change', '.quotation-status', function () {
 
 });
 
+function updateQuotationPrintButtons() {
+    const qId = $.trim($('#quotation_id').val());
+    const origDraft = $.trim($('#original_draft').val());
+    const canPrint = (qId !== '' && origDraft === 'No');
+    $('#btnPrint, #btnPrintWithImages').prop('disabled', !canPrint);
+    if (!canPrint) {
+        $('#btnPrint, #btnPrintWithImages').attr('title', origDraft === 'Yes' ? 'Print is disabled for drafts. Save as Final Quotation to print.' : 'Save or load a finalized quotation to print.');
+    } else {
+        $('#btnPrint').attr('title', 'Print');
+        $('#btnPrintWithImages').attr('title', 'Print With Images');
+    }
+}
+
 $(document).on('click', '#btnPrint', function (e) {
 
-   let id = $('#quotation_id').val();
+    let id = $('#quotation_id').val();
     let ref = $('#quotation_number').val();
+    let origDraft = $.trim($('#original_draft').val());
 
     if (!id) {
         Swal.fire({
             icon: 'warning',
             title: 'Quotation Required',
             text: 'Please select the quotation from the quotation list before printing.'
+        });
+        return;
+    }
+    if (origDraft === 'Yes') {
+        Swal.fire({
+            icon: 'info',
+            title: 'Draft Cannot Be Printed',
+            text: 'Printing is only enabled for finalized quotations. Please save this draft as a Quotation first.'
         });
         return;
     }
@@ -2537,14 +2561,23 @@ $(document).on('click', '#btnPrint', function (e) {
 
 $(document).on('click', '#btnPrintWithImages', function (e) {
 
-   let id = $('#quotation_id').val();
+    let id = $('#quotation_id').val();
     let ref = $('#quotation_number').val();
+    let origDraft = $.trim($('#original_draft').val());
 
     if (!id) {
         Swal.fire({
             icon: 'warning',
             title: 'Quotation Required',
             text: 'Please select the quotation from the quotation list before printing.'
+        });
+        return;
+    }
+    if (origDraft === 'Yes') {
+        Swal.fire({
+            icon: 'info',
+            title: 'Draft Cannot Be Printed',
+            text: 'Printing is only enabled for finalized quotations. Please save this draft as a Quotation first.'
         });
         return;
     }

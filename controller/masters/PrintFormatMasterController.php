@@ -17,8 +17,16 @@ class PrintFormatMasterController
     public function __construct()
     {
         $this->pdo = getPDO();
-        $this->companyId = !empty($_SESSION['company_id']) ? (int)$_SESSION['company_id'] : 1;
+        $reqCompId = $_POST['company_id'] ?? $_GET['company_id'] ?? null;
+        $this->companyId = !empty($reqCompId) ? (int)$reqCompId : (!empty($_SESSION['company_id']) ? (int)$_SESSION['company_id'] : 1);
         $this->userId = !empty($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : 1;
+
+        try {
+            $chkSeal = $this->pdo->query("SHOW COLUMNS FROM tbl_print_settings LIKE 'seal_signature_path'");
+            if ($chkSeal && $chkSeal->rowCount() == 0) {
+                $this->pdo->exec("ALTER TABLE tbl_print_settings ADD COLUMN seal_signature_path VARCHAR(500) NULL");
+            }
+        } catch (Throwable $ignore) {}
 
         $action = $_POST['action'] ?? $_GET['action'] ?? null;
         if ($action === null) {
@@ -26,6 +34,9 @@ class PrintFormatMasterController
             $json = json_decode($rawInput, true);
             if (is_array($json)) {
                 $action = $json['action'] ?? null;
+                if (!empty($json['company_id'])) {
+                    $this->companyId = (int)$json['company_id'];
+                }
             }
         }
 
@@ -35,6 +46,8 @@ class PrintFormatMasterController
             $this->saveSettings();
         } elseif ($action === 'reset_logo') {
             $this->resetLogo();
+        } elseif ($action === 'remove_seal') {
+            $this->removeSeal();
         } else {
             echo json_encode(['status' => 'error', 'message' => 'Invalid action']);
         }
@@ -99,14 +112,35 @@ class PrintFormatMasterController
                 $headerLogo = 'uploads/print_logos/' . $fileName;
             }
 
+            $sealPath = trim($_POST['seal_signature_choice'] ?? ($current['seal_signature_path'] ?? ''));
+            if (!empty($_FILES['seal_file']['name']) && $_FILES['seal_file']['error'] === UPLOAD_ERR_OK) {
+                $ext = strtolower(pathinfo($_FILES['seal_file']['name'], PATHINFO_EXTENSION));
+                $allowed = ['png', 'jpg', 'jpeg', 'webp'];
+                if (!in_array($ext, $allowed, true)) {
+                    echo json_encode(['status' => 'error', 'message' => 'Only PNG, JPG, JPEG, or WEBP seal images are allowed.']);
+                    return;
+                }
+                $uploadDir = ROOT_PATH . '/uploads/print_logos';
+                if (!is_dir($uploadDir)) {
+                    mkdir($uploadDir, 0755, true);
+                }
+                $sealFileName = 'seal_c' . $this->companyId . '_' . time() . '.' . $ext;
+                $sealDestPath = $uploadDir . '/' . $sealFileName;
+                if (!move_uploaded_file($_FILES['seal_file']['tmp_name'], $sealDestPath)) {
+                    echo json_encode(['status' => 'error', 'message' => 'Failed to save uploaded seal & signature image.']);
+                    return;
+                }
+                $sealPath = 'uploads/print_logos/' . $sealFileName;
+            }
+
             $sql = "INSERT INTO tbl_print_settings (
                         company_id, company_name, company_name_ar, header_subtitle,
                         header_address, header_phone, header_email, header_website,
-                        header_logo, show_logo, logo_width,
+                        header_logo, seal_signature_path, show_logo, logo_width,
                         footer_text, footer_text_ar, footer_note, show_footer,
                         accent_color, updated_by
                     ) VALUES (
-                        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+                        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
                     )
                     ON DUPLICATE KEY UPDATE
                         company_name    = VALUES(company_name),
@@ -117,6 +151,7 @@ class PrintFormatMasterController
                         header_email    = VALUES(header_email),
                         header_website  = VALUES(header_website),
                         header_logo     = VALUES(header_logo),
+                        seal_signature_path = VALUES(seal_signature_path),
                         show_logo       = VALUES(show_logo),
                         logo_width      = VALUES(logo_width),
                         footer_text     = VALUES(footer_text),
@@ -130,7 +165,7 @@ class PrintFormatMasterController
             $stmt->execute([
                 $this->companyId, $companyName, $companyNameAr, $headerSubtitle,
                 $headerAddress, $headerPhone, $headerEmail, $headerWebsite,
-                $headerLogo, $showLogo, $logoWidth,
+                $headerLogo, $sealPath, $showLogo, $logoWidth,
                 $footerText, $footerTextAr, $footerNote, $showFooter,
                 $accentColor, $this->userId
             ]);
@@ -139,6 +174,23 @@ class PrintFormatMasterController
             echo json_encode([
                 'status'  => 'success',
                 'message' => 'Print header and footer settings saved successfully.',
+                'data'    => $updated
+            ]);
+        } catch (Throwable $e) {
+            echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
+        }
+    }
+
+    private function removeSeal()
+    {
+        try {
+            $stmt = $this->pdo->prepare("UPDATE tbl_print_settings SET seal_signature_path = '', updated_by = ? WHERE company_id = ?");
+            $stmt->execute([$this->userId, $this->companyId]);
+
+            $updated = getPrintSettings($this->pdo, $this->companyId);
+            echo json_encode([
+                'status'  => 'success',
+                'message' => 'Seal & signature removed.',
                 'data'    => $updated
             ]);
         } catch (Throwable $e) {

@@ -23,6 +23,7 @@ if (!function_exists('getPrintSettings')) {
             'header_email'    => '',
             'header_website'  => '',
             'header_logo'     => 'assets/img/logo_new/fastlinklogoblue.png',
+            'seal_signature_path' => '',
             'show_logo'       => 1,
             'logo_width'      => 150,
             'footer_text'     => 'Thank you for choosing Fast Link Car Rental.',
@@ -88,6 +89,16 @@ if (!function_exists('getPrintSettings')) {
         $settings['logo_abs_path'] = file_exists($absLogo) ? $absLogo : '';
         $settings['logo_web_path'] = '../' . $relLogo;
         $settings['logo_base64']   = ($settings['logo_abs_path'] !== '')
+
+        ? ('data:image/' . (strtolower(pathinfo($settings['logo_abs_path'], PATHINFO_EXTENSION)) === 'jpg' ? 'jpeg' : strtolower(pathinfo($settings['logo_abs_path'], PATHINFO_EXTENSION))) . ';base64,' . base64_encode(file_get_contents($settings['logo_abs_path'])))
+        : '';
+
+        $relSeal = ltrim(str_replace('\\', '/', (string)($settings['seal_signature_path'] ?? '')), '/');
+        $absSeal = $relSeal !== '' ? ($rootDir . '/' . $relSeal) : '';
+        $settings['seal_rel_path'] = ($absSeal !== '' && file_exists($absSeal)) ? $relSeal : '';
+        $settings['seal_abs_path'] = ($absSeal !== '' && file_exists($absSeal)) ? $absSeal : '';
+
+        return $settings;
             ? base64_encode(file_get_contents($settings['logo_abs_path']))
             : '';
 

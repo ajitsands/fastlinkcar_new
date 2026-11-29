@@ -12,7 +12,9 @@ include ROOT_PATH . '/view/envinclude.php';
 require_once ROOT_PATH . '/__db.php';
 require_once ROOT_PATH . '/pdf/print_settings_helper.php';
 
-$companyId = !empty($_SESSION['company_id']) ? (int)$_SESSION['company_id'] : 1;
+$companyId = !empty($_GET['company_id']) ? (int)$_GET['company_id'] : (!empty($_SESSION['company_id']) ? (int)$_SESSION['company_id'] : 1);
+$dbPfm = new ClassDatabaseConnection();
+$pfmCompanies = $dbPfm->pdo->query("SELECT ids, company_name FROM tbl_company WHERE status = 'Active' ORDER BY ids ASC")->fetchAll(PDO::FETCH_ASSOC);
 $printSettings = getPrintSettings(null, $companyId);
 ?>
 <!doctype html>
@@ -73,7 +75,17 @@ $printSettings = getPrintSettings(null, $companyId);
                     <?php include ROOT_PATH . '/view/templates/menu.php'; ?>
 
                     <div class="container-fluid flex-grow-1 container-p-y">
-                        <div class="d-flex flex-wrap justify-content-end align-items-center mb-3 gap-2">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <label for="pfm_company_id" class="form-label mb-0 fw-semibold small text-nowrap">Configure Company:</label>
+                                <select id="pfm_company_id" class="form-select form-select-sm" style="min-width: 220px;">
+                                    <?php foreach ($pfmCompanies as $pc): ?>
+                                        <option value="<?= (int)$pc['ids'] ?>" <?= (int)$pc['ids'] === $companyId ? 'selected' : '' ?>>
+                                            <?= htmlspecialchars($pc['company_name']) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
                             <div class="d-flex gap-2">
                                 <button type="button" id="btnResetBlueLogo" class="btn btn-outline-primary btn-sm">
                                     <i class="ri-refresh-line me-1"></i> Use Fast Link Blue Logo
@@ -88,7 +100,9 @@ $printSettings = getPrintSettings(null, $companyId);
 
                         <form id="printFormatForm" enctype="multipart/form-data">
                             <input type="hidden" name="action" value="save_settings">
+                            <input type="hidden" name="company_id" id="form_company_id" value="<?= $companyId ?>">
                             <input type="hidden" name="header_logo_choice" id="header_logo_choice" value="<?= htmlspecialchars($printSettings['header_logo']) ?>">
+                            <input type="hidden" name="seal_signature_choice" id="seal_signature_choice" value="<?= htmlspecialchars($printSettings['seal_signature_path'] ?? '') ?>">
 
                             <div class="row g-4">
                                 <!-- Left Column: Customization Form -->
@@ -120,6 +134,29 @@ $printSettings = getPrintSettings(null, $companyId);
                                                             <label class="form-label mb-0 small text-nowrap" for="logo_width">Width (px):</label>
                                                             <input type="number" class="form-control form-control-sm" style="width: 85px;" id="logo_width" name="logo_width" min="60" max="260" value="<?= (int)$printSettings['logo_width'] ?>">
                                                         </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="row g-3 align-items-center mt-3 pt-3 border-top">
+                                                <div class="col-md-5 text-center">
+                                                    <div class="p-3 border rounded bg-light" style="min-height: 85px; display:flex; align-items:center; justify-content:center;">
+                                                        <?php $hasSeal = !empty($printSettings['seal_rel_path']); ?>
+                                                        <img id="currentSealPreview"
+                                                             src="<?= $hasSeal ? ($_ENV['BASE_URL'] . htmlspecialchars($printSettings['seal_rel_path'])) : '' ?>"
+                                                             alt="Seal &amp; Signature"
+                                                             class="<?= $hasSeal ? '' : 'd-none' ?>"
+                                                             style="max-height: 75px; max-width: 100%; object-fit: contain;">
+                                                        <span id="noSealPlaceholder" class="text-muted small <?= $hasSeal ? 'd-none' : '' ?>">No Seal &amp; Signature uploaded</span>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-7">
+                                                    <label class="form-label fw-medium">Upload Quotation Seal &amp; Signature (PNG/JPG)</label>
+                                                    <input type="file" class="form-control mb-2" id="seal_file" name="seal_file" accept="image/png,image/jpeg,image/webp">
+                                                    <div class="d-flex align-items-center justify-content-between">
+                                                        <small class="text-muted">Appears on the Quotation PDF for this company</small>
+                                                        <button type="button" id="btnRemoveSeal" class="btn btn-xs btn-outline-danger <?= $hasSeal ? '' : 'd-none' ?>">
+                                                            <i class="ri-delete-bin-line me-1"></i> Remove Seal
+                                                        </button>
                                                     </div>
                                                 </div>
                                             </div>
@@ -350,6 +387,43 @@ $printSettings = getPrintSettings(null, $companyId);
             }
         });
 
+        document.getElementById('seal_file').addEventListener('change', function() {
+            if (this.files && this.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = document.getElementById('currentSealPreview');
+                    img.src = e.target.result;
+                    img.classList.remove('d-none');
+                    document.getElementById('noSealPlaceholder').classList.add('d-none');
+                };
+                reader.readAsDataURL(this.files[0]);
+            }
+        });
+
+        document.getElementById('pfm_company_id').addEventListener('change', function() {
+            const url = new URL(window.location.href);
+            url.searchParams.set('company_id', this.value);
+            window.location.href = url.toString();
+        });
+
+        document.getElementById('btnRemoveSeal').addEventListener('click', function() {
+            const fd = new FormData();
+            fd.append('action', 'remove_seal');
+            fd.append('company_id', document.getElementById('form_company_id').value);
+            fetch('/PrintFormatMasterController', { method: 'POST', body: fd })
+                .then(r => r.json())
+                .then(res => {
+                    if (res.status === 'success') {
+                        document.getElementById('seal_file').value = '';
+                        document.getElementById('seal_signature_choice').value = '';
+                        document.getElementById('currentSealPreview').classList.add('d-none');
+                        document.getElementById('noSealPlaceholder').classList.remove('d-none');
+                        document.getElementById('btnRemoveSeal').classList.add('d-none');
+                        showAlert('success', res.message || 'Seal removed.');
+                    }
+                });
+        });
+
         document.getElementById('btnSavePrintSettings').addEventListener('click', function() {
             const btn = this;
             btn.disabled = true;
@@ -367,6 +441,14 @@ $printSettings = getPrintSettings(null, $companyId);
                         document.getElementById('header_logo_choice').value = res.data.logo_rel_path;
                         document.getElementById('currentLogoPreview').src = baseUrl + res.data.logo_rel_path;
                         document.getElementById('pvLogo').src = baseUrl + res.data.logo_rel_path;
+                    }
+                    if (res.data && res.data.seal_rel_path) {
+                        document.getElementById('seal_signature_choice').value = res.data.seal_rel_path;
+                        const sImg = document.getElementById('currentSealPreview');
+                        sImg.src = baseUrl + res.data.seal_rel_path;
+                        sImg.classList.remove('d-none');
+                        document.getElementById('noSealPlaceholder').classList.add('d-none');
+                        document.getElementById('btnRemoveSeal').classList.remove('d-none');
                     }
                     showAlert('success', res.message || 'Settings saved successfully.');
                 } else {
@@ -387,6 +469,7 @@ $printSettings = getPrintSettings(null, $companyId);
 
             const fd = new FormData();
             fd.append('action', 'reset_logo');
+            fd.append('company_id', document.getElementById('form_company_id').value);
             fetch('/PrintFormatMasterController', { method: 'POST', body: fd })
                 .then(r => r.json())
                 .then(res => {

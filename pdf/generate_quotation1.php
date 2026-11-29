@@ -463,43 +463,71 @@ $total_pages = $pdf->getNumPages();
 $pdf->setPage($total_pages);
 
 // Ensure enough space remains for closing remarks + seal & signature
-$sig_threshold = (strtoupper($orientation) == 'L') ? 50 : 65;
+$sig_threshold = (strtoupper($orientation) == 'L') ? 45 : 52;
 
 if ($pdf->GetY() > ($pdf->getPageHeight() - $sig_threshold)) {
     $pdf->AddPage();
 }
 
 $pdf->Ln(6);
+$blockTopY = $pdf->GetY();
+$rightEdge = $pdf->getPageWidth() - 15;
 
+// Left side: Thank you + For Company + Authorized Signatory
+$pdf->SetXY(20, $blockTopY);
 $pdf->SetTextColor(0, 0, 0);
 $pdf->SetFont('helvetica', '', 9.5);
-$pdf->MultiCell(0, 5, 'Thank you for your interest in our services. We look forward to serving you.', 0, 'L', false, 1);
+$pdf->MultiCell(88, 5, 'Thank you for your interest in our services. We look forward to serving you.', 0, 'L', false, 1);
 
 $pdf->Ln(3);
+$pdf->SetX(20);
 $pdf->SetFont('helvetica', 'B', 11);
 $pdf->SetTextColor($accentRgb[0], $accentRgb[1], $accentRgb[2]);
-$pdf->Cell(0, 6, strtoupper($printSettings['company_name'] ?? 'FAST LINK'), 0, 1, 'L');
+$pdf->Cell(88, 6, 'For ' . strtoupper($printSettings['company_name'] ?? 'FAST LINK'), 0, 1, 'L');
 
-$pdf->SetTextColor(70, 70, 70);
+$pdf->SetX(20);
+$pdf->SetTextColor(90, 95, 105);
 $pdf->SetFont('helvetica', '', 9);
-$pdf->Cell(0, 5, !empty($printSettings['header_subtitle']) ? $printSettings['header_subtitle'] : 'Authorized Vehicle Rental Services', 0, 1, 'L');
+$pdf->Cell(88, 5, 'Authorized Signatory', 0, 1, 'L');
+$leftEndY = $pdf->GetY();
 
+// Right side: Authorized Signature & Company Seal side-by-side with underline & caption
 $seal_file = !empty($printSettings['seal_abs_path']) ? $printSettings['seal_abs_path'] : '';
 $sig_file  = !empty($printSettings['signature_abs_path']) ? $printSettings['signature_abs_path'] : '';
 $hasSeal = ($seal_file !== '' && file_exists($seal_file) && is_file($seal_file) && @getimagesize($seal_file) !== false);
 $hasSig  = ($sig_file !== '' && file_exists($sig_file) && is_file($sig_file) && @getimagesize($sig_file) !== false);
+
 if ($hasSeal || $hasSig) {
-    $pdf->Ln(3);
-    $sigBlockY = $pdf->GetY();
-    $curX = 20;
-    if ($hasSeal) {
-        $pdf->Image($seal_file, $curX, $sigBlockY, 28, 0, '', '', 'T', false, 300);
-        $curX += 34;
-    }
+    $boxW = 36;
+    $lineY = $blockTopY + 25;
+    $sealBoxX = $rightEdge - $boxW;
+    $sigBoxX = $hasSeal ? ($sealBoxX - $boxW - 6) : ($rightEdge - $boxW);
+
     if ($hasSig) {
-        $pdf->Image($sig_file, $curX, $sigBlockY + 4, 38, 0, '', '', 'T', false, 300);
+        $imgW = 32;
+        $pdf->Image($sig_file, $sigBoxX + (($boxW - $imgW) / 2), $blockTopY + 3, $imgW, 20, '', '', 'T', true, 300, '', false, false, 0, 'CM');
+        $pdf->SetDrawColor(180, 188, 204);
+        $pdf->SetLineWidth(0.3);
+        $pdf->Line($sigBoxX, $lineY, $sigBoxX + $boxW, $lineY);
+        $pdf->SetXY($sigBoxX, $lineY + 1.5);
+        $pdf->SetTextColor(90, 95, 105);
+        $pdf->SetFont('helvetica', '', 8.5);
+        $pdf->Cell($boxW, 4.5, 'Authorized Signature', 0, 0, 'C');
     }
-    $pdf->SetY($sigBlockY + 28);
+
+    if ($hasSeal) {
+        $imgW = 24;
+        $pdf->Image($seal_file, $sealBoxX + (($boxW - $imgW) / 2), $blockTopY, $imgW, 24, '', '', 'T', true, 300, '', false, false, 0, 'CM');
+        $pdf->SetDrawColor(180, 188, 204);
+        $pdf->SetLineWidth(0.3);
+        $pdf->Line($sealBoxX, $lineY, $sealBoxX + $boxW, $lineY);
+        $pdf->SetXY($sealBoxX, $lineY + 1.5);
+        $pdf->SetTextColor(90, 95, 105);
+        $pdf->SetFont('helvetica', '', 8.5);
+        $pdf->Cell($boxW, 4.5, 'Company Seal', 0, 0, 'C');
+    }
+
+    $pdf->SetY(max($leftEndY, $lineY + 8));
 }
 
 

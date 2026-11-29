@@ -34,7 +34,7 @@
             }
         </style>
         <div class="row g-3">
-            <div class="col-12">
+            <div class="col-12 col-lg-7">
                 <div class="table-responsive">
                     <table id="introTable" class="table table-bordered table-hover table-sm align-middle w-100">
                         <thead>
@@ -49,8 +49,8 @@
                     </table>
                 </div>
             </div>
-            <div class="col-12">
-                <div class="p-3 rounded border" style="background-color: #f4f7ff; border-color: #cfe0ff !important;">
+            <div class="col-12 col-lg-5">
+                <div class="p-3 rounded border h-100 d-flex flex-column" style="background-color: #f4f7ff; border-color: #cfe0ff !important;">
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <span class="fw-bold small" style="color: #1b3d94;">
                             <i class="ri-edit-line me-1"></i> Create / Edit Introduction Template
@@ -59,15 +59,15 @@
                             <i class="ri-add-line me-1"></i> New Template
                         </button>
                     </div>
-                    <div class="bg-white rounded border mb-2">
-                        <div id="full-editor-introduction"></div>
+                    <div class="bg-white rounded border mb-2 flex-grow-1">
+                        <div id="full-editor-introduction" style="min-height: 220px;"></div>
                     </div>
                     <div class="input-group input-group-sm">
                         <input type="hidden" id="int_id" name="int_id">
                         <span class="input-group-text bg-white fw-semibold">Title</span>
                         <input class="form-control" type="text" placeholder="Enter template title..." id="int_name" name="int_name">
                         <button class="btn btn-primary waves-effect" id="saveintroduction" type="button">
-                            <i class="ri-save-line me-1"></i> Save Template
+                            <i class="ri-save-line me-1"></i> Save
                         </button>
                     </div>
                 </div>

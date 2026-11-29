@@ -1072,7 +1072,7 @@ function calculateTotals() {
     $.ajax({
         url: "/QuotationController",
         type: "POST",
-        data: { action: 'SaveIntroduction',intrn_content: htmlContentIndroduction, intrn_title: $('#int_name').val(), id: $('#int_id').val() },
+        data: { action: 'SaveIntroduction', intrn_content: htmlContentIndroduction, intrn_title: $('#int_name').val(), id: $('#int_id').val(), company_id: $('#selCompany').val() || '' },
         success: function (response) { 
             setupDropdown('dropdownContent','success',svgSuccess+ ' Introduction Saved Successfully','click');
             laddaBtn.stop();
@@ -1090,6 +1090,13 @@ function calculateTotals() {
 
 });                   
 
+$('#btnClearIntroEditor').on('click', function() {
+    $('#int_id').val('');
+    $('#int_name').val('');
+    fullEditorIndroduction.root.innerHTML = '';
+    $('#int_name').focus();
+});
+
 $('#btn_open_intn_modal').click(function(){
     $('#introTable').DataTable().ajax.reload(null, false);
   
@@ -1103,8 +1110,9 @@ $('#btn_open_intn_modal').click(function(){
         "ajax": {
             "url": "/QuotationController",
             "type": "POST",
-            "data": {
-                "action": "LoadIntroduction"
+            "data": function(d) {
+                d.action = "LoadIntroduction";
+                d.company_id = $('#selCompany').val() || '';
             }
         },  
         "processing": true,
@@ -1112,39 +1120,66 @@ $('#btn_open_intn_modal').click(function(){
         "columns": [
             { 
                 "data": null, 
+                "className": "text-center",
                 "render": function (data, type, row, meta) {
                     return meta.row + 1; 
                 },
                 "orderable": false
             },
-            { "data": "intrn_title" },
+            { "data": "intrn_title", "className": "fw-semibold" },
             { 
                 "data": "intrn_content",
-                "className": "description", // add the class for CSS
-            },
-           // { "data": "intrn_content" },
-            { 
-                "data": null,
-                "render": function(data, type, row){
-                    return `<i class="ri ri-delete-bin-line text-danger deleteRowIntroduction" 
-                             style="cursor:pointer; font-size: 1.5rem;" 
-                             data-id="${row.ids}" 
-                             title="Delete this entry"></i>`;
-                },
-                "orderable": false
+                "className": "description",
             },
             {
                 "data": null,
+                "className": "text-center text-nowrap",
+                "render": function(data, type, row) {
+                    const isDef = parseInt(row.is_default || 0, 10) === 1;
+                    return isDef
+                        ? `<span class="badge bg-warning text-dark"><i class="ri-star-fill me-1"></i>Default</span>`
+                        : `<button type="button" class="btn btn-xs btn-outline-warning setDefaultIntroduction" data-id="${row.ids}" title="Set as Default for Selected Company"><i class="ri-star-line me-1"></i>Set Default</button>`;
+                },
+                "orderable": false
+            },
+            { 
+                "data": null,
+                "className": "text-center text-nowrap",
                 "render": function(data, type, row){
-                    return `<i class="ri ri-edit-box-line text-primary showRowIntroduction" 
-                             style="cursor:pointer; font-size: 1.5rem;" 
-                             data-id="${row.ids}" 
-                             title="Edit this entry"></i>`;
+                    return `
+                        <button type="button" class="btn btn-xs btn-success applyRowIntroduction me-1" data-id="${row.ids}" title="Apply directly to Quotation"><i class="ri-check-line me-1"></i>Apply</button>
+                        <button type="button" class="btn btn-xs btn-outline-primary showRowIntroduction me-1" data-id="${row.ids}" title="Edit Template"><i class="ri-edit-box-line"></i></button>
+                        <button type="button" class="btn btn-xs btn-outline-danger deleteRowIntroduction" data-id="${row.ids}" title="Delete Template"><i class="ri-delete-bin-line"></i></button>
+                    `;
                 },
                 "orderable": false
             }
         ]
-    }); 
+    });
+
+$(document).on('click', '.applyRowIntroduction', function() {
+    const id = $(this).data('id');
+    const rowData = $('#introTable').DataTable().rows().data().toArray().find(r => String(r.ids) === String(id));
+    if (rowData && rowData.intrn_content !== undefined) {
+        fullEditorIntroductionOnBody.root.innerHTML = rowData.intrn_content || '';
+        $('#QtnIntroductionModal').modal('hide');
+        setupDropdown('dropdownContent', 'success', svgSuccess + ' Introduction Applied', 'click');
+    }
+});
+
+$(document).on('click', '.setDefaultIntroduction', function() {
+    const id = $(this).data('id');
+    $.post('/QuotationController', {
+        action: 'SetDefaultIntroduction',
+        id: id,
+        company_id: $('#selCompany').val() || ''
+    }, function(res) {
+        if (res && res.status) {
+            setupDropdown('dropdownContent', 'success', svgSuccess + ' Default Introduction Updated', 'click');
+            $('#introTable').DataTable().ajax.reload(null, false);
+        }
+    }, 'json');
+});
 
                      
 let varDeleteInt;
@@ -1263,7 +1298,9 @@ $('#selectCustomerFromSelect2').select2({
                     customer_email: item.customer_email,
                     customer_code: item.customer_code,
                     customer_attn: item.customer_attn,
-                    customer_cr_cpr: item.customer_cr_cpr
+                    customer_cr_cpr: item.customer_cr_cpr,
+                    account_name: item.account_name || '',
+                    customer_type: item.customer_type || ''
                 }))
             };
         }
@@ -1275,10 +1312,11 @@ $('#selectCustomerFromSelect2').select2({
 
 function formatCustomer(customer) {
     if (!customer.id) return customer.text;
-
+    const acct = customer.account_name || customer.customer_type || '';
     return $(`
         <div>
-            <strong>${customer.customer_name} | ${customer.customer_mobile} | ${customer.customer_cr_cpr}</strong>
+            <strong>${customer.customer_name}</strong> | ${customer.customer_mobile || '-'} | ${customer.customer_cr_cpr || '-'}
+            ${acct ? `<span class="badge bg-label-primary ms-1">${acct}</span>` : ''}
         </div>
     `);
 }
@@ -1292,7 +1330,11 @@ function formatCustomerSelection(customer) {
 
 $('#selectCustomerFromSelect2').on('select2:select', function (e) {
     let data = e.params.data;
+    const acctType = data.account_name || data.customer_type || 'Standard';
     $('#customer_code').val(data.customer_code);
+    $('#customer_code_display').val(data.customer_code || '');
+    $('#customer_account_type').val(acctType);
+    $('#customer_account_badge').text(acctType);
     $('#customer_name').val(data.customer_name);
     $('#customer_phone').val(data.customer_mobile);
     $('#customer_email').val(data.customer_email);
@@ -1306,6 +1348,9 @@ $('#selectCustomerFromSelect2').on('select2:select', function (e) {
 $('#selectCustomerFromSelect2').on('select2:clear', function () {
     $('#customer_name').val('');
     $('#customer_code').val('');
+    $('#customer_code_display').val('');
+    $('#customer_account_type').val('');
+    $('#customer_account_badge').text('-');
     $('#customer_phone').val('');
     $('#customer_email').val('');
     $('#customer_address').val('');
@@ -1318,8 +1363,9 @@ $('#selectCustomerFromSelect2').on('select2:clear', function () {
         "ajax": {
             "url": "/QuotationController",
             "type": "POST",
-            "data": {
-                "action": "LoadTermsCondition"
+            "data": function(d) {
+                d.action = "LoadTermsCondition";
+                d.company_id = $('#selCompany').val() || '';
             }
         },  
         "processing": true,
@@ -1327,36 +1373,72 @@ $('#selectCustomerFromSelect2').on('select2:clear', function () {
         "columns": [
             { 
                 "data": null, 
+                "className": "text-center",
                 "render": function (data, type, row, meta) {
                     return meta.row + 1; 
                 },
                 "orderable": false
             },
-            { "data": "t_c_name" },
+            { "data": "t_c_name", "className": "fw-semibold" },
             { "data": "terms_condition",
             "className": "description"},
-            { 
+            {
                 "data": null,
-                "render": function(data, type, row){
-                    return `<i class="ri ri-delete-bin-line text-danger deleteRowTermsCondition" 
-                             style="cursor:pointer; font-size: 1.5rem;" 
-                             data-id="${row.ids}" 
-                             title="Delete this entry"></i>`;
+                "className": "text-center text-nowrap",
+                "render": function(data, type, row) {
+                    const isDef = parseInt(row.is_default || 0, 10) === 1;
+                    return isDef
+                        ? `<span class="badge bg-warning text-dark"><i class="ri-star-fill me-1"></i>Default</span>`
+                        : `<button type="button" class="btn btn-xs btn-outline-warning setDefaultTermsCondition" data-id="${row.ids}" title="Set as Default for Selected Company"><i class="ri-star-line me-1"></i>Set Default</button>`;
                 },
                 "orderable": false
             },
-            {
+            { 
                 "data": null,
+                "className": "text-center text-nowrap",
                 "render": function(data, type, row){
-                    return `<i class="ri ri-edit-box-line text-primary showRowTermsCondition" 
-                             style="cursor:pointer; font-size: 1.5rem;" 
-                             data-id="${row.ids}" 
-                             title="Edit this entry"></i>`;
+                    return `
+                        <button type="button" class="btn btn-xs btn-success applyRowTermsCondition me-1" data-id="${row.ids}" title="Apply directly to Quotation"><i class="ri-check-line me-1"></i>Apply</button>
+                        <button type="button" class="btn btn-xs btn-outline-primary showRowTermsCondition me-1" data-id="${row.ids}" title="Edit Template"><i class="ri-edit-box-line"></i></button>
+                        <button type="button" class="btn btn-xs btn-outline-danger deleteRowTermsCondition" data-id="${row.ids}" title="Delete Template"><i class="ri-delete-bin-line"></i></button>
+                    `;
                 },
                 "orderable": false
             }
         ]
-    }); 
+    });
+
+$(document).on('click', '.applyRowTermsCondition', function() {
+    const id = $(this).data('id');
+    const rowData = $('#termsTable').DataTable().rows().data().toArray().find(r => String(r.ids) === String(id));
+    if (rowData && rowData.terms_condition !== undefined) {
+        fullEditorOnBody.clipboard.dangerouslyPasteHTML(rowData.terms_condition || '');
+        $('#termsAndConditionModal').modal('hide');
+        setupDropdown('dropdownContent', 'success', svgSuccess + ' Terms & Conditions Applied', 'click');
+    }
+});
+
+$(document).on('click', '.setDefaultTermsCondition', function() {
+    const id = $(this).data('id');
+    $.post('/QuotationController', {
+        action: 'SetDefaultTermsCondition',
+        id: id,
+        company_id: $('#selCompany').val() || ''
+    }, function(res) {
+        if (res && res.status) {
+            setupDropdown('dropdownContent', 'success', svgSuccess + ' Default Terms & Conditions Updated', 'click');
+            $('#termsTable').DataTable().ajax.reload(null, false);
+        }
+    }, 'json');
+});
+
+$('#btnClearTermsEditor').on('click', function() {
+    $('#t_c_id').val('');
+    $('#t_c_name').val('');
+    fullEditor.root.innerHTML = '';
+    $('#t_c_name').focus();
+});
+
 $('#saveTermsAndConditions').click(function () {
     var laddaBtn = Ladda.create(document.querySelector('#saveTermsAndConditions'));
     laddaBtn.start();
@@ -1365,12 +1447,20 @@ $('#saveTermsAndConditions').click(function () {
     $.ajax({
         url: "/QuotationController",
         type: "POST",
-        data: { action: 'SaveTermsCondition',terms_condition: htmlContentTC, t_c_name: $('#t_c_name').val() },
+        data: {
+            action: 'SaveTermsCondition',
+            terms_condition: htmlContentTC,
+            t_c_name: $('#t_c_name').val(),
+            id: $('#t_c_id').val(),
+            company_id: $('#selCompany').val() || ''
+        },
         success: function (response) { 
             setupDropdown('dropdownContent','success',svgSuccess+ ' Terms & Condition Saved Successfully','click');
             laddaBtn.stop();
             $('#termsTable').DataTable().ajax.reload(null, false);
-           
+            $('#t_c_id').val('');
+            $('#t_c_name').val('');
+            fullEditor.root.innerHTML = '';
         },
         error: function () {
             setupDropdown('dropdownContent','danger',svgSuccess+ ' Error saving data','click');
@@ -1386,6 +1476,7 @@ $('#btn_terms_condition').click(function(){
     $('#termsTable').DataTable().ajax.reload(null, false);
   
     fullEditor.root.innerHTML = fullEditorOnBody.root.innerHTML;
+    $('#t_c_id').val('');
     $('#t_c_name').val('');
     $('#termsAndConditionModal').modal('show');
 })
@@ -1431,7 +1522,9 @@ $(document).on("click", ".showRowTermsCondition", function() {
         data: { id: showTCId,action:"LoadTermsConditionToEditor" }, 
         success: function (response) {
 
-            fullEditor.root.innerHTML = response.html;
+            fullEditor.root.innerHTML = response.html || '';
+            $('#t_c_name').val(response.title || '');
+            $('#t_c_id').val(response.id || '');
 
             setupDropdown(
                 'dropdownContent',
@@ -1455,6 +1548,36 @@ $(document).on("click", ".showRowTermsCondition", function() {
         }
     });
 
+});
+
+function loadDefaultQuotationTexts(forceOverwrite) {
+    if (!forceOverwrite && $('#quotation_id').val()) return;
+    $.post('/QuotationController', {
+        action: 'GetDefaultQuotationTexts',
+        company_id: $('#selCompany').val() || ''
+    }, function(res) {
+        if (!res || !res.status) return;
+        if (res.introduction) {
+            fullEditorIntroductionOnBody.root.innerHTML = res.introduction;
+        }
+        if (res.terms) {
+            fullEditorOnBody.clipboard.dangerouslyPasteHTML(res.terms);
+        }
+    }, 'json');
+}
+
+$(document).ready(function() {
+    setTimeout(function() {
+        if (!$('#quotation_id').val()) {
+            loadDefaultQuotationTexts(false);
+        }
+    }, 300);
+
+    $('#selCompany').on('change', function() {
+        if (!$('#quotation_id').val()) {
+            loadDefaultQuotationTexts(true);
+        }
+    });
 });
 
 $('#copyTCBtn').click(function () {
@@ -1731,6 +1854,10 @@ function(response) {
     $('#selectCustomerFromSelect2').append(option).trigger('change');
 
     $('input[name=customer_code]').val(q.customer_code);
+    $('#customer_code_display').val(q.customer_code || '');
+    const qAcct = q.customer_account_type || 'Standard';
+    $('#customer_account_type').val(qAcct);
+    $('#customer_account_badge').text(qAcct);
     $('input[name=customer_phone]').val(q.customer_phone);
     $('input[name=customer_email]').val(q.customer_email);
      $('input[name=customer_cpr_cr]').val(q.customer_cpr_cr);

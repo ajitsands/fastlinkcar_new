@@ -97,83 +97,95 @@ if (empty($allowedCompanies) && !empty($_SESSION['company_id'])) {
                                             </div>
                                         </div>
                                            
-                                            <div class="row">
+                                            <div class="row g-3">
 
-                                                <!-- LEFT COLUMN -->
-                                                <div class="col-12 col-lg-4">
-                                                    <div class="row">
-                                                        <div class="col-12">
-                                                            <div class="row">
-                                                             <div class="col-6 col-xl-6">
-                                                                <div class="form-floating form-floating-outline mb-3">
-                                                                    <input class="form-control form-control-sm" id="customer_phone" name ="customer_phone" type="text" placeholder="Telephone" >
-                                                                    <label for="Telephone">Telephone</label>
-                                                                  </div>
-                                                            </div>
-                                                            <div class="col-6 col-xl-6">
-                                                                <div class="form-floating form-floating-outline mb-3">
-                                                                    <input class="form-control form-control-sm" id="customer_cpr_cr" name ="customer_cpr_cr" type="text" placeholder="CPR/CR" >
-                                                                    <label for="Telephone">CPR/CR</label>
-                                                                  </div>
-                                                            </div>
-                                                            </div>
+                                                <!-- LEFT COLUMN: Customer Details Card -->
+                                                <div class="col-12 col-lg-5">
+                                                    <div class="p-3 rounded h-100" style="background-color: #f4f7ff; border: 1px solid #cfe0ff;">
+                                                        <div class="d-flex justify-content-between align-items-center mb-2 pb-2" style="border-bottom: 1px solid #cfe0ff;">
+                                                            <h6 class="mb-0 fw-bold" style="color: #1b3d94;">
+                                                                <i class="ri-user-3-line me-1"></i> Customer Details
+                                                            </h6>
+                                                            <span class="badge bg-label-primary" id="customer_account_badge">-</span>
                                                         </div>
-                                            
-                                                        <div class="col-12">
-                                                           <!--<div class="col-3 col-xl-3">-->
-                                                                <div class="form-floating form-floating-outline mb-3">
-                                                                    <input class="form-control form-control-sm" id="customer_email" name ="customer_email" type="email" placeholder="Email" >
-                                                                    <label for="Email">Email</label>
-                                                                  </div>
-                                                            <!--</div>-->
-                                                        </div>
-                                                        <div class="col-12">
-                                                           <!--<div class="col-3 col-xl-3">-->
-                                                                <div class="form-floating form-floating-outline mb-3">
-                                                                    <input class="form-control form-control-sm" id="quotation_attention" name ="quotation_attention" type="text" placeholder="Attention" >
-                                                                    <label for="Attention">Attention</label>
-                                                                  </div>
-                                                            <!--</div>-->
-                                                        </div>
-                                                        <div class="col-12">
-                                                            <div class="form-floating form-floating-outline mb-3">
-                                                                <textarea class="form-control form-control-sm" id="customer_address" name="customer_address" placeholder="Address" rows="2" style="height: 60px;"></textarea>
-                                                                <label for="Address">Address</label>
-                                                              </div>
+                                                        <div class="row g-2">
+                                                            <div class="col-6">
+                                                                <div class="form-floating form-floating-outline">
+                                                                    <input class="form-control form-control-sm bg-white" id="customer_code_display" type="text" placeholder="Customer Code" readonly>
+                                                                    <label for="customer_code_display">Customer Code</label>
+                                                                </div>
+                                                            </div>
+                                                            <div class="col-6">
+                                                                <div class="form-floating form-floating-outline">
+                                                                    <input class="form-control form-control-sm bg-white" id="customer_account_type" name="customer_account_type" type="text" placeholder="Account Type" readonly>
+                                                                    <label for="customer_account_type">Account Type</label>
+                                                                </div>
+                                                            </div>
+                                                            <div class="col-6">
+                                                                <div class="form-floating form-floating-outline">
+                                                                    <input class="form-control form-control-sm bg-white" id="customer_phone" name="customer_phone" type="text" placeholder="Telephone">
+                                                                    <label for="customer_phone">Telephone / Mobile</label>
+                                                                </div>
+                                                            </div>
+                                                            <div class="col-6">
+                                                                <div class="form-floating form-floating-outline">
+                                                                    <input class="form-control form-control-sm bg-white" id="customer_cpr_cr" name="customer_cpr_cr" type="text" placeholder="CPR/CR">
+                                                                    <label for="customer_cpr_cr">CPR / CR No.</label>
+                                                                </div>
+                                                            </div>
+                                                            <div class="col-6">
+                                                                <div class="form-floating form-floating-outline">
+                                                                    <input class="form-control form-control-sm bg-white" id="customer_email" name="customer_email" type="email" placeholder="Email">
+                                                                    <label for="customer_email">Email</label>
+                                                                </div>
+                                                            </div>
+                                                            <div class="col-6">
+                                                                <div class="form-floating form-floating-outline">
+                                                                    <input class="form-control form-control-sm bg-white" id="quotation_attention" name="quotation_attention" type="text" placeholder="Attention">
+                                                                    <label for="quotation_attention">Attention</label>
+                                                                </div>
+                                                            </div>
+                                                            <div class="col-12">
+                                                                <div class="form-floating form-floating-outline">
+                                                                    <textarea class="form-control form-control-sm bg-white" id="customer_address" name="customer_address" placeholder="Address" rows="2" style="height: 60px;"></textarea>
+                                                                    <label for="customer_address">Address</label>
+                                                                </div>
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 </div>
                                             
-                                                <!-- RIGHT COLUMN -->
-                                                <div class="col-12 col-lg-8">
-                                                    <div class="col-12">
-                                                    
-                                                        <div class="position-relative">
-                                                            <div class="card">
-                                                                <style>
-                                                                    /* Make the Quill placeholder look like a standard template placeholder */
-                                                                    .ql-editor.ql-blank::before {
-                                                                        font-style: normal !important;
-                                                                        color: #a1acb8 !important; /* Bootstrap placeholder color used in Materio */
-                                                                        font-family: var(--bs-font-sans-serif) !important;
-                                                                        font-size: 0.8125rem !important; /* Matches form-control-sm */
-                                                                        padding-top: 5px; /* Alignment tweak */
-                                                                    }
-                                                                    .ql-editor {
-                                                                        font-family: var(--bs-font-sans-serif) !important;
-                                                                    }
-                                                                </style>
-                                                                <div class="card-body p-0">
-                                                                    <div id="full-editor-introduction-onbody"></div>
-                                                                </div>
-                                                            </div>
+                                                <!-- RIGHT COLUMN: Introduction Editor -->
+                                                <div class="col-12 col-lg-7">
+                                                    <div class="p-3 rounded h-100 d-flex flex-column" style="background-color: #ffffff; border: 1px solid #cfe0ff;">
+                                                        <div class="d-flex justify-content-between align-items-center mb-2 pb-2" style="border-bottom: 1px solid #e2e8f0;">
+                                                            <h6 class="mb-0 fw-bold" style="color: #1b3d94;">
+                                                                <i class="ri-file-text-line me-1"></i> Quotation Introduction
+                                                            </h6>
                                                             <button id="btn_open_intn_modal"
                                                                 type="button"
-                                                                class="btn btn-sm btn-outline-primary position-absolute"
-                                                                style="top:6px; right:6px; z-index:5;"
-                                                                title="Select Introduction">
-                                                                <i class="ri ri-search-line text-danger"></i>
+                                                                class="btn btn-sm btn-outline-primary"
+                                                                title="Configure / Select Introduction">
+                                                                <i class="ri-settings-3-line me-1"></i> Configure / Select
                                                             </button>
+                                                        </div>
+                                                        <div class="card shadow-none border flex-grow-1 mb-0">
+                                                            <style>
+                                                                /* Make the Quill placeholder look like a standard template placeholder */
+                                                                .ql-editor.ql-blank::before {
+                                                                    font-style: normal !important;
+                                                                    color: #a1acb8 !important; /* Bootstrap placeholder color used in Materio */
+                                                                    font-family: var(--bs-font-sans-serif) !important;
+                                                                    font-size: 0.8125rem !important; /* Matches form-control-sm */
+                                                                    padding-top: 5px; /* Alignment tweak */
+                                                                }
+                                                                .ql-editor {
+                                                                    font-family: var(--bs-font-sans-serif) !important;
+                                                                }
+                                                            </style>
+                                                            <div class="card-body p-0">
+                                                                <div id="full-editor-introduction-onbody"></div>
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -256,36 +268,38 @@ if (empty($allowedCompanies) && !empty($_SESSION['company_id'])) {
                                         <tr>
                                             <td colspan="12" style="text-align:left;">
                                                 
-                                                <!-- Full Editor -->
-                                                    <div class="col-12">
-                                                        <div class="position-relative">
-                                                            <div class="card">
-                                                                <style>
-                                                                    #full-editor-onbody.ql-container .ql-editor.ql-blank::before {
-                                                                        font-style: normal !important;
-                                                                        color: #a1acb8 !important; 
-                                                                        font-family: var(--bs-font-sans-serif) !important;
-                                                                        font-size: 0.8125rem !important; 
-                                                                        padding-top: 5px; 
-                                                                    }
-                                                                    #full-editor-onbody.ql-container .ql-editor {
-                                                                        font-family: var(--bs-font-sans-serif) !important;
-                                                                    }
-                                                                </style>
-                                                                <div class="card-body p-0">
-                                                                    <div id="full-editor-onbody"></div>
-                                                                </div>
-                                                            </div>
+                                                <!-- Terms & Conditions Editor -->
+                                                    <div class="col-12 p-2 rounded" style="background-color: #ffffff; border: 1px solid #cfe0ff;">
+                                                        <div class="d-flex justify-content-between align-items-center mb-2 pb-1" style="border-bottom: 1px solid #e2e8f0;">
+                                                            <h6 class="mb-0 fw-bold" style="color: #1b3d94;">
+                                                                <i class="ri-file-list-3-line me-1"></i> Terms &amp; Conditions
+                                                            </h6>
                                                             <button id="btn_terms_condition"
                                                                 type="button"
-                                                                class="btn btn-sm btn-outline-primary position-absolute"
-                                                                style="top:6px; right:6px; z-index:5;"
-                                                                title="Select Terms and Conditions">
-                                                                <i class="ri ri-search-line text-danger"></i>
+                                                                class="btn btn-sm btn-outline-primary"
+                                                                title="Configure / Select Terms &amp; Conditions">
+                                                                <i class="ri-settings-3-line me-1"></i> Configure / Select
                                                             </button>
                                                         </div>
+                                                        <div class="card shadow-none border mb-0">
+                                                            <style>
+                                                                #full-editor-onbody.ql-container .ql-editor.ql-blank::before {
+                                                                    font-style: normal !important;
+                                                                    color: #a1acb8 !important; 
+                                                                    font-family: var(--bs-font-sans-serif) !important;
+                                                                    font-size: 0.8125rem !important; 
+                                                                    padding-top: 5px; 
+                                                                }
+                                                                #full-editor-onbody.ql-container .ql-editor {
+                                                                    font-family: var(--bs-font-sans-serif) !important;
+                                                                }
+                                                            </style>
+                                                            <div class="card-body p-0">
+                                                                <div id="full-editor-onbody"></div>
+                                                            </div>
+                                                        </div>
                                                     </div>
-                                            <!-- /Full Editor -->
+                                            <!-- /Terms & Conditions Editor -->
                                             </td>
                                      
                                         </tr>

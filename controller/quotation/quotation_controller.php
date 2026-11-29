@@ -27,7 +27,7 @@ class QuoationController
         $this->t_c_name = $_POST['t_c_name'] ?? null;
         $this->id = $_POST['id'] ?? null;
         
-        $this->company_id = $_SESSION['company_id'] ?? 1;
+        $this->company_id = !empty($_POST['company_id']) ? (int)$_POST['company_id'] : (int)($_SESSION['company_id'] ?? 1);
         $this->user_id = $_SESSION['user_id'] ?? 1;
         $this->actionevents = $_POST['action'] ?? null;
         date_default_timezone_set('Asia/Bahrain');
@@ -91,6 +91,16 @@ class QuoationController
        
     }
 
+    private function ensureIsDefaultColumn($table)
+    {
+        try {
+            $chk = $this->varPDOModelObj->selectexecuteQuery("SHOW COLUMNS FROM {$table} LIKE 'is_default'");
+            if ($chk && $chk->rowCount() == 0) {
+                $this->varPDOModelObj->executeQuery("ALTER TABLE {$table} ADD COLUMN is_default TINYINT(1) NOT NULL DEFAULT 0");
+            }
+        } catch (\Throwable $ignore) {}
+    }
+
     function SQLArray()
     {
         $array = array();
@@ -112,7 +122,7 @@ class QuoationController
             $this->user_id
         ];
 
-        $array[1] = "SELECT * FROM tbl_quotation_introduction WHERE company_id = ? ORDER BY ids DESC";
+        $array[1] = "SELECT * FROM tbl_quotation_introduction WHERE company_id = ? ORDER BY is_default DESC, ids DESC";
         
         $this->params[1] = [
             $this->company_id
@@ -147,7 +157,7 @@ class QuoationController
             $this->user_id
         ];
 
-        $array[5] = "SELECT * FROM tbl_terms_and_condition WHERE company_id = ? ORDER BY ids DESC";
+        $array[5] = "SELECT * FROM tbl_terms_and_condition WHERE company_id = ? ORDER BY is_default DESC, ids DESC";
         
         $this->params[5] = [
             $this->company_id
@@ -158,7 +168,7 @@ class QuoationController
              ':tc_ids' => $this->id
         ];
         
-        $array[7] = "SELECT terms_condition FROM tbl_terms_and_condition WHERE ids = :tc_ids";
+        $array[7] = "SELECT ids, t_c_name, terms_condition FROM tbl_terms_and_condition WHERE ids = :tc_ids";
         
         $this->params[7] = [
              ':tc_ids' => $this->id
@@ -174,7 +184,11 @@ class QuoationController
              
         ];
         
-        $array[9] = "SELECT * FROM quotations WHERE id = :quotationId ";
+        $array[9] = "SELECT q.*, COALESCE(ca.account_name, cd.customer_type, '') AS customer_account_type
+                     FROM quotations q
+                     LEFT JOIN customer_details cd ON cd.customer_id = q.customer_code
+                     LEFT JOIN tbl_customer_accounts ca ON ca.ids = cd.customer_account_id
+                     WHERE q.id = :quotationId ";
         
         $this->params[9] = [
              ':quotationId' => $this->quotation_id
@@ -213,7 +227,7 @@ class QuoationController
                 break;
 
            case 'LoadIntroduction':
-
+                $this->ensureIsDefaultColumn('tbl_quotation_introduction');
                 $this->ReturnData = $this->varPDOModelObj->ListFromTable(
                     $var[1],
                     $this->params[1]
@@ -268,18 +282,28 @@ class QuoationController
 
 
             case 'SaveTermsCondition':
-
-                $this->ReturnData = $this->varPDOModelObj
-                    ->AddToTable(
-                        $var[4],
-                        $this->params[4]
+                if (!empty($this->id)) {
+                    $sqlUpdateTC = "UPDATE tbl_terms_and_condition SET t_c_name = ?, terms_condition = ? WHERE ids = ?";
+                    $this->ReturnData = $this->varPDOModelObj->UpdateTable(
+                        $sqlUpdateTC,
+                        [$this->t_c_name, $this->terms_condition, $this->id]
                     );
+                    echo json_encode([
+                        "status"   => 'Success',
+                        "msg_text" => 'Updated successfully'
+                    ]);
+                } else {
+                    $this->ReturnData = $this->varPDOModelObj
+                        ->AddToTable(
+                            $var[4],
+                            $this->params[4]
+                        );
 
-                echo $this->ReturnData;
-
+                    echo $this->ReturnData;
+                }
             break;
             case 'LoadTermsCondition':
-
+                $this->ensureIsDefaultColumn('tbl_terms_and_condition');
                 $this->ReturnData = $this->varPDOModelObj->ListFromTable(
                     $var[5],
                     $this->params[5]
@@ -320,12 +344,58 @@ class QuoationController
                 $result = json_decode($this->ReturnData, true);
             
                 $htmlContent = $result['data'][0]['terms_condition'] ?? '';
+                $title       = $result['data'][0]['t_c_name'] ?? '';
+                $tcId        = $result['data'][0]['ids'] ?? '';
             
                 echo json_encode([
                     'status' => true,
+                    'id'     => $tcId,
+                    'title'  => $title,
                     'html'   => $htmlContent
                 ]);
             
+            break;
+
+            case 'SetDefaultIntroduction':
+                $this->ensureIsDefaultColumn('tbl_quotation_introduction');
+                $targetId = (int)($this->id ?? 0);
+                if ($targetId > 0) {
+                    $this->varPDOModelObj->UpdateTable("UPDATE tbl_quotation_introduction SET is_default = 0 WHERE company_id = ?", [$this->company_id]);
+                    $this->varPDOModelObj->UpdateTable("UPDATE tbl_quotation_introduction SET is_default = 1 WHERE ids = ?", [$targetId]);
+                    echo json_encode(['status' => true, 'message' => 'Default introduction updated.']);
+                } else {
+                    echo json_encode(['status' => false, 'message' => 'Invalid introduction ID.']);
+                }
+            break;
+
+            case 'SetDefaultTermsCondition':
+                $this->ensureIsDefaultColumn('tbl_terms_and_condition');
+                $targetId = (int)($this->id ?? 0);
+                if ($targetId > 0) {
+                    $this->varPDOModelObj->UpdateTable("UPDATE tbl_terms_and_condition SET is_default = 0 WHERE company_id = ?", [$this->company_id]);
+                    $this->varPDOModelObj->UpdateTable("UPDATE tbl_terms_and_condition SET is_default = 1 WHERE ids = ?", [$targetId]);
+                    echo json_encode(['status' => true, 'message' => 'Default terms & conditions updated.']);
+                } else {
+                    echo json_encode(['status' => false, 'message' => 'Invalid terms ID.']);
+                }
+            break;
+
+            case 'GetDefaultQuotationTexts':
+                $this->ensureIsDefaultColumn('tbl_quotation_introduction');
+                $this->ensureIsDefaultColumn('tbl_terms_and_condition');
+                $introRes = json_decode($this->varPDOModelObj->ListFromTable(
+                    "SELECT ids, intrn_title, intrn_content FROM tbl_quotation_introduction WHERE company_id = ? AND is_default = 1 ORDER BY ids DESC LIMIT 1",
+                    [$this->company_id]
+                ), true);
+                $tcRes = json_decode($this->varPDOModelObj->ListFromTable(
+                    "SELECT ids, t_c_name, terms_condition FROM tbl_terms_and_condition WHERE company_id = ? AND is_default = 1 ORDER BY ids DESC LIMIT 1",
+                    [$this->company_id]
+                ), true);
+                echo json_encode([
+                    'status' => true,
+                    'introduction' => $introRes['data'][0]['intrn_content'] ?? '',
+                    'terms'        => $tcRes['data'][0]['terms_condition'] ?? ''
+                ]);
             break;
             case 'SaveQuotation':
                     $userPermissions = isset($_SESSION['permissions']) ? (is_array($_SESSION['permissions']) ? $_SESSION['permissions'] : explode(',', $_SESSION['permissions'])) : [];

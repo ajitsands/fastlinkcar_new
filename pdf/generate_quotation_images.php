@@ -174,29 +174,6 @@ class AA_PDF extends TCPDF
     $accentRgb = $ps['accent_rgb'] ?? [27, 61, 148];
 
     /* --------------------------
-       SEAL & SIGNATURE (Company Master - Last Page)
-    -------------------------- */
-    if (!empty($this->isLastPage)) {
-        $seal_file = !empty($ps['seal_abs_path']) ? $ps['seal_abs_path'] : '';
-        $sig_file  = !empty($ps['signature_abs_path']) ? $ps['signature_abs_path'] : '';
-        $hasSeal = ($seal_file !== '' && file_exists($seal_file) && is_file($seal_file) && @getimagesize($seal_file) !== false);
-        $hasSig  = ($sig_file !== '' && file_exists($sig_file) && is_file($sig_file) && @getimagesize($sig_file) !== false);
-
-        if ($hasSeal) {
-            $seal_w = 32;
-            $seal_x = $hasSig ? ($page_w - 88) : ($page_w - $seal_w - 15);
-            $seal_y = $page_h - 66;
-            $this->Image($seal_file, $seal_x, $seal_y, $seal_w, 0, '', '', 'T', false, 300, '', false, false, 0, false, false, false);
-        }
-        if ($hasSig) {
-            $sig_w = 38;
-            $sig_x = $page_w - $sig_w - 15;
-            $sig_y = $page_h - 56;
-            $this->Image($sig_file, $sig_x, $sig_y, $sig_w, 0, '', '', 'T', false, 300, '', false, false, 0, false, false, false);
-        }
-    }
-
-    /* --------------------------
        FOOTER LINE & NOTE
     -------------------------- */
     $this->SetY(-22);
@@ -492,8 +469,8 @@ $pdf->writeHTML($display_notes, true, false, true, false, 'L');
 $total_pages = $pdf->getNumPages();
 $pdf->setPage($total_pages);
 
-// Ensure enough space remains for closing remarks
-$sig_threshold = (strtoupper($orientation) == 'L') ? 25 : 40;
+// Ensure enough space remains for closing remarks + seal & signature
+$sig_threshold = (strtoupper($orientation) == 'L') ? 50 : 65;
 
 if ($pdf->GetY() > ($pdf->getPageHeight() - $sig_threshold)) {
     $pdf->AddPage();
@@ -513,6 +490,24 @@ $pdf->Cell(0, 6, strtoupper($printSettings['company_name'] ?? 'FAST LINK'), 0, 1
 $pdf->SetTextColor(70, 70, 70);
 $pdf->SetFont('helvetica', '', 9);
 $pdf->Cell(0, 5, !empty($printSettings['header_subtitle']) ? $printSettings['header_subtitle'] : 'Authorized Vehicle Rental Services', 0, 1, 'L');
+
+$seal_file = !empty($printSettings['seal_abs_path']) ? $printSettings['seal_abs_path'] : '';
+$sig_file  = !empty($printSettings['signature_abs_path']) ? $printSettings['signature_abs_path'] : '';
+$hasSeal = ($seal_file !== '' && file_exists($seal_file) && is_file($seal_file) && @getimagesize($seal_file) !== false);
+$hasSig  = ($sig_file !== '' && file_exists($sig_file) && is_file($sig_file) && @getimagesize($sig_file) !== false);
+if ($hasSeal || $hasSig) {
+    $pdf->Ln(3);
+    $sigBlockY = $pdf->GetY();
+    $curX = 20;
+    if ($hasSeal) {
+        $pdf->Image($seal_file, $curX, $sigBlockY, 28, 0, '', '', 'T', false, 300);
+        $curX += 34;
+    }
+    if ($hasSig) {
+        $pdf->Image($sig_file, $curX, $sigBlockY + 4, 38, 0, '', '', 'T', false, 300);
+    }
+    $pdf->SetY($sigBlockY + 28);
+}
 if (!empty($quotation_images)) {
     // Only add a new page if we are too far down the current page.
     // This prevents leaving a nearly blank page (e.g. if only "Best Regards" is on it).

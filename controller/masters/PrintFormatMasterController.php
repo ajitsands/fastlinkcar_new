@@ -221,8 +221,8 @@ class PrintFormatMasterController
             }
 
             $current = getPrintSettings($this->pdo, $this->companyId);
-            $sealPath = $newSealPath !== null ? $newSealPath : ($current['seal_signature_path'] ?? 'uploads/print_logos/default_company_seal.png');
-            $sigPath  = $newSigPath !== null ? $newSigPath : ($current['signature_path'] ?? 'uploads/print_logos/default_authorized_signature.png');
+            $sealPath = $newSealPath !== null ? $newSealPath : ($current['seal_signature_path'] ?? 'assets/img/logo_new/default_company_seal.png');
+            $sigPath  = $newSigPath !== null ? $newSigPath : ($current['signature_path'] ?? 'assets/img/logo_new/default_authorized_signature.png');
 
             $sql = "INSERT INTO tbl_print_settings (
                         company_id, company_name, header_logo, seal_signature_path, signature_path, updated_by

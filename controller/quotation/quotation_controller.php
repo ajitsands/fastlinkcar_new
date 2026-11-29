@@ -603,7 +603,7 @@ class QuoationController
             
             $placeholders = implode(',', array_fill(0, count($companyIds), '?'));
             
-            $sql = "SELECT quotations.*, tbl_company.company_name 
+            $sql = "SELECT quotations.*, COALESCE(NULLIF(tbl_company.company_name, ''), quotations.company_name) AS master_company_name
                     FROM quotations 
                     LEFT JOIN tbl_company ON quotations.company_id = tbl_company.ids 
                     WHERE quotations.company_id IN ($placeholders) AND quotations.draft = ? AND quotations.quotation_date BETWEEN ? AND ? ";
@@ -638,12 +638,14 @@ class QuoationController
         
                     $id = (int)$row['id'];
                     $quotation_no = htmlspecialchars($row['quotation_no']);
-                    $company_name = htmlspecialchars($row['company_name'] ?? '');
-                    $quotation_no_html = "{$quotation_no}<br><span class='badge bg-primary mt-1'>{$company_name}</span>";
+                    $company_name = htmlspecialchars($row['master_company_name'] ?? ($row['company_name'] ?? ''));
+                    $compBadgeCls = ((int)($row['company_id'] ?? 1) === 2) ? 'bg-label-info' : 'bg-label-primary';
+                    $quotation_no_html = "<div class='fw-bold text-primary'>{$quotation_no}</div><span class='badge {$compBadgeCls} mt-1'><i class='ri-building-line me-1'></i>{$company_name}</span>";
                     $customer_name = htmlspecialchars($row['customer_name']);
                     $customer_phone = htmlspecialchars($row['customer_phone']);
                     $customer_cpr_cr = htmlspecialchars($row['customer_cpr_cr']);
-                    $customer_val=$customer_name.' | '.$customer_phone.' | '.$customer_cpr_cr;
+                    $metaParts = array_filter([$customer_phone, $customer_cpr_cr]);
+                    $customer_val = "<div class='fw-semibold'>{$customer_name}</div>" . (!empty($metaParts) ? "<small class='text-muted'>" . implode(' · ', $metaParts) . "</small>" : "");
                     $checked = ($row['quotation_status']== 'Approved') ? 'checked' : '';
                     $userPermissions = isset($_SESSION['permissions']) ? (is_array($_SESSION['permissions']) ? $_SESSION['permissions'] : explode(',', $_SESSION['permissions'])) : [];
                     $loggedInRoleIds = array_map('intval', explode(',', $_SESSION['user_role_id'] ?? ''));

@@ -408,8 +408,9 @@ input:checked + .slider:before {
          
           var todayFilter = new Date();
 
-    // First day of current month
-    var firstDay = new Date(todayFilter.getFullYear(), todayFilter.getMonth(), 1);
+    // Current year default date range (01 Jan YYYY to 31 Dec YYYY)
+    var firstDay = new Date(todayFilter.getFullYear(), 0, 1);
+    var lastDayOfYear = new Date(todayFilter.getFullYear(), 11, 31);
 
     // Format date as YYYY-MM-DD
     function formatDate(date) {
@@ -419,7 +420,24 @@ input:checked + .slider:before {
     }
 
     $('#from_date_filter').val(formatDate(firstDay));
-    $('#to_date_filter').val(formatDate(todayFilter));
+    $('#to_date_filter').val(formatDate(lastDayOfYear));
+
+    $('#company_id_filter, #from_date_filter, #to_date_filter').on('change', function() {
+        if ($('#quotationCanvas').hasClass('show')) {
+            loadQuotationList($('#txt_qtn_draft').val() || 'No', $('#from_date_filter').val(), $('#to_date_filter').val(), $('#customer_code_filter').val(), $('#company_id_filter').val());
+        }
+    });
+
+    $('#btn_filter_reset').on('click', function() {
+        if ($('#company_id_filter option[value="All"]').length) {
+            $('#company_id_filter').val('All');
+        }
+        $('#from_date_filter').val(formatDate(firstDay));
+        $('#to_date_filter').val(formatDate(lastDayOfYear));
+        $('#customer_code_filter').val('');
+        $('#selectCustomerFromSelect2_filter').val(null).trigger('change');
+        loadQuotationList($('#txt_qtn_draft').val() || 'No', $('#from_date_filter').val(), $('#to_date_filter').val(), '', $('#company_id_filter').val());
+    });
    //customer filter
 $('#filterOffcanvas').on('shown.bs.offcanvas', function () {
     $('#selectCustomerFromSelect2_filter').select2({

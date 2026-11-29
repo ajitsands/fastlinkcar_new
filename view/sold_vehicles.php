@@ -406,7 +406,7 @@ include ROOT_PATH . '/view/envinclude.php';
 
                                     let displayName = p.item || '';
                                     if (itemLower.includes('without driver')) displayName = 'W/O Driver';
-                                    else if (itemLower.includes('with driver')) displayName = 'With Driver';
+                                    else if (itemLower.includes('with driver')) return;
                                     groups[groupName].push({ name: displayName, amount: p.amount });
                                 }
                             });

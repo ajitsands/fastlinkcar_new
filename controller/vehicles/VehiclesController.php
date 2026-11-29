@@ -1334,7 +1334,7 @@ break;
                     // Filter model_price_json to only items currently present in tbl_vehicle_pricing_master (Pricing tab)
                     try {
                         $masterItems = $this->varPDOModelObj->varDBPDO
-                            ->query("SELECT ids, price_item FROM tbl_vehicle_pricing_master WHERE price_status = 'Active' ORDER BY ids ASC")
+                            ->query("SELECT ids, price_item FROM tbl_vehicle_pricing_master WHERE price_status = 'Active' AND LOWER(price_item) NOT LIKE '%with driver%' ORDER BY ids ASC")
                             ->fetchAll(PDO::FETCH_ASSOC);
                         $rawPrices = json_decode((string)($vehicle['model_price_json'] ?? '[]'), true);
                         $priceById = [];

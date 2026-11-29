@@ -463,7 +463,7 @@ $total_pages = $pdf->getNumPages();
 $pdf->setPage($total_pages);
 
 // Ensure enough space remains for closing remarks + seal & signature
-$sig_threshold = (strtoupper($orientation) == 'L') ? 45 : 52;
+$sig_threshold = (strtoupper($orientation) == 'L') ? 55 : 65;
 
 if ($pdf->GetY() > ($pdf->getPageHeight() - $sig_threshold)) {
     $pdf->AddPage();
@@ -472,6 +472,10 @@ if ($pdf->GetY() > ($pdf->getPageHeight() - $sig_threshold)) {
 $pdf->Ln(6);
 $blockTopY = $pdf->GetY();
 $rightEdge = $pdf->getPageWidth() - 15;
+
+$prevAutoBreak = $pdf->getAutoPageBreak();
+$prevBreakMargin = $pdf->getBreakMargin();
+$pdf->SetAutoPageBreak(false, 0);
 
 // Left side: Thank you + For Company + Authorized Signatory
 $pdf->SetXY(20, $blockTopY);
@@ -491,21 +495,23 @@ $pdf->SetFont('helvetica', '', 9);
 $pdf->Cell(88, 5, 'Authorized Signatory', 0, 1, 'L');
 $leftEndY = $pdf->GetY();
 
-// Right side: Authorized Signature & Company Seal side-by-side with underline & caption
+// Right side: Authorized Signature & Company Seal on one horizontal line
 $seal_file = !empty($printSettings['seal_abs_path']) ? $printSettings['seal_abs_path'] : '';
 $sig_file  = !empty($printSettings['signature_abs_path']) ? $printSettings['signature_abs_path'] : '';
 $hasSeal = ($seal_file !== '' && file_exists($seal_file) && is_file($seal_file) && @getimagesize($seal_file) !== false);
 $hasSig  = ($sig_file !== '' && file_exists($sig_file) && is_file($sig_file) && @getimagesize($sig_file) !== false);
 
+$endY = $leftEndY;
 if ($hasSeal || $hasSig) {
     $boxW = 36;
-    $lineY = $blockTopY + 25;
+    $imgH = 22;
+    $lineY = $blockTopY + $imgH + 2;
     $sealBoxX = $rightEdge - $boxW;
     $sigBoxX = $hasSeal ? ($sealBoxX - $boxW - 6) : ($rightEdge - $boxW);
 
     if ($hasSig) {
         $imgW = 32;
-        $pdf->Image($sig_file, $sigBoxX + (($boxW - $imgW) / 2), $blockTopY + 3, $imgW, 20, '', '', 'T', true, 300, '', false, false, 0, 'CM');
+        $pdf->Image($sig_file, $sigBoxX + (($boxW - $imgW) / 2), $blockTopY, $imgW, $imgH, '', '', 'T', true, 300, '', false, false, 0, 'CM');
         $pdf->SetDrawColor(180, 188, 204);
         $pdf->SetLineWidth(0.3);
         $pdf->Line($sigBoxX, $lineY, $sigBoxX + $boxW, $lineY);
@@ -516,8 +522,8 @@ if ($hasSeal || $hasSig) {
     }
 
     if ($hasSeal) {
-        $imgW = 24;
-        $pdf->Image($seal_file, $sealBoxX + (($boxW - $imgW) / 2), $blockTopY, $imgW, 24, '', '', 'T', true, 300, '', false, false, 0, 'CM');
+        $imgW = 22;
+        $pdf->Image($seal_file, $sealBoxX + (($boxW - $imgW) / 2), $blockTopY, $imgW, $imgH, '', '', 'T', true, 300, '', false, false, 0, 'CM');
         $pdf->SetDrawColor(180, 188, 204);
         $pdf->SetLineWidth(0.3);
         $pdf->Line($sealBoxX, $lineY, $sealBoxX + $boxW, $lineY);
@@ -527,8 +533,11 @@ if ($hasSeal || $hasSig) {
         $pdf->Cell($boxW, 4.5, 'Company Seal', 0, 0, 'C');
     }
 
-    $pdf->SetY(max($leftEndY, $lineY + 8));
+    $endY = max($leftEndY, $lineY + 8);
 }
+
+$pdf->SetAutoPageBreak($prevAutoBreak, $prevBreakMargin);
+$pdf->SetY($endY);
 
 
 $pdf->isLastPage = true;

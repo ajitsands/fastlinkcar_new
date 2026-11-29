@@ -205,171 +205,162 @@ if (empty($allowedCompanies) && !empty($_SESSION['company_id'])) {
                           class="accordion-button"
                           data-bs-toggle="collapse"
                           data-bs-target="#accordionWithIcon-2"
-                          aria-expanded="false">
+                          aria-expanded="true">
                           <i class="icon-base ri ri-briefcase-line me-2"></i>
-                           Item Details &nbsp;&nbsp;<span id="quotationNumber" style="color:red;"></span>
+                           Quotation Items &amp; Pricing &nbsp;&nbsp;<span id="quotationNumber" class="text-primary fw-bold"></span>
                         </button>
                       </h2>
                       <div id="accordionWithIcon-2" class="accordion-collapse collapse show">
                         <div class="accordion-body">
-                         
-                                <!--Item Details-->
-                                <table id="itemTable">
+                            <style>
+                                #itemTable { width: 100%; border-collapse: collapse; }
+                                #itemTable > thead > tr > th {
+                                    background-color: #eef3fc !important;
+                                    color: #1b3d94 !important;
+                                    border-bottom: 2px solid #1b3d94 !important;
+                                    font-weight: 600 !important;
+                                    text-transform: uppercase !important;
+                                    font-size: 0.74rem !important;
+                                    white-space: nowrap !important;
+                                    padding: 8px 6px !important;
+                                }
+                            </style>
+
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="small fw-semibold text-muted">Add vehicle rental items, dates, rates, and quantities</span>
+                                <button type="button"
+                                    class="btn btn-sm btn-primary waves-effect waves-light"
+                                    id="addRow"
+                                    data-permission="quotation_manage">
+                                    <i class="ri ri-add-box-line me-1"></i> Add Item (Alt+N)
+                                </button>
+                            </div>
+
+                            <!-- Item Details Table -->
+                            <div class="table-responsive">
+                                <table id="itemTable" class="table table-bordered table-sm align-middle mb-0">
                                     <thead>
                                         <tr>
-                                            <th class="col-sl">Sl No</th>
+                                            <th class="col-sl text-center">Sl No</th>
                                             <th class="col-item">Item</th>
                                             <th class="col-service">Service</th>
                                             <th class="col-unit">Type</th>
-                                            <th class="col-from" >From</th>
-                                            <th class="col-to" >To</th>
+                                            <th class="col-from">From</th>
+                                            <th class="col-to">To</th>
                                             <th class="col-duration">Duration</th>
                                             <th class="col-qty">Qty</th>
                                             <th class="col-price">Unit Price</th>
                                             <th class="col-vat">VAT %</th>
                                             <th class="col-total">Total</th>
-                                            <th class="col-action">Action</th>
+                                            <th class="col-action text-center">Action</th>
                                         </tr>
                                     </thead>
-
-                                
                                     <tbody></tbody>
-                                
-                                    <tfoot>
-                                         <tr>
-                                            <td colspan="10" style="text-align:right;"><strong>Subtotal</strong></td>
-                                            <td colspan="2"><span id="allItemSubtotal">0.00</span></td>
-                                        </tr>
-                                        <tr>
-                                            <td colspan="10" style="text-align:right;"><strong>Subtotal before VAT</strong></td>
-                                            <td colspan="2"><span id="subtotal">0.00</span></td>
-                                        </tr>
-                                        <tr>
-                                            <td colspan="10" style="text-align:right;"><strong>Discount%</strong></td>
-                                            <td colspan="2"><input class="form-control form-control-sm text-center total_discount" id="total_discount" name ="total_discount" type="number" step="0.01" min="0" max="100" placeholder="Discount%" ></td>
-                                        </tr>
-                                        <tr>
-                                            <td colspan="10" style="text-align:right;"><strong>Discount Amount</strong></td>
-                                            <td colspan="2"><span id="total_discount_amount">0.00</span></td>
-                                        </tr>
-                                        <tr>
-                                            <td colspan="10" style="text-align:right;"><strong>After Discount</strong></td>
-                                            <td colspan="2"><span id="after_discount_amount">0.00</span></td>
-                                        </tr>
-                                        
-                                        <tr>
-                                            <td colspan="10" style="text-align:right;"><strong>VAT Total</strong></td>
-                                            <td colspan="2"><span id="vat_total">0.00</span></td>
-                                        </tr>
-                                        <tr>
-                                            <td colspan="10" style="text-align:right;"><strong>Grand Total</strong></td>
-                                            <td colspan="2"><strong><span id="grand_total">0.00</span></strong></td>
-                                        </tr>
-                                        <tr>
-                                            <td colspan="12" style="text-align:left;">
-                                                
-                                                <!-- Terms & Conditions Editor -->
-                                                    <div class="col-12 p-2 rounded" style="background-color: #ffffff; border: 1px solid #cfe0ff;">
-                                                        <div class="d-flex justify-content-between align-items-center mb-2 pb-1" style="border-bottom: 1px solid #e2e8f0;">
-                                                            <h6 class="mb-0 fw-bold" style="color: #1b3d94;">
-                                                                <i class="ri-file-list-3-line me-1"></i> Terms &amp; Conditions
-                                                            </h6>
-                                                            <button id="btn_terms_condition"
-                                                                type="button"
-                                                                class="btn btn-sm btn-outline-primary"
-                                                                title="Configure / Select Terms &amp; Conditions">
-                                                                <i class="ri-settings-3-line me-1"></i> Configure / Select
-                                                            </button>
-                                                        </div>
-                                                        <div class="card shadow-none border mb-0">
-                                                            <style>
-                                                                #full-editor-onbody.ql-container .ql-editor.ql-blank::before {
-                                                                    font-style: normal !important;
-                                                                    color: #a1acb8 !important; 
-                                                                    font-family: var(--bs-font-sans-serif) !important;
-                                                                    font-size: 0.8125rem !important; 
-                                                                    padding-top: 5px; 
-                                                                }
-                                                                #full-editor-onbody.ql-container .ql-editor {
-                                                                    font-family: var(--bs-font-sans-serif) !important;
-                                                                }
-                                                            </style>
-                                                            <div class="card-body p-0">
-                                                                <div id="full-editor-onbody"></div>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                            <!-- /Terms & Conditions Editor -->
-                                            </td>
-                                     
-                                        </tr>
-                                    </tfoot>
                                 </table>
+                            </div>
+
+                            <!-- Side-by-Side Terms & Conditions + Pricing Summary -->
+                            <div class="row g-3 mt-3">
+                                <div class="col-12 col-lg-7">
+                                    <div class="p-3 rounded h-100 d-flex flex-column" style="background-color: #ffffff; border: 1px solid #cfe0ff;">
+                                        <div class="d-flex justify-content-between align-items-center mb-2 pb-2" style="border-bottom: 1px solid #e2e8f0;">
+                                            <h6 class="mb-0 fw-bold text-uppercase" style="color: #1b3d94; font-size: 0.78rem;">
+                                                <i class="ri-file-list-3-line me-1"></i> Terms &amp; Conditions
+                                            </h6>
+                                            <button id="btn_terms_condition"
+                                                type="button"
+                                                class="btn btn-sm btn-outline-primary"
+                                                title="Configure / Select Terms &amp; Conditions">
+                                                <i class="ri-search-line me-1"></i> Select Terms
+                                            </button>
+                                        </div>
+                                        <div class="card shadow-none border flex-grow-1 mb-0">
+                                            <style>
+                                                #full-editor-onbody.ql-container .ql-editor.ql-blank::before {
+                                                    font-style: normal !important;
+                                                    color: #a1acb8 !important; 
+                                                    font-family: var(--bs-font-sans-serif) !important;
+                                                    font-size: 0.8125rem !important; 
+                                                    padding-top: 5px; 
+                                                }
+                                                #full-editor-onbody.ql-container .ql-editor {
+                                                    font-family: var(--bs-font-sans-serif) !important;
+                                                }
+                                            </style>
+                                            <div class="card-body p-0">
+                                                <div id="full-editor-onbody"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-12 col-lg-5">
+                                    <div class="p-3 rounded h-100" style="background-color: #f4f7ff; border: 1px solid #cfe0ff;">
+                                        <h6 class="mb-2 pb-2 fw-bold text-uppercase" style="color: #1b3d94; font-size: 0.78rem; border-bottom: 1px solid #cfe0ff;">
+                                            <i class="ri-calculator-line me-1"></i> Pricing Summary
+                                        </h6>
+                                        <div class="d-flex justify-content-between align-items-center py-1 small">
+                                            <span class="text-muted">Items Subtotal</span>
+                                            <span class="fw-semibold" id="allItemSubtotal">0.00</span>
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center py-1 small">
+                                            <span class="text-muted">Subtotal Before VAT</span>
+                                            <span class="fw-semibold" id="subtotal">0.00</span>
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center py-1 small">
+                                            <span class="text-muted">Discount %</span>
+                                            <input class="form-control form-control-sm text-end bg-white total_discount" style="width: 110px;" id="total_discount" name="total_discount" type="number" step="0.01" min="0" max="100" placeholder="0.00">
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center py-1 small">
+                                            <span class="text-muted">Discount Amount</span>
+                                            <span class="fw-semibold text-danger" id="total_discount_amount">0.00</span>
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center py-1 small">
+                                            <span class="text-muted">After Discount</span>
+                                            <span class="fw-semibold" id="after_discount_amount">0.00</span>
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center py-1 small">
+                                            <span class="text-muted">VAT Total</span>
+                                            <span class="fw-semibold" id="vat_total">0.00</span>
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center pt-2 mt-2" style="border-top: 2px solid #1b3d94;">
+                                            <span class="fw-bold" style="color: #1b3d94;">Grand Total</span>
+                                            <span class="fw-bold fs-6" style="color: #1b3d94;" id="grand_total">0.00</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                            
-                            
-                            <div class="d-flex justify-content-between align-items-center mt-2">
-                                <!-- Left: Add Item -->
-                                <div>
-                                <button type="button"
-                                    class="btn btn-sm btn-primary waves-effect waves-light"
-                                    id="addRow"
-                                    data-permission="quotation_manage">
-                                    <span class="ri ri-add-box-line icon-18px"></span>
-                                    &nbsp;&nbsp;Add Item (alt+N)
-                                </button>
-                                <!--printQT-->
-                                
-                                <div class="btn-group" role="group">
-
-                                    <!-- Print -->
+                            <!-- Bottom Action Bar -->
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-3 border-top">
+                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                    <div class="btn-group" role="group">
+                                        <button type="button"
+                                            class="btn btn-sm btn-outline-primary"
+                                            id="btnPrint"
+                                            title="Print">
+                                            <i class="ri ri-printer-line me-1"></i> Print
+                                        </button>
+                                        <button type="button"
+                                            class="btn btn-sm btn-outline-success"
+                                            id="btnPrintWithImages"
+                                            title="Print With Images">
+                                            <i class="ri ri-image-add-line me-1"></i> Print With Images
+                                        </button>
+                                    </div>
                                     <button type="button"
-                                        class="btn btn-sm btn-primary"
-                                        id="btnPrint"
-                                        title="Print">
-                                        <i class="ri ri-printer-line fs-5"></i>
-                                        Print
+                                        class="btn btn-sm btn-outline-warning"
+                                        id="openQuotations">
+                                        <i class="ri ri-file-list-3-line me-1"></i> Quotation List
                                     </button>
-                                
-                                    <!-- Print with Images -->
                                     <button type="button"
-                                        class="btn btn-sm btn-success"
-                                        id="btnPrintWithImages"
-                                        title="Print With Images">
-                                        <i class="ri ri-image-add-line fs-5"></i>
-                                        Print With Images
+                                        class="btn btn-sm btn-outline-dark"
+                                        id="openDraftQuotations">
+                                        <i class="ri ri-file-list-3-line me-1"></i> Drafts List
                                     </button>
+                                </div>
 
-                                </div>
-                                <button type="button"
-                                    class="btn btn-sm btn-warning  waves-effect waves-light"
-                                    id="openQuotations">
-                                    <span class="ri ri-file-list-3-line icon-18px"></span>
-                                    &nbsp;&nbsp;Quotation List
-                                </button>
-                                <button type="button"
-                                    class="btn btn-sm btn-dark waves-effect waves-light"
-                                    id="openDraftQuotations">
-                                    <span class="ri ri-file-list-3-line icon-18px"></span>
-                                    &nbsp;&nbsp;Drafts List
-                                </button>
-                                
-                                </div>
-                                <!-- Right: Save buttons -->
-                                <div>
-                                    
-                                   
-                                    <button type="submit"
-                                        name="save_type" value="final"
-                                        id="btn_save_quotation"
-                                        class="btn btn-sm btn-success waves-effect waves-light ladda-button"
-                                        data-style="expand-left"
-                                        title="Save Quotation (alt+S)"
-                                        data-permission="quotation_manage">
-                                        <span class="ladda-label d-flex align-items-center">
-                                            <i class="ri ri-save-line icon-18px me-1"></i> Save Quotation
-                                        </span>
-                                    </button>
-                            
+                                <div class="d-flex flex-wrap align-items-center gap-2">
                                     <button type="submit"
                                         name="save_type" value="draft"
                                         id="btn_save_quotation_draft"
@@ -378,11 +369,21 @@ if (empty($allowedCompanies) && !empty($_SESSION['company_id'])) {
                                         title="Save Draft (alt+D)"
                                         data-permission="quotation_manage">
                                         <span class="ladda-label d-flex align-items-center">
-                                            <i class="ri ri-save-line icon-18px me-1"></i> Save Draft
+                                            <i class="ri ri-save-line me-1"></i> Save Draft
+                                        </span>
+                                    </button>
+                                    <button type="submit"
+                                        name="save_type" value="final"
+                                        id="btn_save_quotation"
+                                        class="btn btn-sm btn-primary waves-effect waves-light ladda-button"
+                                        data-style="expand-left"
+                                        title="Save Quotation (alt+S)"
+                                        data-permission="quotation_manage">
+                                        <span class="ladda-label d-flex align-items-center">
+                                            <i class="ri ri-save-line me-1"></i> Save Quotation
                                         </span>
                                     </button>
                                 </div>
-                            
                             </div>
                             <!--Item Details End-->
                          

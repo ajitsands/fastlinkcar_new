@@ -94,10 +94,14 @@ class SoldVehicleController
         $inQ = implode(',', array_fill(0, count($allowed), '?'));
         $sql = "
             SELECT v.ids, v.vehicle_number, v.model_names, v.vehicle_year, v.vehicle_color,
-                   v.mileage_km, v.vehicle_status, v.company_id,
-                   COALESCE(b.brand_name, '') AS brand_name
+                   v.mileage_km, v.vehicle_status, v.company_id, v.chassis_number, v.image_json,
+                   COALESCE(b.brand_name, '') AS brand_name,
+                   COALESCE(cat.category_name, '') AS category_name,
+                   COALESCE(comp.company_name, '') AS company_name
             FROM tbl_vehicles v
             LEFT JOIN tbl_vehicle_brand b ON b.ids = v.brand_id
+            LEFT JOIN tbl_vehicle_category cat ON cat.ids = v.category_id
+            LEFT JOIN tbl_company comp ON comp.ids = v.company_id
             WHERE v.company_id IN ($inQ)
               AND COALESCE(v.vehicle_status, 'Available') NOT IN ('Sale Out', 'Sold', 'Rentout', 'Staff Use')
             ORDER BY v.vehicle_number ASC

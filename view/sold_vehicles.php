@@ -120,6 +120,28 @@ include ROOT_PATH . '/view/envinclude.php';
                                                         <label for="sv_car_color">Color</label>
                                                     </div>
                                                 </div>
+
+                                                <!-- Selected Vehicle Summary Card -->
+                                                <div class="col-12 d-none" id="svSelectedVehicleCard">
+                                                    <div class="p-2 rounded border d-flex align-items-center justify-content-between gap-2" style="background-color: #f4f7ff; border-color: #cfe0ff !important;">
+                                                        <div class="d-flex align-items-center gap-2 min-w-0">
+                                                            <img id="svCardImg" src="/uploads/vehicleImages/default.jpg" alt="Vehicle" class="rounded border flex-shrink-0" style="width: 58px; height: 46px; object-fit: cover; background: #fff;" onerror="this.src='/uploads/vehicleImages/default.jpg'">
+                                                            <div class="min-w-0">
+                                                                <div class="d-flex align-items-center gap-1 flex-wrap">
+                                                                    <span class="fw-bold text-primary" id="svCardVehNo">-</span>
+                                                                    <span class="badge rounded-pill" id="svCardStatusBadge" style="font-size: 10px;">Available</span>
+                                                                </div>
+                                                                <div class="small text-dark fw-semibold text-truncate" id="svCardModel">-</div>
+                                                                <div class="text-muted" style="font-size: 11px;">
+                                                                    <span id="svCardCategory">-</span> · Chassis: <strong id="svCardChassis">-</strong>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <button type="button" id="svBtnVehicleProfile" class="btn btn-sm btn-outline-primary flex-shrink-0" title="View Full Vehicle Profile">
+                                                            <i class="ri-user-search-line me-1"></i> Profile
+                                                        </button>
+                                                    </div>
+                                                </div>
                                             </div>
 
                                             <div class="sv-section-title">Sale &amp; Buyer Details</div>
@@ -241,6 +263,7 @@ include ROOT_PATH . '/view/envinclude.php';
         <div class="drag-target"></div>
     </div>
 
+    <?php include ROOT_PATH . '/view/templates/vehicles/vehicle_profile_modal.php'; ?>
     <?php include ROOT_PATH . '/view/templates/scripts.php'; ?>
     <script src="<?= $_ENV['BASE_URL'] ?>assets/vendor/libs/datatables-bs5/datatables-bootstrap5.js"></script>
     <script src="<?= $_ENV['BASE_URL'] ?>assets/vendor/libs/select2/select2.js"></script>
@@ -293,9 +316,101 @@ include ROOT_PATH . '/view/envinclude.php';
             $('#sv_car_no_readonly').addClass('d-none').val('');
             $('#sv_car_type, #sv_model_year, #sv_car_color, #sv_mileage_km, #sv_buyer_name, #sv_cpr_id, #sv_contact_phone, #sv_contact_mobile, #sv_email, #sv_sale_amount, #sv_note').val('');
             $('#sv_sale_date').val(new Date().toISOString().slice(0, 10));
+            $('#svSelectedVehicleCard').addClass('d-none');
             $('#svEditBadge').addClass('d-none');
             $('#btnSaveSale').html('<i class="ri-save-line me-1"></i> Save Sale');
         }
+
+        function renderVehicleCard(v) {
+            if (!v || !v.ids) {
+                $('#svSelectedVehicleCard').addClass('d-none');
+                return;
+            }
+            let imgs = [];
+            try { imgs = JSON.parse(v.image_json || '[]') || []; } catch (e) {}
+            if (!Array.isArray(imgs)) imgs = [];
+            const validImg = imgs.find(x => x && x !== 'default.jpg');
+            const imgSrc = validImg ? ('/uploads/vehicleImages/' + validImg) : '/uploads/vehicleImages/default.jpg';
+
+            $('#svCardImg').attr('src', imgSrc);
+            $('#svCardVehNo').text(v.vehicle_number || '-');
+            $('#svCardModel').text([v.brand_name, v.model_names].filter(Boolean).join(' - ') || '-');
+            $('#svCardCategory').text([v.category_name, v.vehicle_year, v.vehicle_color].filter(Boolean).join(' / ') || '-');
+            $('#svCardChassis').text(v.chassis_number || 'N/A');
+
+            const st = v.vehicle_status || 'Available';
+            if (typeof window.applyVehicleStatusBadge === 'function') {
+                window.applyVehicleStatusBadge('#svCardStatusBadge', st);
+            } else {
+                $('#svCardStatusBadge').attr('class', 'badge bg-label-primary rounded-pill').text(st);
+            }
+            $('#svBtnVehicleProfile').data('vehicle-id', v.ids);
+            $('#svSelectedVehicleCard').removeClass('d-none');
+        }
+
+        function openVehicleProfile(vehicleId) {
+            if (!vehicleId) return;
+            $.ajax({
+                url: '/AddVehicles',
+                type: 'POST',
+                dataType: 'json',
+                contentType: 'application/json',
+                data: JSON.stringify({ action: 'get_vehicle_profile', vehicle_id: vehicleId }),
+                success: function(response) {
+                    if (!response || !response.status || !response.data) {
+                        notify('Could not load vehicle profile.', 'error');
+                        return;
+                    }
+                    const v = response.data;
+                    $('#vpVehicleNumber').text(v.vehicle_number || 'N/A');
+                    $('#vpVehicleNumBody').text(v.vehicle_number || 'N/A');
+                    $('#vpCategory').text(v.category_name || 'N/A');
+                    $('#vpBrand').text(v.brand_name || 'N/A');
+                    $('#vpModel').text(v.model_names || 'N/A');
+                    $('#vpChassis').text(v.chassis_number || 'N/A');
+                    $('#vpYear').text(v.vehicle_year || 'N/A');
+                    $('#vpColor').text(v.vehicle_color || 'N/A');
+                    $('#vpPurchaseDate').text(v.formatted_purchase_date || 'Not Set');
+                    $('#vpNextInsurance').text(v.formatted_insurance_date || 'Not Set');
+                    $('#vpNextPassing').text(v.formatted_passing_date || 'Not Set');
+                    $('#vpRentoutDiv, #vpStaffDiv, #vpRemarksDiv').hide();
+                    if (typeof window.applyVehicleStatusBadge === 'function') {
+                        window.applyVehicleStatusBadge('#vpStatusBadge', v.vehicle_status);
+                    } else {
+                        $('#vpStatusBadge').attr('class', 'badge bg-label-primary').text(v.vehicle_status || 'Unknown');
+                    }
+                    $('#vpRegCompany').text(v.ownership_company || 'N/A');
+                    if (v.is_outsourced === 'Yes') {
+                        $('#vpOutsourceDiv').show();
+                        $('#vpOutsourceCompany').text(v.outsourcing_company_name || 'N/A');
+                    } else {
+                        $('#vpOutsourceDiv').hide();
+                    }
+                    const od = v.other_details || {};
+                    $('#vpFuelType').text(od.vehicleFuelType || 'N/A');
+                    $('#vpGearType').text(od.vehicleGearType || 'N/A');
+                    $('#vpPricingList').empty();
+                    if (v.model_price_json) {
+                        try {
+                            const prices = JSON.parse(v.model_price_json) || [];
+                            const html = prices.filter(p => p.amount).map(p =>
+                                `<div class="d-flex justify-content-between small border-bottom py-1"><span class="text-muted">${esc(p.item)}</span><strong class="text-success">${esc(p.amount)} BHD</strong></div>`
+                            ).join('');
+                            $('#vpPricingList').html(html || '<div class="text-muted small">No pricing configured.</div>');
+                        } catch (e) {}
+                    }
+                    $('#vehicleProfileModal').modal('show');
+                },
+                error: function() {
+                    notify('Error loading vehicle profile.', 'error');
+                }
+            });
+        }
+
+        $(document).on('click', '#svBtnVehicleProfile, .btn-sv-profile', function() {
+            const vid = parseInt($(this).data('vehicle-id') || $('#sv_vehicle_id').val() || '0', 10);
+            if (vid > 0) openVehicleProfile(vid);
+        });
 
         function loadAvailableVehicles() {
             $.get('/SoldVehicleController', { action: 'list_available_vehicles' }, function(res) {
@@ -345,12 +460,13 @@ include ROOT_PATH . '/view/envinclude.php';
                             { data: 'mileage_km', className: 'text-end', render: v => v !== null && v !== '' ? Number(v).toLocaleString() + ' km' : '-' },
                             { data: 'sale_amount', className: 'text-end fw-bold text-success', render: v => Number(v || 0).toFixed(3) },
                             {
-                                data: 'ids',
+                                data: null,
                                 className: 'text-center text-nowrap',
                                 orderable: false,
-                                render: id => `
-                                    <button type="button" class="btn btn-sm btn-icon text-primary btn-sv-edit" data-id="${id}" title="Edit"><i class="ri-edit-line"></i></button>
-                                    <button type="button" class="btn btn-sm btn-icon text-danger btn-sv-revert" data-id="${id}" title="Revert Sale"><i class="ri-arrow-go-back-line"></i></button>
+                                render: r => `
+                                    <button type="button" class="btn btn-sm btn-icon text-info btn-sv-profile" data-vehicle-id="${r.vehicle_id}" title="Vehicle Profile"><i class="ri-car-line"></i></button>
+                                    <button type="button" class="btn btn-sm btn-icon text-primary btn-sv-edit" data-id="${r.ids}" title="Edit"><i class="ri-edit-line"></i></button>
+                                    <button type="button" class="btn btn-sm btn-icon text-danger btn-sv-revert" data-id="${r.ids}" title="Revert Sale"><i class="ri-arrow-go-back-line"></i></button>
                                 `
                             }
                         ]
@@ -368,6 +484,7 @@ include ROOT_PATH . '/view/envinclude.php';
             if (!v) {
                 if (parseInt($('#sv_sale_id').val() || '0', 10) === 0) {
                     $('#sv_car_type, #sv_model_year, #sv_car_color, #sv_mileage_km').val('');
+                    $('#svSelectedVehicleCard').addClass('d-none');
                 }
                 return;
             }
@@ -376,6 +493,7 @@ include ROOT_PATH . '/view/envinclude.php';
             $('#sv_model_year').val(v.vehicle_year || '');
             $('#sv_car_color').val(v.vehicle_color || '');
             $('#sv_mileage_km').val(v.mileage_km || '');
+            renderVehicleCard(v);
         });
 
         $('#btnCancelSale').on('click', function() {
@@ -451,6 +569,18 @@ include ROOT_PATH . '/view/envinclude.php';
             $('#sv_note').val(r.note || '');
             $('#svEditBadge').removeClass('d-none');
             $('#btnSaveSale').html('<i class="ri-save-line me-1"></i> Update Sale');
+            renderVehicleCard({
+                ids: r.vehicle_id,
+                vehicle_number: r.vehicle_number,
+                brand_name: '',
+                model_names: r.car_type || '',
+                category_name: '',
+                vehicle_year: r.model_year || '',
+                vehicle_color: r.car_color || '',
+                chassis_number: '',
+                vehicle_status: 'Sale Out',
+                image_json: '[]'
+            });
         });
 
         $(document).on('click', '.btn-sv-revert', function() {

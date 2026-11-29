@@ -47,6 +47,18 @@ if (empty($allowedCompanies) && !empty($_SESSION['company_id'])) {
                                         <input type="hidden" id="original_draft" name="original_draft">
                                         <input type="hidden" id="save_type_hidden" name="save_type_hidden">
 
+                                        <!-- Top Action Strip (Quotation List, Drafts List, Quotation Settings) -->
+                                        <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mb-3">
+                                            <button type="button" class="btn btn-sm btn-outline-primary" id="openQuotations">
+                                                <i class="ri-file-list-3-line me-1"></i> Quotation List
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-secondary" id="openDraftQuotations">
+                                                <i class="ri-draft-line me-1"></i> Drafts List
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-dark" id="btnOpenQuotationSettings">
+                                                <i class="ri-settings-3-line me-1"></i> Quotation Settings
+                                            </button>
+                                        </div>
 
                                         <div class="row">
                                             <div class="col-12 col-xl-3">
@@ -348,16 +360,6 @@ if (empty($allowedCompanies) && !empty($_SESSION['company_id'])) {
                                             <i class="ri ri-image-add-line me-1"></i> Print With Images
                                         </button>
                                     </div>
-                                    <button type="button"
-                                        class="btn btn-sm btn-outline-warning"
-                                        id="openQuotations">
-                                        <i class="ri ri-file-list-3-line me-1"></i> Quotation List
-                                    </button>
-                                    <button type="button"
-                                        class="btn btn-sm btn-outline-dark"
-                                        id="openDraftQuotations">
-                                        <i class="ri ri-file-list-3-line me-1"></i> Drafts List
-                                    </button>
                                 </div>
 
                                 <div class="d-flex flex-wrap align-items-center gap-2">

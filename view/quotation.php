@@ -2513,6 +2513,95 @@ $(document).on('change', '.quotation-status', function () {
 
 });
 
+function loadQuotationSealSettings(companyId) {
+    $('#qsAlert').addClass('d-none');
+    $('#qs_seal_file').val('');
+    $.get('/PrintFormatMasterController', { action: 'get_settings', company_id: companyId }, function(res) {
+        if (res && res.status === 'success' && res.data && res.data.seal_rel_path) {
+            const base = '<?= $_ENV['BASE_URL'] ?>';
+            $('#qs_seal_preview').attr('src', base + res.data.seal_rel_path + '?t=' + Date.now()).removeClass('d-none');
+            $('#qs_seal_placeholder').addClass('d-none');
+            $('#qs_btn_remove_seal').removeClass('d-none');
+        } else {
+            $('#qs_seal_preview').attr('src', '').addClass('d-none');
+            $('#qs_seal_placeholder').removeClass('d-none');
+            $('#qs_btn_remove_seal').addClass('d-none');
+        }
+    }, 'json');
+}
+
+$(document).on('click', '#btnOpenQuotationSettings', function() {
+    const $qsComp = $('#qs_company_id');
+    $qsComp.empty();
+    $('#selCompany option').each(function() {
+        const val = $(this).val();
+        if (val !== '') {
+            $qsComp.append(`<option value="${val}">${$(this).text()}</option>`);
+        }
+    });
+    const activeComp = $('#selCompany').val() || $qsComp.find('option:first').val() || '1';
+    $qsComp.val(activeComp);
+    loadQuotationSealSettings(activeComp);
+    $('#quotationSettingsModal').modal('show');
+});
+
+$(document).on('change', '#qs_company_id', function() {
+    loadQuotationSealSettings($(this).val());
+});
+
+$(document).on('change', '#qs_seal_file', function() {
+    if (this.files && this.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            $('#qs_seal_preview').attr('src', e.target.result).removeClass('d-none');
+            $('#qs_seal_placeholder').addClass('d-none');
+        };
+        reader.readAsDataURL(this.files[0]);
+    }
+});
+
+$(document).on('click', '#qs_btn_save', function() {
+    const fileInput = document.getElementById('qs_seal_file');
+    if (!fileInput || !fileInput.files || !fileInput.files[0]) {
+        $('#qsAlert').removeClass('d-none alert-success').addClass('alert-warning').text('Please choose a Seal & Signature image file to upload.');
+        return;
+    }
+    const fd = new FormData();
+    fd.append('action', 'save_settings');
+    fd.append('company_id', $('#qs_company_id').val() || '1');
+    fd.append('seal_file', fileInput.files[0]);
+    const $btn = $(this).prop('disabled', true);
+    fetch('/PrintFormatMasterController', { method: 'POST', body: fd })
+        .then(r => r.json())
+        .then(res => {
+            $btn.prop('disabled', false);
+            if (res && res.status === 'success') {
+                $('#qsAlert').removeClass('d-none alert-warning alert-danger').addClass('alert-success').text('Seal & Signature saved and applied to Quotation Print.');
+                loadQuotationSealSettings($('#qs_company_id').val());
+            } else {
+                $('#qsAlert').removeClass('d-none alert-success').addClass('alert-danger').text((res && res.message) || 'Failed to save.');
+            }
+        })
+        .catch(() => {
+            $btn.prop('disabled', false);
+            $('#qsAlert').removeClass('d-none alert-success').addClass('alert-danger').text('Network error saving settings.');
+        });
+});
+
+$(document).on('click', '#qs_btn_remove_seal', function() {
+    const fd = new FormData();
+    fd.append('action', 'remove_seal');
+    fd.append('company_id', $('#qs_company_id').val() || '1');
+    fetch('/PrintFormatMasterController', { method: 'POST', body: fd })
+        .then(r => r.json())
+        .then(res => {
+            if (res && res.status === 'success') {
+                $('#qsAlert').removeClass('d-none alert-warning alert-danger').addClass('alert-success').text('Seal & Signature removed.');
+                loadQuotationSealSettings($('#qs_company_id').val());
+            }
+        });
+});
+
 function updateQuotationPrintButtons() {
     const qId = $.trim($('#quotation_id').val());
     const origDraft = $.trim($('#original_draft').val());

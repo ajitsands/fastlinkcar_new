@@ -19,8 +19,10 @@
     <meta name="description" content="" />
 
     <!-- Favicon -->
-    <link rel="icon" type="image/x-icon" href="<?= $_ENV['BASE_URL'] ?>assets/img/favicon/favicon.ico?v=2" />
-    <link rel="icon" type="image/png" href="<?= $_ENV['BASE_URL'] ?>assets/img/favicon/favicon.png?v=2" />
+    <link rel="icon" type="image/x-icon" href="<?= $_ENV['BASE_URL'] ?>assets/img/favicon/favicon.ico?v=3" />
+    <link rel="icon" type="image/png" sizes="32x32" href="<?= $_ENV['BASE_URL'] ?>assets/img/favicon/favicon-32x32.png?v=3" />
+    <link rel="icon" type="image/png" sizes="16x16" href="<?= $_ENV['BASE_URL'] ?>assets/img/favicon/favicon-16x16.png?v=3" />
+    <link rel="apple-touch-icon" sizes="180x180" href="<?= $_ENV['BASE_URL'] ?>assets/img/favicon/apple-touch-icon.png?v=3" />
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />

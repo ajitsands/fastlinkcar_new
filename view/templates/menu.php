@@ -457,7 +457,6 @@ if (empty($_GET['embed_return']) || $_GET['embed_return'] !== '1') {
         'AddUser'                     => ['Users & Roles Master', 'Manage system users, roles, and access permissions.', 'ri-user-settings-line'],
         'VehicleMasterConfiguration'  => ['Vehicle Master Configuration', 'Configure vehicle categories, brands, models, and model pricing.', 'ri-settings-3-line'],
         'RegisterVehicles'            => ['Vehicle Master', 'Register vehicles, specifications, pricing preview, insurance, and passing.', 'ri-car-line'],
-        'SoldVehicles'                => ['Sold Vehicles', 'Record vehicle sales and automatically mark vehicles as Sold.', 'ri-price-tag-3-line'],
         'RegisterDrivers'             => ['Drivers Master', 'Register and manage company drivers and license details.', 'ri-steering-2-line'],
         'RegisterStaff'               => ['Staff Master', 'Manage staff profiles and contact details.', 'ri-team-line'],
         'OutsourcingCompany'          => ['Outsourcing Companies Master', 'Manage external fleet outsourcing partner companies.', 'ri-building-2-line'],

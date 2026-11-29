@@ -2518,8 +2518,8 @@ function loadQuotationSealSettings(companyId) {
     $('#qs_seal_file').val('');
     $.get('/PrintFormatMasterController', { action: 'get_settings', company_id: companyId }, function(res) {
         if (res && res.status === 'success' && res.data && res.data.seal_rel_path) {
-            const base = '<?= $_ENV['BASE_URL'] ?>';
-            $('#qs_seal_preview').attr('src', base + res.data.seal_rel_path + '?t=' + Date.now()).removeClass('d-none');
+            const rel = String(res.data.seal_rel_path).replace(/^\/+/, '');
+            $('#qs_seal_preview').attr('src', '/' + rel + '?t=' + Date.now()).removeClass('d-none');
             $('#qs_seal_placeholder').addClass('d-none');
             $('#qs_btn_remove_seal').removeClass('d-none');
         } else {
@@ -2567,7 +2567,7 @@ $(document).on('click', '#qs_btn_save', function() {
         return;
     }
     const fd = new FormData();
-    fd.append('action', 'save_settings');
+    fd.append('action', 'save_seal');
     fd.append('company_id', $('#qs_company_id').val() || '1');
     fd.append('seal_file', fileInput.files[0]);
     const $btn = $(this).prop('disabled', true);

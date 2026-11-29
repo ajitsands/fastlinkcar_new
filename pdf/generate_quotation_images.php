@@ -127,6 +127,7 @@ class AA_PDF extends TCPDF
     public $footer_logo_y;
     public $footer_logo_pg;
     public $seal_pg;
+    public $isLastPage = false;
     public $printSettings = [];
 
     public function Header()
@@ -178,6 +179,7 @@ class AA_PDF extends TCPDF
     $seal_file = !empty($ps['seal_abs_path']) ? $ps['seal_abs_path'] : '';
 
     if (
+        !empty($this->isLastPage) &&
         $seal_file !== '' &&
         file_exists($seal_file) &&
         is_file($seal_file) &&
@@ -565,6 +567,7 @@ if (!empty($quotation_images)) {
     $pdf->writeHTML($html_images, true, false, true, false, '');
 }
 
+$pdf->isLastPage = true;
 while (ob_get_level()) {
     ob_end_clean();
 }

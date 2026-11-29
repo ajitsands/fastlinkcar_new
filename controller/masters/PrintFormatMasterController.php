@@ -44,6 +44,8 @@ class PrintFormatMasterController
             $this->getSettings();
         } elseif ($action === 'save_settings') {
             $this->saveSettings();
+        } elseif ($action === 'save_seal') {
+            $this->saveSealOnly();
         } elseif ($action === 'reset_logo') {
             $this->resetLogo();
         } elseif ($action === 'remove_seal') {
@@ -68,20 +70,20 @@ class PrintFormatMasterController
         try {
             $current = getPrintSettings($this->pdo, $this->companyId);
 
-            $companyName    = trim($_POST['company_name'] ?? $current['company_name']);
-            $companyNameAr  = trim($_POST['company_name_ar'] ?? '');
-            $headerSubtitle = trim($_POST['header_subtitle'] ?? '');
-            $headerAddress  = trim($_POST['header_address'] ?? '');
-            $headerPhone    = trim($_POST['header_phone'] ?? '');
-            $headerEmail    = trim($_POST['header_email'] ?? '');
-            $headerWebsite  = trim($_POST['header_website'] ?? '');
-            $showLogo       = !empty($_POST['show_logo']) ? 1 : 0;
-            $logoWidth      = max(60, min(260, (int)($_POST['logo_width'] ?? 150)));
-            $footerText     = trim($_POST['footer_text'] ?? '');
-            $footerTextAr   = trim($_POST['footer_text_ar'] ?? '');
-            $footerNote     = trim($_POST['footer_note'] ?? '');
-            $showFooter     = !empty($_POST['show_footer']) ? 1 : 0;
-            $accentColor    = trim($_POST['accent_color'] ?? '#1b3d94');
+            $companyName    = array_key_exists('company_name', $_POST) ? trim($_POST['company_name']) : ($current['company_name'] ?? 'FAST LINK');
+            $companyNameAr  = array_key_exists('company_name_ar', $_POST) ? trim($_POST['company_name_ar']) : ($current['company_name_ar'] ?? '');
+            $headerSubtitle = array_key_exists('header_subtitle', $_POST) ? trim($_POST['header_subtitle']) : ($current['header_subtitle'] ?? '');
+            $headerAddress  = array_key_exists('header_address', $_POST) ? trim($_POST['header_address']) : ($current['header_address'] ?? '');
+            $headerPhone    = array_key_exists('header_phone', $_POST) ? trim($_POST['header_phone']) : ($current['header_phone'] ?? '');
+            $headerEmail    = array_key_exists('header_email', $_POST) ? trim($_POST['header_email']) : ($current['header_email'] ?? '');
+            $headerWebsite  = array_key_exists('header_website', $_POST) ? trim($_POST['header_website']) : ($current['header_website'] ?? '');
+            $showLogo       = array_key_exists('show_logo', $_POST) ? (!empty($_POST['show_logo']) ? 1 : 0) : (int)($current['show_logo'] ?? 1);
+            $logoWidth      = array_key_exists('logo_width', $_POST) ? max(60, min(260, (int)$_POST['logo_width'])) : max(60, min(260, (int)($current['logo_width'] ?? 150)));
+            $footerText     = array_key_exists('footer_text', $_POST) ? trim($_POST['footer_text']) : ($current['footer_text'] ?? '');
+            $footerTextAr   = array_key_exists('footer_text_ar', $_POST) ? trim($_POST['footer_text_ar']) : ($current['footer_text_ar'] ?? '');
+            $footerNote     = array_key_exists('footer_note', $_POST) ? trim($_POST['footer_note']) : ($current['footer_note'] ?? '');
+            $showFooter     = array_key_exists('show_footer', $_POST) ? (!empty($_POST['show_footer']) ? 1 : 0) : (int)($current['show_footer'] ?? 1);
+            $accentColor    = array_key_exists('accent_color', $_POST) ? trim($_POST['accent_color']) : ($current['accent_color'] ?? '#1b3d94');
             if (!preg_match('/^#[0-9a-fA-F]{6}$/', $accentColor)) {
                 $accentColor = '#1b3d94';
             }
@@ -174,6 +176,58 @@ class PrintFormatMasterController
             echo json_encode([
                 'status'  => 'success',
                 'message' => 'Print header and footer settings saved successfully.',
+                'data'    => $updated
+            ]);
+        } catch (Throwable $e) {
+            echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
+        }
+    }
+
+    private function saveSealOnly()
+    {
+        try {
+            if (empty($_FILES['seal_file']['name']) || $_FILES['seal_file']['error'] !== UPLOAD_ERR_OK) {
+                echo json_encode(['status' => 'error', 'message' => 'Please choose a Seal & Signature image file to upload.']);
+                return;
+            }
+            $ext = strtolower(pathinfo($_FILES['seal_file']['name'], PATHINFO_EXTENSION));
+            $allowed = ['png', 'jpg', 'jpeg', 'webp'];
+            if (!in_array($ext, $allowed, true)) {
+                echo json_encode(['status' => 'error', 'message' => 'Only PNG, JPG, JPEG, or WEBP seal images are allowed.']);
+                return;
+            }
+            $uploadDir = ROOT_PATH . '/uploads/print_logos';
+            if (!is_dir($uploadDir)) {
+                mkdir($uploadDir, 0755, true);
+            }
+            $sealFileName = 'seal_c' . $this->companyId . '_' . time() . '.' . $ext;
+            $sealDestPath = $uploadDir . '/' . $sealFileName;
+            if (!move_uploaded_file($_FILES['seal_file']['tmp_name'], $sealDestPath)) {
+                echo json_encode(['status' => 'error', 'message' => 'Failed to save uploaded seal & signature image.']);
+                return;
+            }
+            $sealPath = 'uploads/print_logos/' . $sealFileName;
+
+            $current = getPrintSettings($this->pdo, $this->companyId);
+            $sql = "INSERT INTO tbl_print_settings (
+                        company_id, company_name, header_logo, seal_signature_path, updated_by
+                    ) VALUES (?, ?, ?, ?, ?)
+                    ON DUPLICATE KEY UPDATE
+                        seal_signature_path = VALUES(seal_signature_path),
+                        updated_by = VALUES(updated_by)";
+            $stmt = $this->pdo->prepare($sql);
+            $stmt->execute([
+                $this->companyId,
+                $current['company_name'] ?? 'FAST LINK',
+                $current['header_logo'] ?? 'assets/img/logo_new/fastlinklogoblue.png',
+                $sealPath,
+                $this->userId
+            ]);
+
+            $updated = getPrintSettings($this->pdo, $this->companyId);
+            echo json_encode([
+                'status'  => 'success',
+                'message' => 'Seal & Signature saved successfully.',
                 'data'    => $updated
             ]);
         } catch (Throwable $e) {

@@ -725,7 +725,7 @@ class QuoationController
         
             break;
             case 'GetQuotationsDetails':
-
+                $this->ensureQuotationCustomerColumns();
                 $this->ReturnData = $this->varPDOModelObj->ListFromTable(
                     $var[9],
                     $this->params[9]

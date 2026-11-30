@@ -253,7 +253,8 @@ $html = '
     .bold { font-weight: bold; }
     .bg-dark { background-color: ' . $printAccent . '; color: #ffffff; }
     .bg-light { background-color: #f4f7ff; color: ' . $printAccent . '; }
-    .bordered td, .bordered th { border: 1px solid #cbd5e1; }
+    .bordered td { border: 1px solid #cbd5e1; }
+    .bordered th { border: 1px solid ' . $printAccent . '; color: #ffffff; }
     .payment-table { border: 1px solid ' . $printAccent . '; color: #1e293b; }
     .payment-table td { border: 1px solid #cbd5e1; color: #1e293b; }
 </style>
@@ -344,18 +345,18 @@ $html = '
 <!-- MAIN TAX GRID (Aligned with Invoice Editor) -->
 <table class="bordered" cellpadding="3.5" style="font-size: 7.2pt; border-collapse: collapse; margin-top:6px;">
 <thead>
-<tr class="bg-dark bold text-center">
+<tr class="bg-dark bold">
     <th width="4%" align="center">No</th>
-    <th width="16%" align="center">Agreement No</th>
-    <th width="23%" align="center">Item / Description</th>
+    <th width="18%" align="center">Agreement No</th>
+    <th width="21%" align="left">Item / Description</th>
     <th width="8%" align="center">From</th>
     <th width="8%" align="center">To</th>
     <th width="4%" align="center">Qty</th>
-    <th width="8%" align="center">Unit Price<br>(BHD)</th>
-    <th width="9%" align="center">Excl.<br>VAT</th>
+    <th width="8%" align="right">Unit Price<br>(BHD)</th>
+    <th width="9%" align="right">Excl.<br>VAT</th>
     <th width="5%" align="center">VAT<br>%</th>
-    <th width="6%" align="center">VAT<br>Amt</th>
-    <th width="9%" align="center">Total<br>(BHD)</th>
+    <th width="6%" align="right">VAT<br>Amt</th>
+    <th width="9%" align="right">Total<br>(BHD)</th>
 </tr>
 </thead>
 <tbody>';
@@ -376,8 +377,8 @@ foreach ($items as $index => $item) {
     $html .= '
         <tr>
             <td width="4%" class="text-center">' . $no . '</td>
-            <td width="16%" class="text-center" style="white-space:nowrap;">' . $agr_no . '</td>
-            <td width="23%">' . $srv . '</td>
+            <td width="18%" class="text-center" style="white-space:nowrap;">' . $agr_no . '</td>
+            <td width="21%">' . $srv . '</td>
             <td width="8%" class="text-center">' . $from . '</td>
             <td width="8%" class="text-center">' . $to . '</td>
             <td width="4%" class="text-center">' . $qty . '</td>

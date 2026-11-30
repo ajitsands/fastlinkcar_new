@@ -314,12 +314,6 @@
                <div data-i18n="Cheques Collection">Cheques Collection</div>
              </a>
            </li>
-           <li class="menu-item <?php if ($decrypt[0] == '5-2') { echo 'active'; } ?>" data-permission="fund_flow_report_access">
-             <a href="/FundFlow?val=<?php echo $this->encryption->encrypt('5,5-2'); ?>" class="menu-link">
-               <i class="menu-icon icon-base ri ri-line-chart-line"></i>
-               <div data-i18n="Fund Flow Report">Fund Flow Report</div>
-             </a>
-           </li>
             <li class="menu-item <?php if ($decrypt[0] == '5-6') { echo 'active'; } ?>" data-permission="unbilled_contracts_access">
              <a href="/UnbilledContracts?val=<?php echo $this->encryption->encrypt('5,5-6'); ?>" class="menu-link">
                <i class="menu-icon icon-base ri ri-file-warning-line"></i>
@@ -329,7 +323,7 @@
          </ul>
        </li>
        
-        <li class="menu-item <?php if (($decrypt[0] ?? '') == '6' && !in_array($menuSubCode, ['6-1', '6-2', '6-6', '6-7', '6-8', '6-9', '6-10'], true) && !in_array($menuRoute, ['NonRevenueTicketReport', 'ReturnReport', 'ContractHistoryReport', 'ContractReturnOverdueReport', 'VehicleInsight', 'VehicleMovementReport', 'VehicleUtilizationReport'], true)) { echo 'active'; } ?>">
+        <li class="menu-item <?php if ((($decrypt[0] ?? '') == '6' || $menuRoute === 'FundFlow') && !in_array($menuSubCode, ['6-1', '6-2', '6-6', '6-7', '6-8', '6-9', '6-10'], true) && !in_array($menuRoute, ['NonRevenueTicketReport', 'ReturnReport', 'ContractHistoryReport', 'ContractReturnOverdueReport', 'VehicleInsight', 'VehicleMovementReport', 'VehicleUtilizationReport'], true)) { echo 'active'; } ?>">
                  <a href="javascript:void(0)" class="menu-link menu-toggle">
                    <i class="menu-icon icon-base ri ri-bar-chart-box-line"></i>
                    <div data-i18n="Reports">Reports</div>
@@ -351,6 +345,12 @@
                       <a href="/DailyCashReport?val=<?php echo $this->encryption->encrypt('6,6-5'); ?>" class="menu-link">
                         <i class="menu-icon icon-base ri ri-funds-line"></i>
                         <div data-i18n="Daily Cash Report">Daily Cash Report</div>
+                      </a>
+                    </li>
+                     <li class="menu-item <?php if ($menuRoute === 'FundFlow' || $menuSubCode == '6-11') { echo 'active'; } ?>" data-permission="fund_flow_report_access">
+                      <a href="/FundFlow?val=<?php echo $this->encryption->encrypt('6,6-11'); ?>" class="menu-link">
+                        <i class="menu-icon icon-base ri ri-line-chart-line"></i>
+                        <div data-i18n="Fund Flow Report">Fund Flow Report</div>
                       </a>
                     </li>
                  </ul>

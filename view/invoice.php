@@ -2827,7 +2827,10 @@ function refreshCustomerLedger(code) {
 
     $('#company_id').on('change', function() {
         updateInvCompanyBadge();
-        loadDefaultInvoiceTerms($(this).val());
+        if (!window._skipNextDefaultTerms) {
+            loadDefaultInvoiceTerms($(this).val());
+        }
+        window._skipNextDefaultTerms = false;
     });
 
     $(document).on('click', '#btnPrintInvoice', function() {
@@ -3077,6 +3080,279 @@ function refreshCustomerLedger(code) {
 
     $(document).on('click', '#is_btn_remove_seal', function() { removeInvSettingAsset('seal'); });
     $(document).on('click', '#is_btn_remove_signature', function() { removeInvSettingAsset('signature'); });
+
+    // =========================================================================
+    // GENERATE INVOICE FROM APPROVED QUOTATION
+    // =========================================================================
+    let approvedQtnCache = [];
+
+    function escapeHtmlInv(str) {
+        return String(str == null ? '' : str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function cleanTextInv(val) {
+        return String(val == null ? '' : val).replace(/\s+/g, ' ').trim();
+    }
+
+    function normalizeDateToYmd(val) {
+        const s = cleanTextInv(val);
+        if (!s) return '';
+        let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+        m = s.match(/^(\d{2})[-/](\d{2})[-/](\d{4})/);
+        if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+        const parsed = new Date(s);
+        if (!isNaN(parsed.getTime())) {
+            const yyyy = parsed.getFullYear();
+            const mm = String(parsed.getMonth() + 1).padStart(2, '0');
+            const dd = String(parsed.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+        return '';
+    }
+
+    function formatDisplayDateInv(val) {
+        const ymd = normalizeDateToYmd(val);
+        if (!ymd) return cleanTextInv(val);
+        const parts = ymd.split('-');
+        return `${parts[2]}-${parts[1]}-${parts[0]}`;
+    }
+
+    function renderApprovedQtnRows(filterText) {
+        const q = cleanTextInv(filterText).toLowerCase();
+        const filtered = !q ? approvedQtnCache : approvedQtnCache.filter(function(r) {
+            const haystack = [
+                r.quotation_no,
+                r.customer_name,
+                r.customer_phone,
+                r.customer_cpr_cr,
+                r.company_name
+            ].join(' ').toLowerCase();
+            return haystack.indexOf(q) !== -1;
+        });
+
+        const $tbody = $('#approvedQtnTbody');
+        if (!filtered.length) {
+            $tbody.html('<tr><td colspan="5" class="text-center text-muted py-4">No approved quotations found.</td></tr>');
+            return;
+        }
+
+        let html = '';
+        filtered.forEach(function(r) {
+            const bgColor = cleanTextInv(r.badge_bg_color);
+            const txtColor = cleanTextInv(r.badge_text_color);
+            const compName = escapeHtmlInv(r.company_name || '');
+            let badgeHtml = '';
+            if (compName) {
+                if (bgColor || txtColor) {
+                    const styleStr = (bgColor ? `background-color:${escapeHtmlInv(bgColor)};` : '') +
+                                     (txtColor ? `color:${escapeHtmlInv(txtColor)};` : '');
+                    badgeHtml = `<span class="badge mt-1" style="${styleStr}"><i class="ri-building-line me-1"></i>${compName}</span>`;
+                } else {
+                    const cls = parseInt(r.company_id || 1, 10) === 2 ? 'bg-label-info' : 'bg-label-primary';
+                    badgeHtml = `<span class="badge ${cls} mt-1"><i class="ri-building-line me-1"></i>${compName}</span>`;
+                }
+            }
+
+            const metaParts = [cleanTextInv(r.customer_phone), cleanTextInv(r.customer_cpr_cr)].filter(Boolean);
+            const custMeta = metaParts.length ? `<small class="text-muted">${escapeHtmlInv(metaParts.join(' · '))}</small>` : '';
+            const totalFmt = parseFloat(r.grand_total || 0).toFixed(3);
+
+            html += `
+                <tr>
+                    <td>
+                        <div class="fw-bold text-primary">${escapeHtmlInv(r.quotation_no || '')}</div>
+                        ${badgeHtml}
+                    </td>
+                    <td>${escapeHtmlInv(formatDisplayDateInv(r.quotation_date))}</td>
+                    <td>
+                        <div class="fw-semibold">${escapeHtmlInv(r.customer_name || '')}</div>
+                        ${custMeta}
+                    </td>
+                    <td class="text-end fw-semibold">${totalFmt}</td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-sm btn-primary btn-load-approved-qtn" data-id="${parseInt(r.id, 10)}">
+                            <i class="ri-download-2-line me-1"></i> Load
+                        </button>
+                    </td>
+                </tr>
+            `;
+        });
+        $tbody.html(html);
+    }
+
+    $(document).on('click', '#btnOpenApprovedQtnModal', function() {
+        $('#approvedQtnSearch').val('');
+        $('#approvedQtnTbody').html('<tr><td colspan="5" class="text-center text-muted py-4">Loading approved quotations...</td></tr>');
+        const modalEl = document.getElementById('approvedQuotationModal');
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+        modal.show();
+
+        $.post('/InvoiceController', {
+            action: 'GetApprovedQuotations',
+            company_id: $('#company_id').val() || ''
+        }, function(response) {
+            let res = response;
+            if (typeof response === 'string') {
+                try { res = JSON.parse(response); } catch (e) { res = { status: false, data: [] }; }
+            }
+            approvedQtnCache = (res && Array.isArray(res.data)) ? res.data : [];
+            renderApprovedQtnRows('');
+        }).fail(function() {
+            $('#approvedQtnTbody').html('<tr><td colspan="5" class="text-center text-danger py-4">Failed to load approved quotations.</td></tr>');
+        });
+    });
+
+    $(document).on('input', '#approvedQtnSearch', function() {
+        renderApprovedQtnRows($(this).val());
+    });
+
+    $(document).on('click', '.btn-load-approved-qtn', function() {
+        const $btn = $(this);
+        const qId = $btn.data('id');
+        if (!qId) return;
+
+        $btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm"></span>');
+
+        $.post('/InvoiceController', {
+            action: 'GetApprovedQuotationDetails',
+            quotation_id: qId
+        }, function(response) {
+            $btn.prop('disabled', false).html('<i class="ri-download-2-line me-1"></i> Load');
+
+            let res = response;
+            if (typeof response === 'string') {
+                try {
+                    res = JSON.parse(response);
+                } catch (e) {
+                    Swal.fire('Error', 'Invalid server response while loading quotation.', 'error');
+                    return;
+                }
+            }
+
+            if (!res || !res.status || !res.data) {
+                Swal.fire('Error', (res && res.message) ? res.message : 'Unable to load approved quotation.', 'error');
+                return;
+            }
+
+            const q = res.data;
+
+            // Reset invoice identity fields so saving creates a NEW invoice
+            $('#invoice_id').val('');
+            $('#invoice_number').val('');
+            $('#original_draft').val('No');
+            $('#invoiceNumber').text('');
+            $('#btnPrintInvoice').addClass('d-none').data('ref', '').data('id', '');
+
+            // Set company without letting async default terms overwrite q.terms
+            if (q.company_id) {
+                window._skipNextDefaultTerms = true;
+                $('#company_id').val(q.company_id).trigger('change');
+            }
+            if (q.company_code) $('#company_code').val(q.company_code);
+            if (q.company_name) $('#company_name').val(q.company_name);
+            if (typeof syncInvoiceCompanyBadge === 'function') syncInvoiceCompanyBadge();
+            else if (typeof updateInvCompanyBadge === 'function') updateInvCompanyBadge();
+
+            // Populate Customer Select2 & contact fields
+            const custName = cleanTextInv(q.customer_name);
+            if (custName) {
+                const opt = new Option(custName, custName, true, true);
+                $('#selectCustomerFromSelect2').empty().append(opt).trigger('change');
+            }
+            $('#customer_code').val(q.customer_code || '');
+            $('input[name="customer_code"]').val(q.customer_code || '');
+            $('#customer_code_display').val(q.customer_code || '');
+            $('#customer_phone').val(q.customer_phone || '');
+            $('#customer_email').val(q.customer_email || '');
+            $('#customer_cpr_cr').val(q.customer_cpr_cr || '');
+            $('#customer_address').val(q.customer_address || '');
+            $('#invoice_attention').val(q.attention || '');
+
+            const custType = cleanTextInv(q.customer_type) || 'Individual';
+            const acctType = cleanTextInv(q.account_name || q.customer_account_type) || 'Standard';
+            $('#customer_type, #customer_type_display').val(custType);
+            $('#customer_type_badge').text(custType);
+            $('#customer_account_type, #customer_account_display').val(acctType);
+            $('#customer_account_badge').text(acctType);
+            if ($('#invCustomerMetaBadges').length) {
+                $('#invCustomerMetaBadges').html(
+                    `<span class="badge bg-label-info">${escapeHtmlInv(custType)}</span> ` +
+                    `<span class="badge bg-label-primary">${escapeHtmlInv(acctType)}</span>`
+                );
+            }
+
+            // References, discount, and terms
+            $('#qtn_ref_no').val(q.quotation_no || '');
+            $('input[name="total_discount"], #total_discount').val(q.total_discount || 0);
+            if (window.invTermsBodyQuill) {
+                window.invTermsBodyQuill.clipboard.dangerouslyPasteHTML(q.terms || '');
+            } else if (typeof fullEditorOnBody !== 'undefined' && fullEditorOnBody) {
+                fullEditorOnBody.clipboard.dangerouslyPasteHTML(q.terms || '');
+            }
+
+            // Populate line items
+            $('#itemTable tbody').empty();
+            let items = [];
+            if (typeof q.items === 'string') {
+                try { items = JSON.parse(q.items); } catch (e) { items = []; }
+            } else if (Array.isArray(q.items)) {
+                items = q.items;
+            }
+
+            if (items.length === 0) {
+                addRow();
+            } else {
+                items.forEach(function(item) {
+                    addRow();
+                    const $row = $('#itemTable tbody tr:last');
+
+                    const itemName = cleanTextInv(item.item_name || item.description || '');
+                    const serviceName = cleanTextInv(item.service_name || '');
+                    const durationText = cleanTextInv(item.duration || '');
+                    const rateType = cleanTextInv(item.rate_type_name || '');
+                    const durRate = cleanTextInv([durationText, rateType].filter(Boolean).join(' '));
+                    const metaParts = [serviceName, durRate].filter(Boolean);
+                    const fullDesc = metaParts.length
+                        ? (itemName ? `${itemName} (${metaParts.join(' · ')})` : metaParts.join(' · '))
+                        : itemName;
+
+                    $row.find('.ledger_item').val(fullDesc);
+                    $row.find('.from_datetime').val(normalizeDateToYmd(item.period_from));
+                    $row.find('.to_datetime').val(normalizeDateToYmd(item.period_to));
+                    $row.find('.qty').val(item.qty != null && item.qty !== '' ? item.qty : 1);
+                    $row.find('.price').val(item.price != null && item.price !== '' ? item.price : 0);
+                    $row.find('.vat').val(item.vat != null && item.vat !== '' ? item.vat : 0);
+                    $row.find('.line_total').text(parseFloat(item.total || 0).toFixed(3));
+                });
+            }
+
+            renumberRows();
+            line_item_calculation();
+            calculateTotals();
+
+            const modalEl = document.getElementById('approvedQuotationModal');
+            const modalInst = bootstrap.Modal.getInstance(modalEl);
+            if (modalInst) modalInst.hide();
+
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'success',
+                title: 'Approved quotation loaded into invoice.',
+                showConfirmButton: false,
+                timer: 2500
+            });
+        }).fail(function() {
+            $btn.prop('disabled', false).html('<i class="ri-download-2-line me-1"></i> Load');
+            Swal.fire('Error', 'Network error while loading approved quotation.', 'error');
+        });
+    });
 
 });// CLose of Jquery
 

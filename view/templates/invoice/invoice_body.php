@@ -10,6 +10,9 @@
                 <span class="badge bg-label-danger" id="invoiceNumber"></span>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2">
+                <button type="button" class="btn btn-sm btn-outline-success" id="btnOpenApprovedQtnModal">
+                    <i class="ri-file-check-line me-1"></i> From Approved Quotation
+                </button>
                 <button type="button" class="btn btn-sm btn-outline-primary" id="openInvoice">
                     <i class="ri-file-list-3-line me-1"></i> Invoice List
                 </button>
@@ -273,3 +276,46 @@
                         </div>
                     </div>
                 </form>
+
+<!-- Approved Quotation Modal -->
+<div class="modal fade" id="approvedQuotationModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header py-2" style="background: var(--brand-nav-gradient, linear-gradient(135deg, #1b3d94 0%, #2a52be 100%)); color: #fff;">
+                <h6 class="modal-title mb-0 fw-bold text-white">
+                    <i class="ri-file-check-line me-1"></i> Generate Invoice from Approved Quotation
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3">
+                <div class="mb-3">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text"><i class="ri-search-line"></i></span>
+                        <input type="text" id="approvedQtnSearch" class="form-control" placeholder="Search by Quotation No, Customer Name, Mobile, CPR/CR, or Company...">
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table id="approvedQtnTable" class="table table-sm table-bordered table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Quotation No</th>
+                                <th style="width: 110px;">Date</th>
+                                <th>Customer</th>
+                                <th class="text-end" style="width: 130px;">Total (BHD)</th>
+                                <th class="text-center" style="width: 100px;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="approvedQtnTbody">
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-4">Click "From Approved Quotation" to load approved quotations.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>

@@ -496,6 +496,111 @@ class InvocieController
             
             break;
 
+            case 'GetApprovedQuotations':
+                $reqCompId = trim((string)($_POST['company_id'] ?? ''));
+                $sqlQ = "SELECT q.id, q.quotation_no, q.quotation_date, q.customer_code, q.customer_name,
+                                q.customer_phone, q.customer_cpr_cr, q.grand_total, q.company_id,
+                                COALESCE(c.company_name, q.company_name, '') AS company_name,
+                                COALESCE(c.badge_bg_color, '') AS badge_bg_color,
+                                COALESCE(c.badge_text_color, '') AS badge_text_color
+                         FROM quotations q
+                         LEFT JOIN tbl_company c ON q.company_id = c.ids
+                         WHERE q.quotation_status = 'Approved'
+                           AND COALESCE(q.draft, 'No') = 'No'";
+                $qParams = [];
+
+                if ($reqCompId !== '' && strtolower($reqCompId) !== 'all') {
+                    $sqlQ .= " AND q.company_id = ?";
+                    $qParams[] = (int)$reqCompId;
+                } else {
+                    $userCompanyJson = isset($_SESSION['company_json']) ? json_decode($_SESSION['company_json'], true) : [];
+                    $userCompanyIds = [];
+                    if (is_array($userCompanyJson)) {
+                        foreach ($userCompanyJson as $c) {
+                            if (isset($c['ids'])) {
+                                $userCompanyIds[] = (int)$c['ids'];
+                            }
+                        }
+                    }
+                    if (!empty($userCompanyIds)) {
+                        $inList = implode(',', $userCompanyIds);
+                        $sqlQ .= " AND q.company_id IN ($inList)";
+                    }
+                }
+
+                $sqlQ .= " ORDER BY q.quotation_date DESC, q.id DESC";
+                $resQ = json_decode($this->varPDOModelObj->ListFromTable($sqlQ, $qParams), true);
+                echo json_encode([
+                    'status' => true,
+                    'data'   => $resQ['data'] ?? []
+                ], JSON_INVALID_UTF8_SUBSTITUTE);
+            break;
+
+            case 'GetApprovedQuotationDetails':
+                $quotationId = (int)($_POST['quotation_id'] ?? $_POST['id'] ?? 0);
+                if ($quotationId <= 0) {
+                    echo json_encode([
+                        'status'  => false,
+                        'message' => 'Invalid quotation ID.',
+                        'data'    => null
+                    ], JSON_INVALID_UTF8_SUBSTITUTE);
+                    break;
+                }
+
+                $sqlQD = "SELECT q.*,
+                                 COALESCE(c.company_name, q.company_name, '') AS company_name,
+                                 COALESCE(c.company_code, '') AS company_code
+                          FROM quotations q
+                          LEFT JOIN tbl_company c ON q.company_id = c.ids
+                          WHERE q.id = ? AND q.quotation_status = 'Approved'
+                          LIMIT 1";
+                $resQD = json_decode($this->varPDOModelObj->ListFromTable($sqlQD, [$quotationId]), true);
+                $rowQD = $resQD['data'][0] ?? null;
+
+                if (!$rowQD) {
+                    echo json_encode([
+                        'status'  => false,
+                        'message' => 'Approved quotation not found.',
+                        'data'    => null
+                    ], JSON_INVALID_UTF8_SUBSTITUTE);
+                    break;
+                }
+
+                if (empty($rowQD['account_name']) && !empty($rowQD['customer_account_type'])) {
+                    $rowQD['account_name'] = $rowQD['customer_account_type'];
+                }
+
+                if (!empty($rowQD['customer_code'])) {
+                    try {
+                        $resCust = json_decode($this->varPDOModelObj->ListFromTable(
+                            "SELECT cd.customer_type, ca.account_name
+                             FROM customer_details cd
+                             LEFT JOIN tbl_customer_accounts ca ON ca.ids = cd.customer_account_id
+                             WHERE cd.customer_code = ?
+                             LIMIT 1",
+                            [trim((string)$rowQD['customer_code'])]
+                        ), true);
+                        $custRow = $resCust['data'][0] ?? null;
+                        if ($custRow) {
+                            if (empty($rowQD['customer_type']) && !empty($custRow['customer_type'])) {
+                                $rowQD['customer_type'] = $custRow['customer_type'];
+                            }
+                            if (empty($rowQD['account_name']) && !empty($custRow['account_name'])) {
+                                $rowQD['account_name'] = $custRow['account_name'];
+                            }
+                        }
+                    } catch (\Throwable $e) {
+                        // Ignore optional lookup errors
+                    }
+                }
+
+                echo json_encode([
+                    'status'  => true,
+                    'message' => 'Approved quotation loaded.',
+                    'data'    => $rowQD
+                ], JSON_INVALID_UTF8_SUBSTITUTE);
+            break;
+
             case 'GetInvoiceTermsList':
                 $this->ensureInvoiceSchema();
                 $res = json_decode($this->varPDOModelObj->ListFromTable(

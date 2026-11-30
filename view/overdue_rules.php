@@ -32,7 +32,7 @@
                           <i class="ri ri-calculator-line me-2"></i>How Overdue Charges Are Calculated
                         </h5>
                         <p class="text-muted mb-0">
-                          Reference guide for how overdue duration and charges are computed on the <strong>Active Contracts Dashboard</strong> and <strong>Contract Return Overdue Report</strong>.
+                          Reference guide for how overdue charges, unbilled contracts, and fund flow calculations work across the <strong>Active Contracts Dashboard</strong>, <strong>Contract Return Overdue Report</strong>, <strong>Unbilled Contracts</strong>, and <strong>Fund Flow Statement</strong>.
                         </p>
                       </div>
                       <div class="d-flex gap-2">
@@ -193,6 +193,136 @@
                           </p>
                         </div>
                       </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Unbilled Contracts Logic & Rules -->
+              <div class="col-12">
+                <div class="card border-0 shadow-sm">
+                  <div class="card-header border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2" style="background: var(--brand-tint, #f4f7ff); border-color: var(--brand-border-subtle, #cfe0ff) !important;">
+                    <h6 class="mb-0 fw-bold" style="color: var(--brand-primary, #1b3d94);"><i class="ri ri-file-unknow-line me-2"></i>Unbilled Contracts Logic &amp; Rules</h6>
+                    <a href="/UnbilledContracts?val=<?= $this->encryption->encrypt('6,6-5') ?>" class="btn btn-outline-primary btn-sm">
+                      <i class="ri ri-external-link-line me-1"></i> Open Unbilled Contracts
+                    </a>
+                  </div>
+                  <div class="card-body pt-3">
+                    <div class="row g-3">
+                      <div class="col-md-4">
+                        <div class="rounded p-3 h-100" style="background: var(--brand-tint, #f8fafc); border: 1px solid var(--brand-border-subtle, #e2e8f0);">
+                          <div class="fw-bold mb-1" style="color: var(--brand-primary, #1b3d94);"><i class="ri ri-calendar-check-line me-1"></i> 1. As On Date &amp; Eligible Contracts</div>
+                          <small class="text-muted">
+                            Evaluates contracts whose base rental period or extensions (<code>tbl_vehicle_contract_extensions</code>) overlap the selected <strong>[From Date, As On Date]</strong> window.
+                            Supports <strong>All</strong> (excludes <code>Cancelled</code>), <strong>Rentout</strong> (includes <code>Rentout</code> &amp; <code>Extended</code>), and <strong>Closed</strong>.
+                            For <strong>Returned</strong> or <strong>Closed</strong> contracts, <code>return_date</code> is used as the effective end date.
+                          </small>
+                        </div>
+                      </div>
+                      <div class="col-md-4">
+                        <div class="rounded p-3 h-100" style="background: var(--brand-tint, #f8fafc); border: 1px solid var(--brand-border-subtle, #e2e8f0);">
+                          <div class="fw-bold mb-1" style="color: var(--brand-primary, #1b3d94);"><i class="ri ri-bill-line me-1"></i> 2. Billed vs. Unbilled Check (Monthly Cycle Safe)</div>
+                          <small class="text-muted">
+                            Checks <strong>finalized invoices only</strong> (<code>COALESCE(draft, 'No') = 'No'</code>).
+                            Computes active days inside <code>[GREATEST(Contract Start, From Date), LEAST(Effective End, As On Date)]</code> and hides a contract <strong>only when finalized invoice line items cover 100% of those days</strong>.
+                            Mid-month billing cycles (e.g., 15th to 14th) remain visible with their <strong>Billed Upto</strong> date shown.
+                          </small>
+                        </div>
+                      </div>
+                      <div class="col-md-4">
+                        <div class="rounded p-3 h-100" style="background: var(--brand-tint, #f8fafc); border: 1px solid var(--brand-border-subtle, #e2e8f0);">
+                          <div class="fw-bold mb-1" style="color: var(--brand-primary, #1b3d94);"><i class="ri ri-shield-user-line me-1"></i> 3. Company Privilege &amp; Quick Actions</div>
+                          <small class="text-muted">
+                            Company filter and results are strictly scoped to permitted companies in <code>$_SESSION['company_json']</code>.
+                            Agreement status badges use master colors from <code>tbl_contract_status_colors</code>, with quick actions for <strong>View</strong>, <strong>Ledger</strong>, <strong>Invoices</strong> (count + print), and <strong>Print Agreement</strong>.
+                          </small>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Fund Flow Statement Rules & Calculation Logic -->
+              <div class="col-12">
+                <div class="card border-0 shadow-sm">
+                  <div class="card-header border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2" style="background: var(--brand-tint, #f4f7ff); border-color: var(--brand-border-subtle, #cfe0ff) !important;">
+                    <h6 class="mb-0 fw-bold" style="color: var(--brand-primary, #1b3d94);"><i class="ri ri-exchange-funds-line me-2"></i>Fund Flow Statement Rules &amp; Calculation Logic</h6>
+                    <a href="/FundFlow?val=<?= $this->encryption->encrypt('6,6-4') ?>" class="btn btn-outline-primary btn-sm">
+                      <i class="ri ri-external-link-line me-1"></i> Open Fund Flow Statement
+                    </a>
+                  </div>
+                  <div class="card-body pt-3">
+                    <div class="row g-3 mb-3">
+                      <div class="col-md-3">
+                        <div class="rounded p-3 h-100" style="background: var(--brand-tint, #f8fafc); border: 1px solid var(--brand-border-subtle, #e2e8f0);">
+                          <div class="fw-bold mb-1" style="color: var(--brand-primary, #1b3d94);"><i class="ri ri-calendar-event-line me-1"></i> 1. Date &amp; Company Attribution</div>
+                          <small class="text-muted">
+                            Cheques use <code>COALESCE(cheque_date, trans_date)</code> (Cheque Date fallback to Entry Date); other methods use <code>trans_date</code>. Scoped by <code>$_SESSION['company_json']</code>.
+                          </small>
+                        </div>
+                      </div>
+                      <div class="col-md-3">
+                        <div class="rounded p-3 h-100" style="background: var(--brand-tint, #f8fafc); border: 1px solid var(--brand-border-subtle, #e2e8f0);">
+                          <div class="fw-bold mb-1" style="color: var(--brand-primary, #1b3d94);"><i class="ri ri-money-dollar-circle-line me-1"></i> 2. Inflows &amp; Receivables</div>
+                          <small class="text-muted">
+                            Tracks <strong>Total Billed</strong> (debits), <strong>Realized Inflow</strong> (Cash, Bank Transfer, Other, Collected Cheques), <strong>Unpaid Balance</strong>, and <strong>Expected In</strong>.
+                          </small>
+                        </div>
+                      </div>
+                      <div class="col-md-3">
+                        <div class="rounded p-3 h-100" style="background: var(--brand-tint, #f8fafc); border: 1px solid var(--brand-border-subtle, #e2e8f0);">
+                          <div class="fw-bold mb-1" style="color: var(--brand-primary, #1b3d94);"><i class="ri ri-bank-card-line me-1"></i> 3. Cheque Status Rules</div>
+                          <small class="text-muted">
+                            Distinguishes <strong>Pending</strong> (current range), <strong>Backdate Overdue</strong> (<code>targetDate &lt; start_date</code>), and <strong>Collected vs. Bounced</strong> cheques.
+                          </small>
+                        </div>
+                      </div>
+                      <div class="col-md-3">
+                        <div class="rounded p-3 h-100" style="background: var(--brand-tint, #f8fafc); border: 1px solid var(--brand-border-subtle, #e2e8f0);">
+                          <div class="fw-bold mb-1" style="color: var(--brand-primary, #1b3d94);"><i class="ri ri-exchange-funds-line me-1"></i> 4. Outflows &amp; Net Cash Flow</div>
+                          <small class="text-muted">
+                            Accounts for finalized <strong>Expense Vouchers</strong> + <strong>Approved Refunds</strong>, computing <strong>Net Cash Flow</strong> with <strong>Monthly Drill-Down</strong> per customer.
+                          </small>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="table-responsive">
+                      <table class="table table-bordered table-sm align-middle mb-0">
+                        <thead class="table-light">
+                          <tr>
+                            <th style="width: 28%;">Fund Flow Metric</th>
+                            <th>Formula / Rule</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td><strong>Realized Inflow (Total Received)</strong></td>
+                            <td><code>Cash Credit + Bank Transfer Credit + Other Payment Credits + Collected Cheques</code></td>
+                          </tr>
+                          <tr>
+                            <td><strong>Unpaid Balance (Pending Invoices)</strong></td>
+                            <td><code>Total Billed (Debit) &minus; Realized Inflow</code> <em>(pending/bounced cheques are not deducted until collected)</em></td>
+                          </tr>
+                          <tr>
+                            <td><strong>Pending Cheques (Current Range)</strong></td>
+                            <td><code>SUM(credit)</code> for <code>Cheque</code> with <code>cheque_status = 'Pending'</code> within <code>[start_date, end_date]</code></td>
+                          </tr>
+                          <tr>
+                            <td><strong>Expected In</strong></td>
+                            <td><code>Unpaid Balance + Pending Cheques (Current Range)</code></td>
+                          </tr>
+                          <tr>
+                            <td><strong>Backdate Overdue Cheques</strong></td>
+                            <td><code>SUM(credit)</code> for <code>Cheque</code> with <code>cheque_status = 'Pending'</code> and <code>COALESCE(cheque_date, trans_date) &lt; start_date</code></td>
+                          </tr>
+                          <tr>
+                            <td><strong>Net Cash Flow</strong></td>
+                            <td><code>Realized Inflow &minus; (Finalized Expense Vouchers + Approved Refunds)</code></td>
+                          </tr>
+                        </tbody>
+                      </table>
                     </div>
                   </div>
                 </div>

@@ -13,6 +13,16 @@ checkLogin();
 ?>
 <?php
 include ROOT_PATH . '/view/envinclude.php';
+$unbilledCompanies = [];
+if (!empty($_SESSION['company_json'])) {
+    $cData = json_decode($_SESSION['company_json'], true);
+    if (is_array($cData)) {
+        $unbilledCompanies = $cData;
+    }
+}
+$hasMultipleCompanies = count($unbilledCompanies) > 1;
+$defaultFromDate = date('Y-m-01');
+$defaultToDate   = date('Y-m-d');
 ?>
 <!doctype html>
 
@@ -132,84 +142,95 @@ include ROOT_PATH . '/view/envinclude.php';
             <!-- Content -->
             <div class="container-fluid flex-grow-1 container-p-y">
              
-              <!-- Product List Table -->
-              <div class="card">
-                <div class="card-header border-bottom">
-                  <h5 class="card-title mb-4">Filter</h5>
-                 <div class="row align-items-end g-2">
+              <!-- Unbilled Contracts Table -->
+              <div class="card shadow-sm">
+                <div class="card-header border-bottom py-3">
+                  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div class="d-flex align-items-center gap-2">
+                      <h5 class="card-title mb-0 fw-bold text-primary">
+                        <i class="ri-file-unknow-line me-1"></i> Unbilled Contracts
+                      </h5>
+                      <span class="badge" id="unbilledCompanyBadge" style="display:none;"></span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                      <button type="button" class="btn btn-sm btn-outline-info" id="btnUnbilledRules" title="View Unbilled Contracts Rules">
+                        <i class="ri-scales-3-line me-1"></i> Rules
+                      </button>
+                    </div>
+                  </div>
 
-    <!-- Date -->
-    
-     <div class="col-md-2">
-        <div class="form-floating form-floating-outline">
-             <select id="month_select" name="month_select" class="form-control select2">
-           
-                <?php
-                $currentMonth = date('Y-m');
-            
-                for ($i = 0; $i < 12; $i++) {
-            
-                    $monthDate = date('Y-m-01', strtotime("-$i month"));
-            
-                    $startDate = date('Y-m-01', strtotime($monthDate));
-                    $endDate   = date('Y-m-t', strtotime($monthDate));
-            
-                    $monthText = date('F Y', strtotime($monthDate));
-            
-                    $selected = (date('Y-m', strtotime($monthDate)) == $currentMonth)
-                        ? 'selected'
-                        : '';
-                    ?>
-                    
-                    <option
-                        value="<?= $startDate; ?>"
-                        data-end-date="<?= $endDate; ?>"
-                        <?= $selected; ?>
-                    >
-                        <?= $monthText; ?>
-                    </option>
-            
-                <?php } ?>
-            </select>
-              
-            <label for="Month">Month</label>
-        </div>
-    </div>
+                  <!-- Quick Date Presets -->
+                  <div class="d-flex flex-wrap align-items-center gap-1 mb-3">
+                    <span class="small fw-semibold text-muted me-1">Quick Range:</span>
+                    <button type="button" class="btn btn-xs btn-primary unbilled-preset" data-preset="as_on_today">As On Today</button>
+                    <button type="button" class="btn btn-xs btn-outline-primary unbilled-preset" data-preset="full_month">Full Current Month</button>
+                    <button type="button" class="btn btn-xs btn-outline-primary unbilled-preset" data-preset="last_month">Last Month</button>
+                    <button type="button" class="btn btn-xs btn-outline-primary unbilled-preset" data-preset="ytd">Year-to-Date</button>
+                    <button type="button" class="btn btn-xs btn-outline-secondary unbilled-preset" data-preset="custom">Custom Range</button>
+                  </div>
 
-    <!-- Dropdown -->
-    <div class="col-md-4">
-        <div class="form-floating form-floating-outline">
-       
-         <label>Contract Status</label>
-            <select class="form-control select2" id="sel_contract_status">
-                <option value="All">All Contracts</option>
-                <option value="Rentout">Rentout & Extended</option>
-                <option value="Returned">Returned</option>
-                <option value="Closed">Closed</option>
-            </select>
-        </div>
-    </div>
+                  <div class="row align-items-end g-2">
+                    <div class="col-6 col-md-2">
+                      <div class="form-floating form-floating-outline">
+                        <input type="date" id="filter_from_date" class="form-control form-control-sm" value="<?= htmlspecialchars($defaultFromDate) ?>">
+                        <label for="filter_from_date">From Date</label>
+                      </div>
+                    </div>
 
-    <!-- Search Button -->
-    <div class="col-md-1">
-        <button class="btn btn-primary w-100 rounded-pill" id="btnSearch">
-    <i class="ri ri-search-line me-1"></i> Search
-</button>
-    </div>
-    
-</div>
+                    <div class="col-6 col-md-2">
+                      <div class="form-floating form-floating-outline">
+                        <input type="date" id="filter_to_date" class="form-control form-control-sm" value="<?= htmlspecialchars($defaultToDate) ?>">
+                        <label for="filter_to_date">To Date / As On Date</label>
+                      </div>
+                    </div>
+
+                    <div class="col-12 col-md-3">
+                      <div class="form-floating form-floating-outline">
+                        <select id="filter_company" class="form-select form-select-sm">
+                          <?php if ($hasMultipleCompanies): ?>
+                            <option value="all" selected>All Companies (<?= count($unbilledCompanies) ?>)</option>
+                          <?php endif; ?>
+                          <?php foreach ($unbilledCompanies as $comp): ?>
+                            <option value="<?= htmlspecialchars($comp['ids']) ?>"
+                                    data-bg="<?= htmlspecialchars($comp['badge_bg_color'] ?? '') ?>"
+                                    data-text="<?= htmlspecialchars($comp['badge_text_color'] ?? '') ?>"
+                                    <?= !$hasMultipleCompanies ? 'selected' : '' ?>>
+                              <?= htmlspecialchars($comp['company_name']) ?>
+                            </option>
+                          <?php endforeach; ?>
+                        </select>
+                        <label for="filter_company">Company</label>
+                      </div>
+                    </div>
+
+                    <div class="col-12 col-md-3">
+                      <div class="form-floating form-floating-outline">
+                        <select class="form-select form-select-sm" id="sel_contract_status">
+                          <option value="All" selected>All (Excludes Cancelled)</option>
+                          <option value="Rentout">Rentout &amp; Extended</option>
+                          <option value="Closed">Closed</option>
+                        </select>
+                        <label for="sel_contract_status">Contract Status</label>
+                      </div>
+                    </div>
+
+                    <div class="col-12 col-md-2">
+                      <button class="btn btn-primary btn-sm w-100" id="btnSearch" style="height: 38px;">
+                        <i class="ri ri-search-line me-1"></i> Search
+                      </button>
+                    </div>
+                  </div>
                 </div>
                 <div class="card-datatable table-responsive">
-                  <table class="datatables-products table" id="vehicleTable">
-                    <thead>
+                  <table class="datatables-products table table-bordered table-sm align-middle" id="vehicleTable">
+                    <thead class="table-light">
                       <tr>
-                    <th>Sn</th>
-                    <th>Customer</th>
-                    <th>Model</th>
-                    <th>Vehicle</th>
-                    <th>Agreement</th>
-                    <th>View Contract </th>
-                    <th>Contract Ledger </th>
+                        <th class="text-center" style="width: 40px;">#</th>
+                        <th>Agreement &amp; Status</th>
+                        <th>Customer Details</th>
+                        <th>Vehicle Details</th>
+                        <th>Period &amp; Billed Upto</th>
+                        <th class="text-center" style="width: 175px;">Action</th>
                       </tr>
                     </thead>
                   </table>
@@ -219,6 +240,89 @@ include ROOT_PATH . '/view/envinclude.php';
               <?php include('templates/VehicleContractList/view_contract_details_modal.php'); ?>
                 <?php include('templates/VehicleContractList/contract_ledger_modal.php'); ?>
                 <?php include('templates/VehicleContractList/contract_ledger_supporting_modals.php'); ?>
+
+              <!-- Generated Invoices Modal -->
+              <div class="modal fade" id="modalContractInvoices" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                  <div class="modal-content">
+                    <div class="modal-header custom-modal-header py-2">
+                      <h6 class="modal-title mb-0 fw-bold">
+                        <i class="ri-file-list-3-line me-1"></i> Generated Invoices — <span id="invModalAgrNo">-</span>
+                      </h6>
+                      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-3">
+                      <div class="table-responsive">
+                        <table class="table table-sm table-bordered table-hover align-middle mb-0" style="width:100%;">
+                          <thead class="table-light">
+                            <tr>
+                              <th>Invoice No</th>
+                              <th style="width: 95px;">Date</th>
+                              <th>Billed Period</th>
+                              <th class="text-end" style="width: 100px;">Total (BHD)</th>
+                              <th class="text-center" style="width: 75px;">Print</th>
+                            </tr>
+                          </thead>
+                          <tbody id="contractInvoicesTbody">
+                            <tr><td colspan="5" class="text-center text-muted py-3">Loading...</td></tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Unbilled Rules Modal -->
+              <div class="modal fade" id="modalUnbilledRules" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                  <div class="modal-content">
+                    <div class="modal-header custom-modal-header py-2">
+                      <h6 class="modal-title mb-0 fw-bold">
+                        <i class="ri-scales-3-line me-1"></i> Unbilled Contracts — Calculation &amp; Business Rules
+                      </h6>
+                      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-3">
+                      <div class="row g-3">
+                        <div class="col-12">
+                          <div class="border rounded p-3 bg-lighter">
+                            <h6 class="fw-bold text-primary mb-1"><i class="ri-calendar-check-line me-1"></i> 1. As On Date &amp; Eligible Contracts</h6>
+                            <p class="small text-muted mb-0">
+                              Evaluates contracts whose base rental period or extensions (<code>tbl_vehicle_contract_extensions</code>) overlap the selected <strong>[From Date, As On Date]</strong> window.
+                              For <strong>Returned</strong> or <strong>Closed</strong> contracts, the recorded <code>return_date</code> is used as the effective end date so early-returned contracts are not flagged in later periods.
+                              <strong>Cancelled</strong> contracts are always excluded.
+                            </p>
+                          </div>
+                        </div>
+                        <div class="col-12">
+                          <div class="border rounded p-3 bg-lighter">
+                            <h6 class="fw-bold text-info mb-1"><i class="ri-bill-line me-1"></i> 2. Billed vs. Unbilled Check (Monthly Billing Cycle Safe)</h6>
+                            <p class="small text-muted mb-0">
+                              Only <strong>finalized invoices</strong> (<code>COALESCE(draft, 'No') = 'No'</code>) are counted.
+                              Active days are computed inside <code>[GREATEST(Contract Start, From Date), LEAST(Effective End, As On Date)]</code>.
+                              A contract is hidden <strong>only when finalized invoice line items cover 100% of those active days</strong>.
+                              Mid-month billing cycles (e.g., 15th to 14th) remain visible with their <strong>Billed Upto</strong> date shown for any uncovered days.
+                            </p>
+                          </div>
+                        </div>
+                        <div class="col-12">
+                          <div class="border rounded p-3 bg-lighter">
+                            <h6 class="fw-bold text-success mb-1"><i class="ri-shield-user-line me-1"></i> 3. Company Privilege &amp; Quick Actions</h6>
+                            <p class="small text-muted mb-0">
+                              Results are strictly scoped to the user's permitted companies from <code>$_SESSION['company_json']</code>.
+                              Each row provides quick access to <strong>View</strong> (Full Contract Details), <strong>Ledger</strong> (Contract Ledger &amp; Receipts), <strong>Invoices</strong> (all finalized invoices for the agreement with direct Print), and <strong>Print Agreement</strong>.
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="modal-footer py-2">
+                      <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
                    <!-- slider modal -->
  
   <!--/ slider modal -->
@@ -348,10 +452,83 @@ $(document).ready(function() {
 
    
     
-// ✅ Set default date = today
-    let today = new Date().toISOString().split('T')[0];
-    $('#filter_date').val(today);
- 
+    function escUnb(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function syncUnbilledCompanyBadge() {
+        const $opt = $('#filter_company option:selected');
+        const val = $('#filter_company').val();
+        const name = $opt.text().trim();
+        const bg = $opt.data('bg');
+        const fg = $opt.data('text');
+        const $badge = $('#unbilledCompanyBadge');
+        if (val && val !== 'all' && name) {
+            $badge.text(name).removeAttr('style').removeClass('bg-label-primary');
+            if (bg || fg) {
+                if (bg) $badge.css('background-color', bg);
+                if (fg) $badge.css('color', fg);
+            } else {
+                $badge.addClass('bg-label-primary');
+            }
+            $badge.show();
+        } else {
+            $badge.hide();
+        }
+    }
+
+    syncUnbilledCompanyBadge();
+    $('#filter_company').on('change', function() {
+        syncUnbilledCompanyBadge();
+    });
+
+    function fmtYmdLocal(d) {
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
+    }
+
+    $(document).on('click', '.unbilled-preset', function() {
+        const preset = $(this).data('preset');
+        $('.unbilled-preset').removeClass('btn-primary').addClass('btn-outline-primary');
+        $('.unbilled-preset[data-preset="custom"]').removeClass('btn-outline-primary').addClass('btn-outline-secondary');
+        if (preset === 'custom') {
+            $(this).removeClass('btn-outline-secondary').addClass('btn-primary');
+            $('#filter_from_date').focus();
+            return;
+        }
+        $(this).removeClass('btn-outline-primary').addClass('btn-primary');
+
+        const now = new Date();
+        let fDate = now;
+        let tDate = now;
+        if (preset === 'as_on_today') {
+            fDate = new Date(now.getFullYear(), now.getMonth(), 1);
+            tDate = now;
+        } else if (preset === 'full_month') {
+            fDate = new Date(now.getFullYear(), now.getMonth(), 1);
+            tDate = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+        } else if (preset === 'last_month') {
+            fDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+            tDate = new Date(now.getFullYear(), now.getMonth(), 0);
+        } else if (preset === 'ytd') {
+            fDate = new Date(now.getFullYear(), 0, 1);
+            tDate = now;
+        }
+        $('#filter_from_date').val(fmtYmdLocal(fDate));
+        $('#filter_to_date').val(fmtYmdLocal(tDate));
+        table.ajax.reload();
+    });
+
+    $('#filter_from_date, #filter_to_date').on('change', function() {
+        $('.unbilled-preset').removeClass('btn-primary').addClass('btn-outline-primary');
+        $('.unbilled-preset[data-preset="custom"]').removeClass('btn-outline-primary').addClass('btn-primary');
+    });
+
     // ✅ Initialize DataTable
     var table = $('#vehicleTable').DataTable({
         pageLength: 100,
@@ -363,8 +540,9 @@ $(document).ready(function() {
             data: function (d) {
                 return JSON.stringify({
                     action: 'unbilled_invocies',
-                    filter_start_date: $('#month_select').val(),
-                    filter_end_date: $('#month_select option:selected').data('end-date'),
+                    filter_start_date: $('#filter_from_date').val(),
+                    filter_end_date: $('#filter_to_date').val(),
+                    company_id: $('#filter_company').val() || 'all',
                     contract_status: $('#sel_contract_status').val() || 'All'
                 });
             },
@@ -373,13 +551,10 @@ $(document).ready(function() {
                 console.log(xhr.responseText);
             }
         },
-                     
-        columns: [
 
-            // ✅ Serial Number
+        columns: [
             {
                 data: null,
-                title: '#',
                 orderable: false,
                 searchable: false,
                 className: 'text-center',
@@ -387,54 +562,70 @@ $(document).ready(function() {
                     return meta.row + meta.settings._iDisplayStart + 1;
                 }
             },
-            { data: 'customer_name' ,
-                 render: function (data, type, row, meta) {
-                    return  `<span class="small fw-bold">${data}</span>`;
-                }
-            },
-            { data: 'model_name' ,
-                 render: function (data, type, row, meta) {
-                    return  `<span class="small fw-bold">${data}</span>`;
-                }
-            },
-            { data: 'vehicle_no' ,
-                 render: function (data, type, row, meta) {
-                     return  `<span class="small fw-bold">${data}</span>`;
-                }
-            },
-             { data: 'agreement_no' ,
-                 render: function (data, type, row, meta) {
-                     return  `<div class="view_contract " style=" cursor: pointer;text-decoration: underline;color: #1b3d94;opacity: 0.8;" data-contract="${data}">
-                            <div class="fw-bold small">${data}</div>
-                            <div class="text-muted" style="font-size:11px;"><span class="status-cell">${row.source_type}</span>
-                                
-                            </div>
-                           
-                        </div>`;
-                }
-            },
+            {
+                data: 'agreement_no',
+                render: function (data, type, row) {
+                    const stStyle = row.status_badge_style ? `style="${row.status_badge_style}"` : '';
+                    const stBadge = `<span class="badge status-cell" ${stStyle}>${escUnb(row.agreement_status || row.source_type || '-')}</span>`;
 
-            // ✅ Actions
-            {
-                data: 'ids',
-                orderable: false,
-                searchable: false,
-                className: 'text-center',
-                render: function (data, type, row) {
+                    let compBadge = '';
+                    if (row.company_name) {
+                        const cBg = row.badge_bg_color ? `background-color:${escUnb(row.badge_bg_color)};` : '';
+                        const cFg = row.badge_text_color ? `color:${escUnb(row.badge_text_color)};` : '';
+                        const cStyle = (cBg || cFg) ? `style="${cBg}${cFg}"` : '';
+                        const cCls = (cBg || cFg) ? '' : 'bg-label-primary';
+                        compBadge = `<span class="badge ${cCls} ms-1" ${cStyle}><i class="ri-building-line me-1"></i>${escUnb(row.company_name)}</span>`;
+                    }
+
                     return `
-                          <button
-                            type="button"
-                            class="btn btn-primary btn-sm view_contract_details"
-                            data-id="${row.ids}"
-                            data-vehicle="${row.vehicle_id}"
-                            data-model="${row.model_id}"
-                            data-customer="${row.customer_code}"
-                            data-contract="${row.agreement_no}"
-                            data-booking_id="${row.booking_ids}"
-                        >
-                            <i class="ri ri-file-list-line me-1"></i>
-                            View Contract
-                        </button>`;
+                        <div class="view_contract fw-bold small text-primary" style="cursor:pointer; text-decoration:underline;" data-contract="${escUnb(data)}">
+                            ${escUnb(data)}
+                        </div>
+                        <div class="mt-1 d-flex flex-wrap align-items-center gap-1">
+                            ${stBadge}${compBadge}
+                        </div>
+                    `;
+                }
+            },
+            {
+                data: 'customer_name',
+                render: function (data, type, row) {
+                    const meta = [row.customer_code, row.customer_cpr_cr, row.customer_phone]
+                        .filter(v => v && String(v).trim() !== '');
+                    return `
+                        <div class="fw-bold small">${escUnb(data || '-')}</div>
+                        ${meta.length ? `<small class="text-muted">${escUnb(meta.join(' · '))}</small>` : ''}
+                    `;
+                }
+            },
+            {
+                data: 'vehicle_no',
+                render: function (data, type, row) {
+                    const topLine = [row.vehicle_no, row.model_name].filter(v => v && String(v).trim() !== '').join(' — ');
+                    const meta = [
+                        row.category_name,
+                        row.vehicle_year,
+                        row.vehicle_color,
+                        row.chassis_number ? `Chassis: ${row.chassis_number}` : ''
+                    ].filter(v => v && String(v).trim() !== '');
+                    return `
+                        <div class="fw-bold small">${escUnb(topLine || '-')}</div>
+                        ${meta.length ? `<small class="text-muted">${escUnb(meta.join(' · '))}</small>` : ''}
+                    `;
+                }
+            },
+            {
+                data: 'contract_start',
+                render: function (data, type, row) {
+                    const periodStr = `${escUnb(row.contract_start || '-')} → ${escUnb(row.effective_end || '-')}`;
+                    const billedStr = row.billed_upto
+                        ? `<span class="badge bg-label-info">Billed upto: ${escUnb(row.billed_upto)}</span>`
+                        : `<span class="badge bg-label-warning">Not Yet Billed</span>`;
+                    const unbDays = `<small class="text-danger fw-semibold ms-1">${row.unbilled_days ?? 0}/${row.active_days ?? 0}d unbilled</small>`;
+                    return `
+                        <div class="small fw-semibold">${periodStr}</div>
+                        <div class="mt-1">${billedStr}${unbDays}</div>
+                    `;
                 }
             },
             {
@@ -443,55 +634,131 @@ $(document).ready(function() {
                 searchable: false,
                 className: 'text-center',
                 render: function (data, type, row) {
+                    const invCnt = parseInt(row.invoice_count || 0, 10);
                     return `
-                          <button class="btn btn-sm btn-primary shadow-sm rounded-pill contract_ledger"
-                                data-id="${row.ids}"
-                                       data-vehicle="${row.vehicle_id}"
-                                       data-model="${row.model_id}"
-                                       data-customer="${row.customer_code}"
-                                       data-contract="${row.agreement_no}"
-                                       data-booking_id="${row.booking_ids}"
-                                data-bs-toggle="tooltip"
-                                title="Contract Ledger">
-            
-                            <i class="ri ri-wallet-3-line me-1"></i>
-                            Contract Ledger
-            
-                        </button>`;
+                        <div class="d-flex flex-column align-items-center gap-1">
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button type="button" class="btn btn-outline-primary view_contract_details"
+                                        data-id="${row.ids}"
+                                        data-vehicle="${row.vehicle_id}"
+                                        data-model="${row.model_id}"
+                                        data-customer="${escUnb(row.customer_code)}"
+                                        data-contract="${escUnb(row.agreement_no)}"
+                                        data-booking_id="${row.booking_ids}"
+                                        title="View Full Contract Details">
+                                    <i class="ri-eye-line me-1"></i> View
+                                </button>
+                                <button type="button" class="btn btn-outline-warning contract_ledger"
+                                        data-id="${row.ids}"
+                                        data-vehicle="${row.vehicle_id}"
+                                        data-model="${row.model_id}"
+                                        data-customer="${escUnb(row.customer_code)}"
+                                        data-contract="${escUnb(row.agreement_no)}"
+                                        data-booking_id="${row.booking_ids}"
+                                        title="Contract Ledger &amp; Receipts">
+                                    <i class="ri-book-2-line me-1"></i> Ledger
+                                </button>
+                            </div>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button type="button" class="btn btn-outline-info btn_contract_invoices"
+                                        data-contract="${escUnb(row.agreement_no)}"
+                                        title="View Generated Invoices">
+                                    <i class="ri-file-list-3-line me-1"></i> Invoices <span class="badge bg-info text-white ms-1">${invCnt}</span>
+                                </button>
+                                <button type="button" class="btn btn-outline-dark ac-print-btn"
+                                        data-contract="${escUnb(row.agreement_no)}"
+                                        title="Print Agreement">
+                                    <i class="ri-printer-line"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
                 }
             }
-            
-
         ]
     });
 
     // ✅ Search Button Click
     $('#btnSearch').on('click', function () {
-
         let btn = $(this);
         btn.prop('disabled', true).html('<i class="ri ri-loader-4-line spin"></i>');
-
         table.ajax.reload(function () {
-            btn.prop('disabled', false).html('<i class="ri-search-line"></i> Search');
+            btn.prop('disabled', false).html('<i class="ri-search-line me-1"></i> Search');
         });
     });
-        
-  $(document).on('click', '#vehicleTable div.view_contract', function (e) {
 
-     let btn = this;
+    // Rules Modal
+    $(document).on('click', '#btnUnbilledRules', function () {
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalUnbilledRules')).show();
+    });
 
-     
-     let agreement_no = $(this).data('contract');
-     
-  fetch('/controller/ajax_encrypt_contract.php?contract_no=' + encodeURIComponent($.trim(agreement_no)))
-        .then(res => res.text())
-        .then(token => {
-            if(!token) { Swal.fire('Error', 'Encryption failed.', 'error'); return; }
-            window.open('/PrintAgreement?token=' + encodeURIComponent(token), '_blank');
+    // Generated Invoices Modal
+    $(document).on('click', '.btn_contract_invoices', function () {
+        const agrNo = $(this).data('contract');
+        $('#invModalAgrNo').text(agrNo || '-');
+        $('#contractInvoicesTbody').html('<tr><td colspan="5" class="text-center text-muted py-3">Loading invoices...</td></tr>');
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalContractInvoices')).show();
+
+        $.ajax({
+            url: '/LoadVehicleByUserSellection',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                action: 'get_contract_invoices',
+                agreement_no: agrNo
+            }),
+            success: function (res) {
+                const d = (typeof res === 'string') ? JSON.parse(res) : res;
+                const rows = (d && Array.isArray(d.data)) ? d.data : [];
+                if (!rows.length) {
+                    $('#contractInvoicesTbody').html('<tr><td colspan="5" class="text-center text-muted py-3">No finalized invoices found for this agreement.</td></tr>');
+                    return;
+                }
+                let html = '';
+                rows.forEach(function (inv) {
+                    html += `
+                        <tr>
+                            <td class="fw-bold text-primary">${escUnb(inv.invoice_no)}</td>
+                            <td class="text-nowrap">${escUnb(inv.invoice_date)}</td>
+                            <td class="small">${inv.periods || '-'}</td>
+                            <td class="text-end fw-semibold">${escUnb(inv.grand_total)}</td>
+                            <td class="text-center">
+                                <button type="button" class="btn btn-xs btn-outline-primary btn-print-unbilled-inv" data-invoice="${escUnb(inv.invoice_no)}" title="Print Invoice">
+                                    <i class="ri-printer-line"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+                $('#contractInvoicesTbody').html(html);
+            },
+            error: function () {
+                $('#contractInvoicesTbody').html('<tr><td colspan="5" class="text-center text-danger py-3">Failed to load invoices.</td></tr>');
+            }
         });
-    
+    });
 
-});       
+    $(document).on('click', '.btn-print-unbilled-inv', function () {
+        const invNo = $(this).data('invoice');
+        if (!invNo) return;
+        fetch('/controller/ajax_encrypt_contract.php?contract_no=' + encodeURIComponent(String(invNo).trim()))
+            .then(res => res.text())
+            .then(token => {
+                if (!token || !token.trim()) { Swal.fire('Error', 'Encryption failed.', 'error'); return; }
+                window.open('/InvoicePrint?token=' + encodeURIComponent(token.trim()), '_blank');
+            });
+    });
+
+    $(document).on('click', '#vehicleTable div.view_contract, #vehicleTable .ac-print-btn', function () {
+        let agreement_no = $(this).data('contract');
+        if (!agreement_no) return;
+        fetch('/controller/ajax_encrypt_contract.php?contract_no=' + encodeURIComponent($.trim(agreement_no)))
+            .then(res => res.text())
+            .then(token => {
+                if (!token || !token.trim()) { Swal.fire('Error', 'Encryption failed.', 'error'); return; }
+                window.open('/PrintAgreement?token=' + encodeURIComponent(token.trim()), '_blank');
+            });
+    });       
 
 
 //Contract Ledger

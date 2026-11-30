@@ -966,338 +966,329 @@ break;
                 ]);
             break;
             case 'unbilled_invocies':
-                switch($this->contract_status)
-                {
-                    case 'Rentout':
-                         $sql="SELECT
-                                t.*
-                            FROM
-                            (
-                                /* RENTOUT CONTRACTS */
-                                SELECT
-                                    c.ids,
-                                    c.agreement_no,
-                                    c.customer_name,
-                                    c.customer_code,
-                                    c.booking_ids,
-                                    c.vehicle_no,
-                                    c.vehicle_id,
-                                    c.vehicle_model_id as model_id,
-                                    JSON_UNQUOTE(
-                                        JSON_EXTRACT(c.vechile_details, '$.model_name')
-                                    ) AS model_name,
-                                    c.agreement_status AS source_type
-                            
-                                FROM tbl_vehicle_rentout_contracts c
-                            
-                                WHERE
-                                    c.agreement_status = 'Rentout'
-                                   AND c.service_start_date_time <= '$this->filter_end_date_time'
-                                    AND c.service_end_date_time >= '$this->filter_start_date_time'
-                            
-                                UNION
-                            
-                                /* EXTENDED CONTRACTS */
-                                SELECT
-                                    c.ids,
-                                    c.agreement_no,
-                                    c.customer_name,
-                                    c.customer_code,
-                                    c.booking_ids,
-                                    c.vehicle_no,
-                                    c.vehicle_id,
-                                    c.vehicle_model_id as model_id,
-                                    JSON_UNQUOTE(
-                                        JSON_EXTRACT(c.vechile_details, '$.model_name')
-                                    ) AS model_name,
-                                    c.agreement_status AS source_type
-                            
-                                FROM tbl_vehicle_rentout_contracts c
-                            
-                                INNER JOIN tbl_vehicle_contract_extensions e
-                                    ON e.agreement_ids = c.ids
-                            
-                                WHERE
-                                    c.agreement_status = 'Extended'
-                                    AND e.extend_start_date <= '$this->filter_end_date_time'
-                                    AND e.extend_end_date >= '$this->filter_start_date_time'
-                            
-                            ) t
-                            
-                            WHERE NOT EXISTS
-                            (
-                                SELECT 1
-                                FROM invoices i
-                            
-                                JOIN JSON_TABLE(
-                                    i.items,
-                                    '$[*]'
-                                    COLUMNS (
-                                        agreement_no VARCHAR(200) PATH '$.agreement_no',
-                                        period_from DATE PATH '$.period_from',
-                                        period_to DATE PATH '$.period_to'
-                                    )
-                                ) jt
-                            
-                                WHERE
-                                    REGEXP_REPLACE(jt.agreement_no, '[[:space:]]+', '')
-                                    =
-                                    REGEXP_REPLACE(t.agreement_no, '[[:space:]]+', '')
-                            
-                                   AND jt.period_from <= '$this->filter_end_date'
-                                    AND jt.period_to   >= '$this->filter_start_date'
-                            )";
-                    break;
-                    case 'Returned':
-                        $sql="SELECT
-                                t.*
-                            FROM
-                            (
-                                /* RENTOUT CONTRACTS */
-                                SELECT
-                                   c.ids,
-                                    c.agreement_no,
-                                    c.customer_name,
-                                    c.customer_code,
-                                    c.booking_ids,
-                                    c.vehicle_no,
-                                    c.vehicle_id,
-                                    c.vehicle_model_id as model_id,
-                                    JSON_UNQUOTE(
-                                        JSON_EXTRACT(c.vechile_details, '$.model_name')
-                                    ) AS model_name,
-                                    c.agreement_status AS source_type
-                            
-                                FROM tbl_vehicle_rentout_contracts c
-                            
-                                WHERE
-                                    c.agreement_status = 'Returned'
-                                   AND c.service_start_date_time <= '$this->filter_end_date_time'
-                                    AND c.service_end_date_time >= '$this->filter_start_date_time'
-                            
-                                UNION
-                            
-                                /* EXTENDED CONTRACTS */
-                                SELECT
-                                   c.ids,
-                                    c.agreement_no,
-                                    c.customer_name,
-                                    c.customer_code,
-                                    c.booking_ids,
-                                    c.vehicle_no,
-                                    c.vehicle_id,
-                                    c.vehicle_model_id as model_id,
-                                    JSON_UNQUOTE(
-                                        JSON_EXTRACT(c.vechile_details, '$.model_name')
-                                    ) AS model_name,
-                                    c.agreement_status AS source_type
-                            
-                                FROM tbl_vehicle_rentout_contracts c
-                            
-                                INNER JOIN tbl_vehicle_contract_extensions e
-                                    ON e.agreement_ids = c.ids
-                            
-                                WHERE
-                                    c.agreement_status = 'Returned'
-                                    AND e.extend_start_date <= '$this->filter_end_date_time'
-                                    AND e.extend_end_date >= '$this->filter_start_date_time'
-                            
-                            ) t
-                            
-                            WHERE NOT EXISTS
-                            (
-                                SELECT 1
-                                FROM invoices i
-                            
-                                JOIN JSON_TABLE(
-                                    i.items,
-                                    '$[*]'
-                                    COLUMNS (
-                                        agreement_no VARCHAR(200) PATH '$.agreement_no',
-                                        period_from DATE PATH '$.period_from',
-                                        period_to DATE PATH '$.period_to'
-                                    )
-                                ) jt
-                            
-                                WHERE
-                                    REGEXP_REPLACE(jt.agreement_no, '[[:space:]]+', '')
-                                    =
-                                    REGEXP_REPLACE(t.agreement_no, '[[:space:]]+', '')
-                            
-                                   AND jt.period_from <= '$this->filter_end_date'
-                                    AND jt.period_to   >= '$this->filter_start_date'
-                            )";
-                    break;
-                    case 'Closed':
-                         $sql="SELECT
-                                t.*
-                            FROM
-                            (
-                                /* RENTOUT CONTRACTS */
-                                SELECT
-                                   c.ids,
-                                    c.agreement_no,
-                                    c.customer_name,
-                                    c.customer_code,
-                                    c.booking_ids,
-                                    c.vehicle_no,
-                                    c.vehicle_id,
-                                    c.vehicle_model_id as model_id,
-                                    JSON_UNQUOTE(
-                                        JSON_EXTRACT(c.vechile_details, '$.model_name')
-                                    ) AS model_name,
-                                    c.agreement_status AS source_type
-                            
-                                FROM tbl_vehicle_rentout_contracts c
-                            
-                                WHERE
-                                    c.agreement_status = 'Closed'
-                                  AND c.service_start_date_time <= '$this->filter_end_date_time'
-                                    AND c.service_end_date_time >= '$this->filter_start_date_time'
-                            
-                                UNION
-                            
-                                /* EXTENDED CONTRACTS */
-                                SELECT
-                                    c.ids,
-                                    c.agreement_no,
-                                    c.customer_name,
-                                    c.customer_code,
-                                    c.booking_ids,
-                                    c.vehicle_no,
-                                    c.vehicle_id,
-                                    c.vehicle_model_id as model_id,
-                                    JSON_UNQUOTE(
-                                        JSON_EXTRACT(c.vechile_details, '$.model_name')
-                                    ) AS model_name,
-                                    c.agreement_status AS source_type
-                            
-                                FROM tbl_vehicle_rentout_contracts c
-                            
-                                INNER JOIN tbl_vehicle_contract_extensions e
-                                    ON e.agreement_ids = c.ids
-                            
-                                WHERE
-                                    c.agreement_status = 'Closed'
-                                    AND e.extend_start_date <= '$this->filter_end_date_time'
-                                    AND e.extend_end_date >= '$this->filter_start_date_time'
-                            
-                            ) t
-                            
-                            WHERE NOT EXISTS
-                            (
-                                SELECT 1
-                                FROM invoices i
-                            
-                                JOIN JSON_TABLE(
-                                    i.items,
-                                    '$[*]'
-                                    COLUMNS (
-                                        agreement_no VARCHAR(200) PATH '$.agreement_no',
-                                        period_from DATE PATH '$.period_from',
-                                        period_to DATE PATH '$.period_to'
-                                    )
-                                ) jt
-                            
-                                WHERE
-                                    REGEXP_REPLACE(jt.agreement_no, '[[:space:]]+', '')
-                                    =
-                                    REGEXP_REPLACE(t.agreement_no, '[[:space:]]+', '')
-                            
-                                  AND jt.period_from <= '$this->filter_end_date'
-                                    AND jt.period_to   >= '$this->filter_start_date'
-                            )";
-                    break;
-                    default:
-                         $sql="SELECT
-                                t.*
-                            FROM
-                            (
-                                /* RENTOUT CONTRACTS */
-                                SELECT
-                                   c.ids,
-                                    c.agreement_no,
-                                    c.customer_name,
-                                    c.customer_code,
-                                    c.booking_ids,
-                                    c.vehicle_no,
-                                    c.vehicle_id,
-                                    c.vehicle_model_id as model_id,
-                                    JSON_UNQUOTE(
-                                        JSON_EXTRACT(c.vechile_details, '$.model_name')
-                                    ) AS model_name,
-                                    c.agreement_status AS source_type
-                            
-                                FROM tbl_vehicle_rentout_contracts c
-                            
-                                WHERE
-                                    c.service_start_date_time <= '$this->filter_end_date_time'
-                                    AND c.service_end_date_time >= '$this->filter_start_date_time'
-                            
-                                UNION
-                            
-                                /* EXTENDED CONTRACTS */
-                                SELECT
-                                    c.ids,
-                                    c.agreement_no,
-                                    c.customer_name,
-                                    c.customer_code,
-                                    c.booking_ids,
-                                    c.vehicle_no,
-                                    c.vehicle_id,
-                                    c.vehicle_model_id as model_id,
-                                    JSON_UNQUOTE(
-                                        JSON_EXTRACT(c.vechile_details, '$.model_name')
-                                    ) AS model_name,
-                                    c.agreement_status AS source_type
-                            
-                                FROM tbl_vehicle_rentout_contracts c
-                            
-                                INNER JOIN tbl_vehicle_contract_extensions e
-                                    ON e.agreement_ids = c.ids
-                            
-                                WHERE
-                                     e.extend_start_date <= '$this->filter_end_date_time'
-                                    AND e.extend_end_date >= '$this->filter_start_date_time'
-                            
-                            ) t
-                            
-                            WHERE NOT EXISTS
-                            (
-                                SELECT 1
-                                FROM invoices i
-                            
-                                JOIN JSON_TABLE(
-                                    i.items,
-                                    '$[*]'
-                                    COLUMNS (
-                                        agreement_no VARCHAR(200) PATH '$.agreement_no',
-                                        period_from DATE PATH '$.period_from',
-                                        period_to DATE PATH '$.period_to'
-                                    )
-                                ) jt
-                            
-                                WHERE
-                                    REGEXP_REPLACE(jt.agreement_no, '[[:space:]]+', '')
-                                    =
-                                    REGEXP_REPLACE(t.agreement_no, '[[:space:]]+', '')
-                            
-                                    AND jt.period_from <= '$this->filter_end_date'
-                                    AND jt.period_to   >= '$this->filter_start_date'
-                            )";
-                        
-                    break;
-                    
-                }
-            
-                  $this->ReturnData = $this->varPDOModelObj->ListFromTable($sql);
+                require_once ROOT_PATH . '/model/common/VehicleStatusHelper.php';
+                $inputData = json_decode($this->json, true) ?: [];
 
-               $decoded = json_decode($this->ReturnData, true);
+                $fromDate = !empty($this->filter_start_date) ? date('Y-m-d', strtotime($this->filter_start_date)) : date('Y-m-01');
+                $toDate   = !empty($this->filter_end_date) ? date('Y-m-d', strtotime($this->filter_end_date)) : date('Y-m-d');
+                if ($fromDate > $toDate) {
+                    $tmp = $fromDate;
+                    $fromDate = $toDate;
+                    $toDate = $tmp;
+                }
+
+                // Permitted companies from $_SESSION['company_json']
+                $allowedCompanyIds = [];
+                if (!empty($_SESSION['company_json'])) {
+                    $cData = json_decode($_SESSION['company_json'], true);
+                    if (is_array($cData)) {
+                        foreach ($cData as $c) {
+                            if (isset($c['ids'])) {
+                                $allowedCompanyIds[] = (int)$c['ids'];
+                            }
+                        }
+                    }
+                }
+                if (empty($allowedCompanyIds)) {
+                    $allowedCompanyIds = [(int)($_SESSION['company_id'] ?? 1)];
+                }
+
+                $reqCompanyId = trim((string)($inputData['company_id'] ?? 'all'));
+                if ($reqCompanyId !== '' && strtolower($reqCompanyId) !== 'all') {
+                    $cidInt = (int)$reqCompanyId;
+                    $companyFilterIds = in_array($cidInt, $allowedCompanyIds, true) ? [$cidInt] : [-1];
+                } else {
+                    $companyFilterIds = $allowedCompanyIds;
+                }
+                $inCompSql = implode(',', array_map('intval', $companyFilterIds));
+
+                // Status filter: All (excludes Cancelled), Rentout (includes Rentout & Extended), Closed
+                $stFilter = trim((string)($this->contract_status ?: 'All'));
+                if ($stFilter === 'Rentout') {
+                    $statusCond = "c.agreement_status IN ('Rentout', 'Extended')";
+                } elseif ($stFilter === 'Closed') {
+                    $statusCond = "c.agreement_status = 'Closed'";
+                } elseif ($stFilter === 'Returned') {
+                    $statusCond = "c.agreement_status = 'Returned'";
+                } else {
+                    $statusCond = "COALESCE(c.agreement_status, '') <> 'Cancelled'";
+                }
+
+                $sqlContracts = "
+                    SELECT
+                        c.ids,
+                        c.agreement_no,
+                        c.agreement_status,
+                        c.company_id,
+                        COALESCE(comp.company_name, '') AS company_name,
+                        COALESCE(comp.badge_bg_color, '') AS badge_bg_color,
+                        COALESCE(comp.badge_text_color, '') AS badge_text_color,
+                        c.customer_name,
+                        c.customer_code,
+                        c.booking_ids,
+                        c.vehicle_no,
+                        c.vehicle_id,
+                        c.vehicle_model_id AS model_id,
+                        c.service_start_date_time,
+                        c.service_end_date_time,
+                        c.return_date,
+                        c.customer_details,
+                        c.vechile_details,
+                        COALESCE(cd.customer_mobile, JSON_UNQUOTE(JSON_EXTRACT(c.customer_details, '$.customer_mobile')), '') AS customer_phone,
+                        COALESCE(cd.customer_cr_cpr, JSON_UNQUOTE(JSON_EXTRACT(c.customer_details, '$.customer_cr_cpr')), '') AS customer_cpr_cr,
+                        COALESCE(v.vehicle_number, c.vehicle_no, '') AS disp_vehicle_no,
+                        COALESCE(JSON_UNQUOTE(JSON_EXTRACT(c.vechile_details, '$.model_name')), v.model_names, '') AS model_name,
+                        COALESCE(cat.category_name, '') AS category_name,
+                        COALESCE(v.vehicle_year, JSON_UNQUOTE(JSON_EXTRACT(c.vechile_details, '$.vehicle_year')), '') AS vehicle_year,
+                        COALESCE(v.vehicle_color, JSON_UNQUOTE(JSON_EXTRACT(c.vechile_details, '$.vehicle_color')), '') AS vehicle_color,
+                        COALESCE(v.chassis_number, JSON_UNQUOTE(JSON_EXTRACT(c.vechile_details, '$.chassis_number')), '') AS chassis_number,
+                        ext.max_ext_end
+                    FROM tbl_vehicle_rentout_contracts c
+                    LEFT JOIN tbl_company comp ON c.company_id = comp.ids
+                    LEFT JOIN customer_details cd ON cd.customer_id = c.customer_code
+                    LEFT JOIN tbl_vehicles v ON v.ids = c.vehicle_id
+                    LEFT JOIN tbl_vehicle_category cat ON v.category_id = cat.ids
+                    LEFT JOIN (
+                        SELECT agreement_ids, MAX(extend_end_date) AS max_ext_end
+                        FROM tbl_vehicle_contract_extensions
+                        GROUP BY agreement_ids
+                    ) ext ON ext.agreement_ids = c.ids
+                    WHERE c.company_id IN ($inCompSql)
+                      AND $statusCond
+                      AND c.service_start_date_time IS NOT NULL
+                      AND DATE(c.service_start_date_time) <= ?
+                ";
+                $resContracts = json_decode($this->varPDOModelObj->ListFromTable($sqlContracts, [$toDate]), true);
+                $contracts = $resContracts['data'] ?? [];
+
+                // Preload finalized invoices for permitted companies
+                $inAllowedSql = implode(',', array_map('intval', $allowedCompanyIds));
+                $sqlInv = "SELECT id, invoice_no, invoice_date, grand_total, items
+                           FROM invoices
+                           WHERE COALESCE(draft, 'No') = 'No'
+                             AND company_id IN ($inAllowedSql)";
+                $resInv = json_decode($this->varPDOModelObj->ListFromTable($sqlInv), true);
+                $invoices = $resInv['data'] ?? [];
+
+                $normAgr = function ($val) {
+                    return strtoupper(preg_replace('/\s+/', '', (string)$val));
+                };
+                $normDate = function ($val) {
+                    $s = trim((string)$val);
+                    if ($s === '' || strpos($s, '0000-00-00') === 0) return null;
+                    $ts = strtotime($s);
+                    return $ts !== false ? date('Y-m-d', $ts) : null;
+                };
+
+                // Map normalized agreement_no => billed intervals & finalized invoice IDs
+                $agrBilledIntervals = [];
+                $agrInvoiceIds = [];
+                $agrMaxBilledTo = [];
+
+                foreach ($invoices as $inv) {
+                    $invItems = json_decode((string)($inv['items'] ?? '[]'), true);
+                    if (!is_array($invItems)) continue;
+                    $invId = (int)$inv['id'];
+
+                    foreach ($invItems as $it) {
+                        $itAgr = $normAgr($it['agreement_no'] ?? '');
+                        if ($itAgr === '') continue;
+
+                        if (!isset($agrInvoiceIds[$itAgr])) {
+                            $agrInvoiceIds[$itAgr] = [];
+                        }
+                        $agrInvoiceIds[$itAgr][$invId] = true;
+
+                        $pFrom = $normDate($it['period_from'] ?? '');
+                        $pTo   = $normDate($it['period_to'] ?? '');
+                        if ($pFrom && $pTo) {
+                            if ($pFrom > $pTo) {
+                                $t = $pFrom; $pFrom = $pTo; $pTo = $t;
+                            }
+                            $agrBilledIntervals[$itAgr][] = [$pFrom, $pTo];
+                            if (!isset($agrMaxBilledTo[$itAgr]) || $pTo > $agrMaxBilledTo[$itAgr]) {
+                                $agrMaxBilledTo[$itAgr] = $pTo;
+                            }
+                        }
+                    }
+                }
+
+                $output = [];
+                foreach ($contracts as $c) {
+                    $cStart = $normDate($c['service_start_date_time'] ?? '');
+                    if (!$cStart) continue;
+
+                    $cStatus = trim((string)($c['agreement_status'] ?? ''));
+                    $cEnd = $normDate($c['service_end_date_time'] ?? '') ?: $toDate;
+                    $extEnd = $normDate($c['max_ext_end'] ?? '');
+                    if ($extEnd && $extEnd > $cEnd) {
+                        $cEnd = $extEnd;
+                    }
+
+                    // For Returned or Closed contracts, use return_date when recorded
+                    if (in_array($cStatus, ['Returned', 'Closed'], true)) {
+                        $retDate = $normDate($c['return_date'] ?? '');
+                        if ($retDate) {
+                            $cEnd = $retDate;
+                        }
+                    }
+
+                    // Check overlap with [fromDate, toDate]
+                    $winStart = max($cStart, $fromDate);
+                    $winEnd   = min($cEnd, $toDate);
+                    if ($winStart > $winEnd) {
+                        continue;
+                    }
+
+                    $agrKey = $normAgr($c['agreement_no'] ?? '');
+                    $intervals = $agrBilledIntervals[$agrKey] ?? [];
+
+                    // Count active days and covered days inside [winStart, winEnd]
+                    $startTs = strtotime($winStart);
+                    $endTs   = strtotime($winEnd);
+                    $activeDays = (int)floor(($endTs - $startTs) / 86400) + 1;
+                    if ($activeDays <= 0) continue;
+
+                    $coveredDays = 0;
+                    if (!empty($intervals)) {
+                        $clipped = [];
+                        foreach ($intervals as [$pF, $pT]) {
+                            $cF = max($pF, $winStart);
+                            $cT = min($pT, $winEnd);
+                            if ($cF <= $cT) {
+                                $clipped[] = [$cF, $cT];
+                            }
+                        }
+                        if (!empty($clipped)) {
+                            usort($clipped, function ($a, $b) {
+                                return strcmp($a[0], $b[0]);
+                            });
+                            $merged = [$clipped[0]];
+                            for ($idx = 1; $idx < count($clipped); $idx++) {
+                                $lastIdx = count($merged) - 1;
+                                if ($clipped[$idx][0] <= date('Y-m-d', strtotime($merged[$lastIdx][1] . ' +1 day'))) {
+                                    if ($clipped[$idx][1] > $merged[$lastIdx][1]) {
+                                        $merged[$lastIdx][1] = $clipped[$idx][1];
+                                    }
+                                } else {
+                                    $merged[] = $clipped[$idx];
+                                }
+                            }
+                            foreach ($merged as [$mF, $mT]) {
+                                $coveredDays += (int)floor((strtotime($mT) - strtotime($mF)) / 86400) + 1;
+                            }
+                        }
+                    }
+
+                    // Hide contract only when finalized invoices cover 100% of active days in window
+                    if ($coveredDays >= $activeDays) {
+                        continue;
+                    }
+
+                    $billedUptoRaw = $agrMaxBilledTo[$agrKey] ?? null;
+                    $invCount = isset($agrInvoiceIds[$agrKey]) ? count($agrInvoiceIds[$agrKey]) : 0;
+
+                    $output[] = [
+                        'ids'                => (int)$c['ids'],
+                        'agreement_no'       => $c['agreement_no'],
+                        'agreement_status'   => $cStatus,
+                        'source_type'        => $cStatus,
+                        'status_badge_style' => VehicleStatusHelper::getContractBadgeStyle($cStatus),
+                        'company_id'         => (int)$c['company_id'],
+                        'company_name'       => $c['company_name'],
+                        'badge_bg_color'     => $c['badge_bg_color'],
+                        'badge_text_color'   => $c['badge_text_color'],
+                        'customer_name'      => $c['customer_name'],
+                        'customer_code'      => $c['customer_code'],
+                        'customer_phone'     => $c['customer_phone'],
+                        'customer_cpr_cr'    => $c['customer_cpr_cr'],
+                        'booking_ids'        => $c['booking_ids'],
+                        'vehicle_id'         => (int)$c['vehicle_id'],
+                        'vehicle_no'         => $c['disp_vehicle_no'],
+                        'model_id'           => (int)$c['model_id'],
+                        'model_name'         => $c['model_name'],
+                        'category_name'      => $c['category_name'],
+                        'vehicle_year'       => $c['vehicle_year'],
+                        'vehicle_color'      => $c['vehicle_color'],
+                        'chassis_number'     => $c['chassis_number'],
+                        'contract_start'     => date('d-m-Y', strtotime($cStart)),
+                        'effective_end'      => date('d-m-Y', strtotime($cEnd)),
+                        'billed_upto'        => $billedUptoRaw ? date('d-m-Y', strtotime($billedUptoRaw)) : null,
+                        'active_days'        => $activeDays,
+                        'covered_days'       => $coveredDays,
+                        'unbilled_days'      => max(0, $activeDays - $coveredDays),
+                        'invoice_count'      => $invCount
+                    ];
+                }
 
                 echo json_encode([
-                    "status" => "success",
-                    "data" => $decoded['data'] ?? []
-                ]);
+                    'status' => 'success',
+                    'data'   => $output
+                ], JSON_INVALID_UTF8_SUBSTITUTE);
+            break;
+
+            case 'get_contract_invoices':
+                $inputData = json_decode($this->json, true) ?: [];
+                $agrNo = trim((string)($inputData['agreement_no'] ?? ''));
+                $normTarget = strtoupper(preg_replace('/\s+/', '', $agrNo));
+
+                $allowedCompanyIds = [];
+                if (!empty($_SESSION['company_json'])) {
+                    $cData = json_decode($_SESSION['company_json'], true);
+                    if (is_array($cData)) {
+                        foreach ($cData as $c) {
+                            if (isset($c['ids'])) $allowedCompanyIds[] = (int)$c['ids'];
+                        }
+                    }
+                }
+                if (empty($allowedCompanyIds)) {
+                    $allowedCompanyIds = [(int)($_SESSION['company_id'] ?? 1)];
+                }
+                $inAllowedSql = implode(',', array_map('intval', $allowedCompanyIds));
+
+                $matched = [];
+                if ($normTarget !== '') {
+                    $sqlInv = "SELECT id, invoice_no, invoice_date, subtotal, vat_total, grand_total, items
+                               FROM invoices
+                               WHERE COALESCE(draft, 'No') = 'No'
+                                 AND company_id IN ($inAllowedSql)
+                               ORDER BY invoice_date DESC, id DESC";
+                    $resInv = json_decode($this->varPDOModelObj->ListFromTable($sqlInv), true);
+                    foreach (($resInv['data'] ?? []) as $inv) {
+                        $invItems = json_decode((string)($inv['items'] ?? '[]'), true);
+                        if (!is_array($invItems)) continue;
+                        $periods = [];
+                        $hasMatch = false;
+                        foreach ($invItems as $it) {
+                            if (strtoupper(preg_replace('/\s+/', '', (string)($it['agreement_no'] ?? ''))) === $normTarget) {
+                                $hasMatch = true;
+                                $pF = trim((string)($it['period_from'] ?? ''));
+                                $pT = trim((string)($it['period_to'] ?? ''));
+                                if ($pF !== '' || $pT !== '') {
+                                    $pFStr = $pF !== '' ? date('d-m-Y', strtotime($pF)) : '-';
+                                    $pTStr = $pT !== '' ? date('d-m-Y', strtotime($pT)) : '-';
+                                    $periods[] = "$pFStr to $pTStr";
+                                }
+                            }
+                        }
+                        if ($hasMatch) {
+                            $matched[] = [
+                                'id'           => (int)$inv['id'],
+                                'invoice_no'   => $inv['invoice_no'],
+                                'invoice_date' => !empty($inv['invoice_date']) ? date('d-m-Y', strtotime($inv['invoice_date'])) : '-',
+                                'subtotal'     => number_format((float)$inv['subtotal'], 3),
+                                'vat_total'    => number_format((float)$inv['vat_total'], 3),
+                                'grand_total'  => number_format((float)$inv['grand_total'], 3),
+                                'periods'      => implode('<br>', array_unique($periods))
+                            ];
+                        }
+                    }
+                }
+
+                echo json_encode([
+                    'status' => true,
+                    'data'   => $matched
+                ], JSON_INVALID_UTF8_SUBSTITUTE);
             break;
             case 'get_vehicle_profile':
                 $inputData = json_decode($this->json, true);

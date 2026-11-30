@@ -46,6 +46,9 @@ include ROOT_PATH . '/view/envinclude.php';
                                 <input type="date" id="startDate" class="form-control" value="<?= date('Y-m-01', strtotime('-5 months')) ?>">
                                 <input type="date" id="endDate" class="form-control" value="<?= date('Y-m-t') ?>">
                                 <button class="btn btn-primary" id="btnFilter">Filter</button>
+                                <button type="button" class="btn btn-outline-info" id="btnFundFlowRules" title="View Fund Flow Rules">
+                                    <i class="ri-scales-3-line me-1"></i> Rules
+                                </button>
                             </div>
                         </div>
 
@@ -218,6 +221,66 @@ include ROOT_PATH . '/view/envinclude.php';
         </div>
     </div>
 
+    <!-- Fund Flow Rules Modal -->
+    <div class="modal fade" id="modalFundFlowRules" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header py-2" style="background: var(--brand-nav-gradient, linear-gradient(135deg, #1b3d94 0%, #2a52be 100%)); color: #fff;">
+                    <h6 class="modal-title mb-0 fw-bold text-white">
+                        <i class="ri-scales-3-line me-1"></i> Fund Flow Statement — Rules &amp; Calculation Logic
+                    </h6>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="border rounded p-3 h-100 bg-lighter">
+                                <h6 class="fw-bold text-primary mb-1"><i class="ri-calendar-event-line me-1"></i> 1. Date &amp; Company Attribution</h6>
+                                <p class="small text-muted mb-0">
+                                    For <strong>Cheque</strong> entries, the effective date uses <code>COALESCE(cheque_date, trans_date)</code> (Cheque Date with fallback to Entry Date); all other methods use <code>trans_date</code>.
+                                    Data is scoped to the user's permitted companies from <code>$_SESSION['company_json']</code>.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="border rounded p-3 h-100 bg-lighter">
+                                <h6 class="fw-bold text-info mb-1"><i class="ri-money-dollar-circle-line me-1"></i> 2. Inflows &amp; Receivables</h6>
+                                <p class="small text-muted mb-0">
+                                    <strong>Total Billed:</strong> Sum of debits (<code>SUM(debit)</code>) in range.<br>
+                                    <strong>Realized Inflow:</strong> Cash + Bank Transfer + Other non-cheque credits + <code>Collected</code> cheques.<br>
+                                    <strong>Unpaid Balance:</strong> <code>Total Billed &minus; Realized Inflow</code>.<br>
+                                    <strong>Expected In:</strong> <code>Unpaid Balance + Pending Cheques</code>.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="border rounded p-3 h-100 bg-lighter">
+                                <h6 class="fw-bold text-warning mb-1"><i class="ri-bank-card-line me-1"></i> 3. Cheque Status Rules</h6>
+                                <p class="small text-muted mb-0">
+                                    <strong>Pending:</strong> Uncollected cheques within the selected date range.<br>
+                                    <strong>Backdate Overdue:</strong> Pending cheques with effective date strictly before <code>start_date</code>.<br>
+                                    <strong>Collected vs. Bounced:</strong> Only <code>Collected</code> cheques count toward Realized Inflow; <code>Bounced</code>/<code>Pending</code> cheques do not reduce Unpaid Balance.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="border rounded p-3 h-100 bg-lighter">
+                                <h6 class="fw-bold text-success mb-1"><i class="ri-exchange-funds-line me-1"></i> 4. Outflows &amp; Net Cash Flow</h6>
+                                <p class="small text-muted mb-0">
+                                    Outflows reflect finalized <strong>Expense Vouchers</strong> and <strong>Approved Refunds</strong>.
+                                    <strong>Net Cash Flow</strong> compares Realized Inflow against Outflows, with <strong>Monthly Drill-Down</strong> showing customer-level balances and pending cheque exposure per month.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <?php include ROOT_PATH . '/view/templates/scripts.php'; ?>
     <script src="<?= $_ENV['BASE_URL'] ?>assets/vendor/libs/apex-charts/apexcharts.js"></script>
     <script src="<?= $_ENV['BASE_URL'] ?>assets/vendor/libs/moment/moment.js"></script>
@@ -225,6 +288,10 @@ include ROOT_PATH . '/view/envinclude.php';
 
     <script>
     let chart = null;
+
+    $(document).on('click', '#btnFundFlowRules', function() {
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalFundFlowRules')).show();
+    });
 
     function loadReport() {
         const start = $('#startDate').val();

@@ -120,6 +120,15 @@ $defaultToDate   = date('Y-m-d');
 .select2-dropdown {
     z-index: 99999 !important;
 }
+#vehicleTable thead th {
+    background-color: var(--brand-tint, #f4f7ff) !important;
+    color: var(--brand-primary, #1b3d94) !important;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    border-bottom: 1px solid var(--brand-border-subtle, #cfe0ff) !important;
+}
     </style>
   </head>
 
@@ -143,52 +152,24 @@ $defaultToDate   = date('Y-m-d');
             <div class="container-fluid flex-grow-1 container-p-y">
              
               <!-- Unbilled Contracts Table -->
-              <div class="card shadow-sm">
+              <div class="card shadow-sm border-0">
                 <div class="card-header border-bottom py-3">
-                  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                    <div class="d-flex align-items-center gap-2">
-                      <h5 class="card-title mb-0 fw-bold text-primary">
-                        <i class="ri-file-unknow-line me-1"></i> Unbilled Contracts
-                      </h5>
-                      <span class="badge" id="unbilledCompanyBadge" style="display:none;"></span>
-                    </div>
-                    <div class="d-flex align-items-center gap-2">
-                      <button type="button" class="btn btn-sm btn-outline-info" id="btnUnbilledRules" title="View Unbilled Contracts Rules">
-                        <i class="ri-scales-3-line me-1"></i> Rules
-                      </button>
-                    </div>
+                  <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                    <h6 class="card-title mb-0 fw-bold d-inline-flex align-items-center" style="color: var(--brand-primary, #1b3d94);">
+                      <i class="ri-file-unknow-line me-1"></i> Unbilled Contracts
+                    </h6>
+                    <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2" id="btnUnbilledRules" title="View Unbilled Contracts Rules">
+                      <i class="ri-information-line me-1"></i> Rules
+                    </button>
+                    <span class="badge" id="unbilledCompanyBadge" style="display:none;"></span>
                   </div>
 
-                  <!-- Quick Date Presets -->
-                  <div class="d-flex flex-wrap align-items-center gap-1 mb-3">
-                    <span class="small fw-semibold text-muted me-1">Quick Range:</span>
-                    <button type="button" class="btn btn-xs btn-primary unbilled-preset" data-preset="as_on_today">As On Today</button>
-                    <button type="button" class="btn btn-xs btn-outline-primary unbilled-preset" data-preset="full_month">Full Current Month</button>
-                    <button type="button" class="btn btn-xs btn-outline-primary unbilled-preset" data-preset="last_month">Last Month</button>
-                    <button type="button" class="btn btn-xs btn-outline-primary unbilled-preset" data-preset="ytd">Year-to-Date</button>
-                    <button type="button" class="btn btn-xs btn-outline-secondary unbilled-preset" data-preset="custom">Custom Range</button>
-                  </div>
-
-                  <div class="row align-items-end g-2">
-                    <div class="col-6 col-md-2">
-                      <div class="form-floating form-floating-outline">
-                        <input type="date" id="filter_from_date" class="form-control form-control-sm" value="<?= htmlspecialchars($defaultFromDate) ?>">
-                        <label for="filter_from_date">From Date</label>
-                      </div>
-                    </div>
-
-                    <div class="col-6 col-md-2">
-                      <div class="form-floating form-floating-outline">
-                        <input type="date" id="filter_to_date" class="form-control form-control-sm" value="<?= htmlspecialchars($defaultToDate) ?>">
-                        <label for="filter_to_date">To Date / As On Date</label>
-                      </div>
-                    </div>
-
-                    <div class="col-12 col-md-3">
+                  <div class="row align-items-center g-2">
+                    <div class="col-12 col-md-2">
                       <div class="form-floating form-floating-outline">
                         <select id="filter_company" class="form-select form-select-sm">
                           <?php if ($hasMultipleCompanies): ?>
-                            <option value="all" selected>All Companies (<?= count($unbilledCompanies) ?>)</option>
+                            <option value="all" selected>All Companies</option>
                           <?php endif; ?>
                           <?php foreach ($unbilledCompanies as $comp): ?>
                             <option value="<?= htmlspecialchars($comp['ids']) ?>"
@@ -203,10 +184,37 @@ $defaultToDate   = date('Y-m-d');
                       </div>
                     </div>
 
-                    <div class="col-12 col-md-3">
+                    <div class="col-12 col-md-2">
+                      <div class="form-floating form-floating-outline">
+                        <select id="filter_period_preset" class="form-select form-select-sm">
+                          <option value="as_on_today" selected>As On Today</option>
+                          <option value="full_month">Full Current Month</option>
+                          <option value="last_month">Last Month</option>
+                          <option value="ytd">Year-to-Date</option>
+                          <option value="custom">Custom Range</option>
+                        </select>
+                        <label for="filter_period_preset">Period Preset</label>
+                      </div>
+                    </div>
+
+                    <div class="col-6 col-md-2">
+                      <div class="form-floating form-floating-outline">
+                        <input type="date" id="filter_from_date" class="form-control form-control-sm" value="<?= htmlspecialchars($defaultFromDate) ?>">
+                        <label for="filter_from_date">From Date</label>
+                      </div>
+                    </div>
+
+                    <div class="col-6 col-md-2">
+                      <div class="form-floating form-floating-outline">
+                        <input type="date" id="filter_to_date" class="form-control form-control-sm" value="<?= htmlspecialchars($defaultToDate) ?>">
+                        <label for="filter_to_date">As On Date (To)</label>
+                      </div>
+                    </div>
+
+                    <div class="col-12 col-md-2">
                       <div class="form-floating form-floating-outline">
                         <select class="form-select form-select-sm" id="sel_contract_status">
-                          <option value="All" selected>All (Excludes Cancelled)</option>
+                          <option value="All" selected>All</option>
                           <option value="Rentout">Rentout &amp; Extended</option>
                           <option value="Closed">Closed</option>
                         </select>
@@ -215,34 +223,32 @@ $defaultToDate   = date('Y-m-d');
                     </div>
 
                     <div class="col-12 col-md-2">
-                      <button class="btn btn-primary btn-sm w-100" id="btnSearch" style="height: 38px;">
+                      <button class="btn btn-primary btn-sm w-100 rounded-pill" id="btnSearch" style="height: 38px;">
                         <i class="ri ri-search-line me-1"></i> Search
                       </button>
                     </div>
                   </div>
                 </div>
                 <div class="card-datatable table-responsive">
-                  <table class="datatables-products table table-bordered table-sm align-middle" id="vehicleTable">
-                    <thead class="table-light">
+                  <table class="datatables-products table table-hover align-middle" id="vehicleTable">
+                    <thead>
                       <tr>
-                        <th class="text-center" style="width: 40px;">#</th>
-                        <th>Agreement &amp; Status</th>
-                        <th>Customer Details</th>
-                        <th>Vehicle Details</th>
-                        <th>Period &amp; Billed Upto</th>
-                        <th class="text-center" style="width: 175px;">Action</th>
+                        <th class="text-center" style="width: 45px;">#</th>
+                        <th>Agreement No</th>
+                        <th>Customer</th>
+                        <th>Vehicle</th>
+                        <th class="text-center" style="width: 175px;">Actions</th>
                       </tr>
                     </thead>
                   </table>
                 </div>
               </div>
               <?php include('templates/VehicleStatus/vehicle_filepreview_modal.php'); ?>
-              <?php include('templates/VehicleContractList/view_contract_details_modal.php'); ?>
-                <?php include('templates/VehicleContractList/contract_ledger_modal.php'); ?>
-                <?php include('templates/VehicleContractList/contract_ledger_supporting_modals.php'); ?>
+              <?php include('templates/VehicleContractList/quick_view_contract_modal.php'); ?>
+              <?php include('templates/VehicleContractList/contract_ledger_return_style_modal.php'); ?>
 
               <!-- Generated Invoices Modal -->
-              <div class="modal fade" id="modalContractInvoices" tabindex="-1" aria-hidden="true">
+              <div class="modal fade" id="modalAgreementInvoices" tabindex="-1" aria-hidden="true">
                 <div class="modal-dialog modal-lg modal-dialog-scrollable">
                   <div class="modal-content">
                     <div class="modal-header custom-modal-header py-2">
@@ -253,18 +259,20 @@ $defaultToDate   = date('Y-m-d');
                     </div>
                     <div class="modal-body p-3">
                       <div class="table-responsive">
-                        <table class="table table-sm table-bordered table-hover align-middle mb-0" style="width:100%;">
+                        <table class="table table-sm table-bordered table-hover align-middle mb-0" style="width:100%; table-layout: fixed;">
                           <thead class="table-light">
                             <tr>
-                              <th>Invoice No</th>
-                              <th style="width: 95px;">Date</th>
-                              <th>Billed Period</th>
-                              <th class="text-end" style="width: 100px;">Total (BHD)</th>
-                              <th class="text-center" style="width: 75px;">Print</th>
+                              <th style="width: 19%;">Invoice No</th>
+                              <th style="width: 12%;">Date</th>
+                              <th style="width: 26%;">Billed Period</th>
+                              <th class="text-end" style="width: 12%;">Subtotal</th>
+                              <th class="text-end" style="width: 10%;">VAT</th>
+                              <th class="text-end" style="width: 13%;">Total (BHD)</th>
+                              <th class="text-center" style="width: 8%;">Print</th>
                             </tr>
                           </thead>
                           <tbody id="contractInvoicesTbody">
-                            <tr><td colspan="5" class="text-center text-muted py-3">Loading...</td></tr>
+                            <tr><td colspan="7" class="text-center text-muted py-3">Loading...</td></tr>
                           </tbody>
                         </table>
                       </div>
@@ -371,6 +379,8 @@ $defaultToDate   = date('Y-m-d');
     <script src="../assets/sands/sands_popup.js"></script>
     <script src="../alertmessage/js/sandsalert.js"></script>
      <script src="../httpdocs/user_js/vehicle_info.js"></script>
+     <script src="<?= $_ENV['BASE_URL'] ?>httpdocs/user_js/car_survey_widget.js?v=<?= time() ?>"></script>
+     <script src="<?= $_ENV['BASE_URL'] ?>httpdocs/user_js/contract_ledger_return_style.js?v=<?= time() ?>"></script>
      <script src="../assets/vendor/libs/fullcalendar/fullcalendar.js"></script>
      <script src="../assets/vendor/libs/notyf/notyf.js"></script>
     <script src="../assets/vendor/libs/quill/katex.js"></script>
@@ -492,17 +502,12 @@ $(document).ready(function() {
         return `${yyyy}-${mm}-${dd}`;
     }
 
-    $(document).on('click', '.unbilled-preset', function() {
-        const preset = $(this).data('preset');
-        $('.unbilled-preset').removeClass('btn-primary').addClass('btn-outline-primary');
-        $('.unbilled-preset[data-preset="custom"]').removeClass('btn-outline-primary').addClass('btn-outline-secondary');
+    $(document).on('change', '#filter_period_preset', function() {
+        const preset = $(this).val();
         if (preset === 'custom') {
-            $(this).removeClass('btn-outline-secondary').addClass('btn-primary');
             $('#filter_from_date').focus();
             return;
         }
-        $(this).removeClass('btn-outline-primary').addClass('btn-primary');
-
         const now = new Date();
         let fDate = now;
         let tDate = now;
@@ -525,8 +530,7 @@ $(document).ready(function() {
     });
 
     $('#filter_from_date, #filter_to_date').on('change', function() {
-        $('.unbilled-preset').removeClass('btn-primary').addClass('btn-outline-primary');
-        $('.unbilled-preset[data-preset="custom"]').removeClass('btn-outline-primary').addClass('btn-primary');
+        $('#filter_period_preset').val('custom');
     });
 
     // ✅ Initialize DataTable
@@ -574,57 +578,59 @@ $(document).ready(function() {
                         const cFg = row.badge_text_color ? `color:${escUnb(row.badge_text_color)};` : '';
                         const cStyle = (cBg || cFg) ? `style="${cBg}${cFg}"` : '';
                         const cCls = (cBg || cFg) ? '' : 'bg-label-primary';
-                        compBadge = `<span class="badge ${cCls} ms-1" ${cStyle}><i class="ri-building-line me-1"></i>${escUnb(row.company_name)}</span>`;
+                        compBadge = `<span class="badge ${cCls}" ${cStyle}>${escUnb(row.company_name)}</span>`;
                     }
 
+                    const periodStr = `Contract: ${escUnb(row.contract_start || '-')} → ${escUnb(row.effective_end || '-')}`;
+                    const billedLine = row.billed_upto
+                        ? `<div class="small text-info fw-semibold">Billed upto: ${escUnb(row.billed_upto)} <span class="text-muted">(${row.unbilled_days ?? 0}/${row.active_days ?? 0}d unbilled)</span></div>`
+                        : `<div class="small text-danger fw-semibold">Not Billed Yet</div>`;
+
                     return `
-                        <div class="view_contract fw-bold small text-primary" style="cursor:pointer; text-decoration:underline;" data-contract="${escUnb(data)}">
+                        <div class="view_contract fw-bold small" style="cursor:pointer; color: var(--brand-primary, #1b3d94);" data-contract="${escUnb(data)}">
                             ${escUnb(data)}
                         </div>
                         <div class="mt-1 d-flex flex-wrap align-items-center gap-1">
                             ${stBadge}${compBadge}
                         </div>
+                        <div class="small text-muted mt-1">${periodStr}</div>
+                        ${billedLine}
                     `;
                 }
             },
             {
                 data: 'customer_name',
                 render: function (data, type, row) {
-                    const meta = [row.customer_code, row.customer_cpr_cr, row.customer_phone]
-                        .filter(v => v && String(v).trim() !== '');
+                    const codePart = row.customer_code ? `Code: ${escUnb(row.customer_code)}` : '';
+                    const cprPart = row.customer_cpr_cr ? `CPR: ${escUnb(row.customer_cpr_cr)}` : '';
+                    const line2 = [codePart, cprPart].filter(Boolean).join(' &nbsp;|&nbsp; ');
+                    const phoneLine = row.customer_phone
+                        ? `<div class="small text-muted"><i class="ri-phone-line me-1"></i>${escUnb(row.customer_phone)}</div>`
+                        : '';
                     return `
                         <div class="fw-bold small">${escUnb(data || '-')}</div>
-                        ${meta.length ? `<small class="text-muted">${escUnb(meta.join(' · '))}</small>` : ''}
+                        ${line2 ? `<div class="small text-muted">${line2}</div>` : ''}
+                        ${phoneLine}
                     `;
                 }
             },
             {
                 data: 'vehicle_no',
                 render: function (data, type, row) {
-                    const topLine = [row.vehicle_no, row.model_name].filter(v => v && String(v).trim() !== '').join(' — ');
-                    const meta = [
-                        row.category_name,
-                        row.vehicle_year,
-                        row.vehicle_color,
-                        row.chassis_number ? `Chassis: ${row.chassis_number}` : ''
-                    ].filter(v => v && String(v).trim() !== '');
+                    const plateBadge = row.vehicle_no
+                        ? `<span class="badge me-1" style="background-color: var(--brand-tint, #f4f7ff); color: var(--brand-primary, #1b3d94); border: 1px solid var(--brand-border-subtle, #cfe0ff);">${escUnb(row.vehicle_no)}</span>`
+                        : '';
+                    const modelStr = row.model_name ? `<span class="fw-bold small">${escUnb(row.model_name)}</span>` : '';
+                    const line2 = [
+                        row.category_name ? `Cat: ${escUnb(row.category_name)}` : '',
+                        row.vehicle_year ? `Yr: ${escUnb(row.vehicle_year)}` : '',
+                        row.vehicle_color ? `Clr: ${escUnb(row.vehicle_color)}` : ''
+                    ].filter(Boolean).join(' &nbsp;|&nbsp; ');
+                    const chassisLine = `<div class="small text-muted">Chassis: ${escUnb(row.chassis_number || '-')}</div>`;
                     return `
-                        <div class="fw-bold small">${escUnb(topLine || '-')}</div>
-                        ${meta.length ? `<small class="text-muted">${escUnb(meta.join(' · '))}</small>` : ''}
-                    `;
-                }
-            },
-            {
-                data: 'contract_start',
-                render: function (data, type, row) {
-                    const periodStr = `${escUnb(row.contract_start || '-')} → ${escUnb(row.effective_end || '-')}`;
-                    const billedStr = row.billed_upto
-                        ? `<span class="badge bg-label-info">Billed upto: ${escUnb(row.billed_upto)}</span>`
-                        : `<span class="badge bg-label-warning">Not Yet Billed</span>`;
-                    const unbDays = `<small class="text-danger fw-semibold ms-1">${row.unbilled_days ?? 0}/${row.active_days ?? 0}d unbilled</small>`;
-                    return `
-                        <div class="small fw-semibold">${periodStr}</div>
-                        <div class="mt-1">${billedStr}${unbDays}</div>
+                        <div>${plateBadge}${modelStr}</div>
+                        ${line2 ? `<div class="small text-muted mt-1">${line2}</div>` : ''}
+                        ${chassisLine}
                     `;
                 }
             },
@@ -635,26 +641,17 @@ $(document).ready(function() {
                 className: 'text-center',
                 render: function (data, type, row) {
                     const invCnt = parseInt(row.invoice_count || 0, 10);
+                    const invBadge = invCnt > 0 ? `<span class="badge bg-info text-white ms-1">${invCnt}</span>` : '';
                     return `
                         <div class="d-flex flex-column align-items-center gap-1">
                             <div class="btn-group btn-group-sm" role="group">
-                                <button type="button" class="btn btn-outline-primary view_contract_details"
+                                <button type="button" class="btn btn-outline-primary qv-trigger"
                                         data-id="${row.ids}"
-                                        data-vehicle="${row.vehicle_id}"
-                                        data-model="${row.model_id}"
-                                        data-customer="${escUnb(row.customer_code)}"
-                                        data-contract="${escUnb(row.agreement_no)}"
-                                        data-booking_id="${row.booking_ids}"
                                         title="View Full Contract Details">
                                     <i class="ri-eye-line me-1"></i> View
                                 </button>
-                                <button type="button" class="btn btn-outline-warning contract_ledger"
+                                <button type="button" class="btn btn-outline-warning btn-contract-ledger"
                                         data-id="${row.ids}"
-                                        data-vehicle="${row.vehicle_id}"
-                                        data-model="${row.model_id}"
-                                        data-customer="${escUnb(row.customer_code)}"
-                                        data-contract="${escUnb(row.agreement_no)}"
-                                        data-booking_id="${row.booking_ids}"
                                         title="Contract Ledger &amp; Receipts">
                                     <i class="ri-book-2-line me-1"></i> Ledger
                                 </button>
@@ -663,12 +660,12 @@ $(document).ready(function() {
                                 <button type="button" class="btn btn-outline-info btn_contract_invoices"
                                         data-contract="${escUnb(row.agreement_no)}"
                                         title="View Generated Invoices">
-                                    <i class="ri-file-list-3-line me-1"></i> Invoices <span class="badge bg-info text-white ms-1">${invCnt}</span>
+                                    <i class="ri-file-list-3-line me-1"></i> Invoices${invBadge}
                                 </button>
                                 <button type="button" class="btn btn-outline-dark ac-print-btn"
                                         data-contract="${escUnb(row.agreement_no)}"
                                         title="Print Agreement">
-                                    <i class="ri-printer-line"></i>
+                                    <i class="ri-printer-line me-1"></i> Print
                                 </button>
                             </div>
                         </div>
@@ -696,8 +693,8 @@ $(document).ready(function() {
     $(document).on('click', '.btn_contract_invoices', function () {
         const agrNo = $(this).data('contract');
         $('#invModalAgrNo').text(agrNo || '-');
-        $('#contractInvoicesTbody').html('<tr><td colspan="5" class="text-center text-muted py-3">Loading invoices...</td></tr>');
-        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalContractInvoices')).show();
+        $('#contractInvoicesTbody').html('<tr><td colspan="7" class="text-center text-muted py-3">Loading invoices...</td></tr>');
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalAgreementInvoices')).show();
 
         $.ajax({
             url: '/LoadVehicleByUserSellection',
@@ -711,17 +708,19 @@ $(document).ready(function() {
                 const d = (typeof res === 'string') ? JSON.parse(res) : res;
                 const rows = (d && Array.isArray(d.data)) ? d.data : [];
                 if (!rows.length) {
-                    $('#contractInvoicesTbody').html('<tr><td colspan="5" class="text-center text-muted py-3">No finalized invoices found for this agreement.</td></tr>');
+                    $('#contractInvoicesTbody').html('<tr><td colspan="7" class="text-center text-muted py-3">No finalized invoices found for this agreement.</td></tr>');
                     return;
                 }
                 let html = '';
                 rows.forEach(function (inv) {
                     html += `
                         <tr>
-                            <td class="fw-bold text-primary">${escUnb(inv.invoice_no)}</td>
-                            <td class="text-nowrap">${escUnb(inv.invoice_date)}</td>
+                            <td class="fw-bold text-primary text-truncate">${escUnb(inv.invoice_no)}</td>
+                            <td class="text-nowrap small">${escUnb(inv.invoice_date)}</td>
                             <td class="small">${inv.periods || '-'}</td>
-                            <td class="text-end fw-semibold">${escUnb(inv.grand_total)}</td>
+                            <td class="text-end small">${escUnb(inv.subtotal)}</td>
+                            <td class="text-end small">${escUnb(inv.vat_total)}</td>
+                            <td class="text-end fw-semibold small">${escUnb(inv.grand_total)}</td>
                             <td class="text-center">
                                 <button type="button" class="btn btn-xs btn-outline-primary btn-print-unbilled-inv" data-invoice="${escUnb(inv.invoice_no)}" title="Print Invoice">
                                     <i class="ri-printer-line"></i>
@@ -733,7 +732,7 @@ $(document).ready(function() {
                 $('#contractInvoicesTbody').html(html);
             },
             error: function () {
-                $('#contractInvoicesTbody').html('<tr><td colspan="5" class="text-center text-danger py-3">Failed to load invoices.</td></tr>');
+                $('#contractInvoicesTbody').html('<tr><td colspan="7" class="text-center text-danger py-3">Failed to load invoices.</td></tr>');
             }
         });
     });
@@ -757,6 +756,272 @@ $(document).ready(function() {
             .then(token => {
                 if (!token || !token.trim()) { Swal.fire('Error', 'Encryption failed.', 'error'); return; }
                 window.open('/PrintAgreement?token=' + encodeURIComponent(token.trim()), '_blank');
+            });
+    });
+
+    // Quick View Contract Modal (matching ActiveContractsDashboard)
+    let unbCurrentAgreementNo = '';
+    function formatQvDateTime(val) {
+        if (!val || String(val).startsWith('0000-00-00')) return '-';
+        const s = String(val).replace('T', ' ').trim();
+        const m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}):(\d{2}))?/);
+        if (!m) return escUnb(s);
+        const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        const mon = months[parseInt(m[2], 10) - 1] || m[2];
+        const time = (m[4] !== undefined && m[5] !== undefined) ? ` ${m[4]}:${m[5]}` : '';
+        return `${m[3]} ${mon} ${m[1]}${time}`;
+    }
+
+    $(document).on('click', '.qv-trigger', function () {
+        const id = parseInt($(this).data('id'), 10);
+        if (!id) return;
+        const rowData = table.rows().data().toArray().find(r => parseInt(r.ids, 10) === id) || {};
+
+        unbCurrentAgreementNo = rowData.agreement_no || '';
+        $('#qvReturnBtn').addClass('d-none');
+        $('#qvAgreementNo').text(rowData.agreement_no || '-');
+        $('#qvAgreementDate').text('-');
+        $('#qvBookingNo').text('-');
+        $('#qvCompanyName').text(rowData.company_name || 'Fast Link');
+        const stStyle = rowData.status_badge_style ? `style="${rowData.status_badge_style}"` : '';
+        $('#qvStatus').html(`<span class="badge" ${stStyle}>${escUnb(rowData.agreement_status || '-')}</span>`);
+
+        $('#qvCustomerName').text(rowData.customer_name || 'N/A');
+        $('#qvCustomerCode').text(rowData.customer_code || '-');
+        $('#qvCustomerCpr').text(rowData.customer_cpr_cr || '-');
+        $('#qvCustomerPhone').text(rowData.customer_phone || '-');
+        $('#qvCustomerEmail').text('-');
+
+        $('#qvVehicleNo').text(rowData.vehicle_no || 'N/A');
+        $('#qvVehicleCategory').text(rowData.category_name || '-');
+        $('#qvVehicleModel').text(rowData.model_name || '-');
+        $('#qvVehicleYear').text(rowData.vehicle_year || '-');
+        $('#qvVehicleColor').text(rowData.vehicle_color || '-');
+        $('#qvChassisNo').text(rowData.chassis_number || '-');
+        $('#qvRateType').text('-');
+        $('#qvStartDate').text(rowData.contract_start || '-');
+        $('#qvEndDate').text(rowData.effective_end || '-');
+
+        $('#qvContractTotal, #qvReceivedAmt, #qvToCollectExcl, #qvOverdueAmt, #qvToCollectIncl, #qvTotalAmount').text('0.000 BHD');
+        $('#qvOverdueDays').text('');
+        $('#qvNotes').text('');
+
+        $('#qvKmOut, #qvFuelOut, #qvDtOut, #qvCustDriverName, #qvCustDriverCpr, #qvCustDriverContact, #qvCompanyDriver').text('Loading...');
+        $('#qvChecklistBadges, #qvExtensionsBody').empty();
+        $('#qvReturnChecklistBadges').html('<span class="text-muted small">-</span>');
+        $('#qvRentoutImages').html('<span class="text-muted small">No rentout images</span>');
+        $('#qvReturnImages').html('<span class="text-muted small">No return images</span>');
+        $('#qvExtensionsSection, #qvSurveyInCol, #qvReturnImagesWrap, #qvReceiverSignCol').addClass('d-none');
+        $('#qvSurveyOutCol').attr('class', 'col-12');
+        $('#qvHirerSignCol, #qvDeliveredSignCol').attr('class', 'col-6');
+        $('#qvHirerSignBox, #qvDeliveredSignBox, #qvReceiverSignBox').html('-');
+        $('#qvHirerSignName, #qvHirerSignDate, #qvDeliveredSignName, #qvDeliveredSignDate, #qvReceiverSignName, #qvReceiverSignDate').text('-');
+        $('#qvReplacementCountInfo').html('<span class="badge bg-label-secondary">0</span>');
+        $('#qvReplTabBadge').text('0').attr('class', 'badge bg-secondary ms-1');
+        $('#qvReplacementsContainer').html('<div class="text-center text-muted py-4">Loading...</div>');
+        $('#qv-tab-main-btn').tab('show');
+        if (window.CarSurveyWidget) {
+            CarSurveyWidget.init('qvSurveyOutCanvas', [], { readOnly: true });
+            CarSurveyWidget.init('qvSurveyInCanvas', [], { readOnly: true });
+        }
+
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('quickViewContractModal')).show();
+
+        $.ajax({
+            url: '/ContractListController',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                action: 'GetContractDetails',
+                agreementid: id,
+                vehicleid: rowData.vehicle_id || '',
+                customer_code: rowData.customer_code || '',
+                model_ids: rowData.model_id || ''
+            }),
+            success: function (res) {
+                const d = (typeof res === 'string') ? JSON.parse(res) : res;
+                if (!d || !d.contract) return;
+                const c = d.contract;
+                const cust = d.customer || {};
+                let acc = {};
+                let drv = {};
+                let cd = {};
+                try { acc = JSON.parse(c.vehicle_accessories_details || '{}') || {}; } catch (e) {}
+                try { drv = JSON.parse(c.driver_details || '{}') || {}; } catch (e) {}
+                try { cd = JSON.parse(c.contract_details || '{}') || {}; } catch (e) {}
+
+                unbCurrentAgreementNo = c.agreement_no || unbCurrentAgreementNo;
+                $('#qvAgreementNo').text(c.agreement_no || '-');
+                $('#qvAgreementDate').text(formatQvDateTime(c.agreement_date || c.created_at));
+                $('#qvBookingNo').text(c.booking_no || c.quotation_no || '-');
+                $('#qvCustomerEmail').text(cust.customer_email || '-');
+                $('#qvRateType').text(cd.rate_type || '-');
+                if (c.service_start_date_time) $('#qvStartDate').text(formatQvDateTime(c.service_start_date_time));
+                if (c.service_end_date_time) $('#qvEndDate').text(formatQvDateTime(c.service_end_date_time));
+                if (c.notes) $('#qvNotes').text('Notes: ' + c.notes);
+
+                const cTotal = Number(c.total_amount || cd.total_amount || 0);
+                $('#qvContractTotal').text(cTotal.toFixed(3) + ' BHD');
+                $('#qvTotalAmount').text(cTotal.toFixed(3) + ' BHD');
+
+                $('#qvKmOut').text(acc.vehicle_km_out || c.km_out || '-');
+                $('#qvFuelOut').text(acc.fuel_level || '-');
+                $('#qvDtOut').text(acc.date_out ? formatQvDateTime(acc.date_out) : formatQvDateTime(c.service_start_date_time));
+
+                const chkList = [
+                    ['Tools Kit', acc.chk_tools], ['S. Wheel', acc.chk_spare], ['W. Cup', acc.chk_wcup],
+                    ['Radio', acc.chk_radio], ['Scratches Mark X', acc.chk_scratches], ['Seats Cleanness', acc.chk_seats]
+                ];
+                $('#qvChecklistBadges').html(chkList.map(([lbl, val]) => {
+                    const yes = String(val || '').toLowerCase() === 'yes';
+                    return `<span class="badge ${yes ? 'bg-label-success' : 'bg-label-secondary'}">${yes ? '✓' : '✗'} ${lbl}</span>`;
+                }).join(''));
+
+                $('#qvCustDriverName').text(c.customer_driver_name || acc.cust_driver_name || '-');
+                $('#qvCustDriverCpr').text(acc.cust_driver_cpr || '-');
+                const drvPhones = [c.customer_driver_contact_number || acc.cust_driver_contact_no, acc.cust_driver_phone].filter(Boolean).join(' / ');
+                $('#qvCustDriverContact').text(drvPhones || '-');
+                $('#qvCompanyDriver').text(drv.driver_name && drv.driver_name !== 'Select Driver' ? `${drv.driver_name}${drv.driver_mobile ? ' (' + drv.driver_mobile + ')' : ''}` : '-');
+
+                const extsArr = Array.isArray(d.extensions) ? d.extensions : [];
+                $('#qvExtTabBadge').text(extsArr.length).toggleClass('bg-primary', extsArr.length > 0).toggleClass('bg-secondary', extsArr.length === 0);
+                if (extsArr.length > 0) {
+                    $('#qvExtensionsBody').html(extsArr.map((ext, i) => {
+                        let ed = {};
+                        try { ed = JSON.parse(ext.extend_details || '{}') || {}; } catch (e) {}
+                        return `<tr>
+                            <td>${i + 1}</td>
+                            <td class="text-nowrap fw-semibold">${formatQvDateTime(ext.extend_start_date)} → ${formatQvDateTime(ext.extend_end_date)}</td>
+                            <td><div>${escUnb(ed.service_name || 'Rental')}</div><small class="text-muted">${escUnb((ed.duration || '') + ' ' + (ed.rate_type || ''))}</small></td>
+                            <td class="text-end">${Number(ed.unit_price || 0).toFixed(3)}</td>
+                            <td class="text-end">${Number(ed.vat || 0).toFixed(1)}%</td>
+                            <td class="text-end fw-semibold text-primary">${Number(ed.total_amt || 0).toFixed(3)}</td>
+                            <td>${escUnb(ed.booking_notes || '-')}</td>
+                            <td><div class="fw-semibold">${escUnb(ext.made_by || '-')}</div><small class="text-muted">${ext.made_at ? formatQvDateTime(ext.made_at) : ''}</small></td>
+                        </tr>`;
+                    }).join(''));
+                } else {
+                    $('#qvExtensionsBody').html('<tr><td colspan="8" class="text-center text-muted py-4">No extensions recorded on this contract.</td></tr>');
+                }
+
+                const agStatus = String(c.agreement_status || '').toLowerCase();
+                const isReturned = agStatus === 'returned' || agStatus === 'closed' || !!(c.return_date && c.return_date !== '0000-00-00 00:00:00') || !!c.receiver_signature;
+                if (isReturned) {
+                    $('#qvSurveyOutCol').attr('class', 'col-md-6');
+                    $('#qvSurveyInCol, #qvReturnImagesWrap, #qvReceiverSignCol').removeClass('d-none');
+                    $('#qvHirerSignCol, #qvDeliveredSignCol').attr('class', 'col-4');
+                }
+                if (window.CarSurveyWidget) {
+                    CarSurveyWidget.init('qvSurveyOutCanvas', Array.isArray(acc.car_survey_out) ? acc.car_survey_out : [], { readOnly: true });
+                    if (isReturned) CarSurveyWidget.init('qvSurveyInCanvas', Array.isArray(acc.car_survey_in) ? acc.car_survey_in : [], { readOnly: true });
+                }
+
+                const retChk = acc.return_checklist || {};
+                if (Object.keys(retChk).length > 0) {
+                    $('#qvReturnChecklistBadges').html([
+                        ['Tools Kit', retChk.chk_tools], ['S. Wheel', retChk.chk_spare], ['W. Cup', retChk.chk_wcup],
+                        ['Radio', retChk.chk_radio], ['Scratches Mark X', retChk.chk_scratches], ['Seats Cleanness', retChk.chk_seats]
+                    ].map(([lbl, val]) => {
+                        const yes = String(val || '').toLowerCase() === 'yes';
+                        return `<span class="badge ${yes ? 'bg-label-success' : 'bg-label-secondary'}">${yes ? '✓' : '✗'} ${lbl}</span>`;
+                    }).join(''));
+                }
+
+                const renderSignImg = (raw) => {
+                    if (!raw) return '-';
+                    const src = (raw.startsWith('data:') || raw.startsWith('http') || raw.startsWith('/')) ? raw : '/' + raw;
+                    return `<img src="${src}" style="max-height:50px; max-width:100%;" onerror="this.parentNode.innerText='-'">`;
+                };
+                if (c.hirer_signature) $('#qvHirerSignBox').html(renderSignImg(c.hirer_signature));
+                $('#qvHirerSignName').text(c.hirer_name || '-');
+                $('#qvHirerSignDate').text(c.hirer_signature_date ? formatQvDateTime(c.hirer_signature_date) : '-');
+                if (c.delivered_signature) $('#qvDeliveredSignBox').html(renderSignImg(c.delivered_signature));
+                $('#qvDeliveredSignName').text(c.delivered_signatory || c.delivered_by || '-');
+                $('#qvDeliveredSignDate').text(c.delivered_signature_date ? formatQvDateTime(c.delivered_signature_date) : '-');
+                if (c.receiver_signature) $('#qvReceiverSignBox').html(renderSignImg(c.receiver_signature));
+                $('#qvReceiverSignName').text(c.receiver_name || '-');
+                $('#qvReceiverSignDate').text(c.receiver_signature_datetime ? formatQvDateTime(c.receiver_signature_datetime) : '-');
+
+                const renderImgThumbs = (jsonStr, defaultFolder, emptyMsg) => {
+                    let arr = [];
+                    try { arr = JSON.parse(jsonStr || '[]') || []; } catch (e) {}
+                    if (!Array.isArray(arr) || !arr.length) return `<span class="text-muted small">${emptyMsg}</span>`;
+                    return arr.map(im => {
+                        const file = (typeof im === 'string') ? im : (im.image || im.file || '');
+                        if (!file) return '';
+                        const src = file.includes('/') ? (file.startsWith('/') ? file : '/' + file) : defaultFolder + file;
+                        return `<a href="${src}" target="_blank"><img src="${src}" class="rounded border" style="width:64px; height:48px; object-fit:cover;"></a>`;
+                    }).join('') || `<span class="text-muted small">${emptyMsg}</span>`;
+                };
+                $('#qvRentoutImages').html(renderImgThumbs(c.vehicle_rentout_images, '/uploads/rentvehicleImages/', 'No rentout images'));
+                $('#qvReturnImages').html(renderImgThumbs(c.vehicle_return_images, '/uploads/returnvehicleImages/', 'No return images'));
+
+                let replList = [];
+                try { replList = JSON.parse(c.replaced_vehicle_json || '[]') || []; } catch (e) {}
+                if (!Array.isArray(replList)) replList = [];
+                $('#qvReplTabBadge').text(replList.length).attr('class', replList.length > 0 ? 'badge bg-warning text-dark ms-1' : 'badge bg-secondary ms-1');
+                if (replList.length > 0) {
+                    $('#qvReplacementCountInfo').html(`<button type="button" class="btn btn-xs btn-warning text-dark fw-bold" onclick="document.getElementById('qv-tab-repl-btn').click();">${replList.length} Replacement${replList.length > 1 ? 's' : ''}</button>`);
+                    $('#qvReplacementsContainer').html(replList.map((r, idx) => {
+                        const ov = r.old_vehicle || {}, nv = r.new_vehicle || {};
+                        return `<div class="p-3 rounded border mb-3" style="background-color:#f4f7ff; border-color:#cfe0ff !important;">
+                            <div class="d-flex justify-content-between pb-2 mb-2 border-bottom">
+                                <span class="fw-bold" style="color:#1b3d94;">Replacement #${idx + 1}</span>
+                                <span class="small fw-semibold">${r.replaced_on ? formatQvDateTime(r.replaced_on) : '-'} · By: ${escUnb(r.staff_name || 'Staff')}</span>
+                            </div>
+                            <div class="small">Old: <strong>${escUnb(ov.vehicle_number || '-')}</strong> → New: <strong>${escUnb(nv.vehicle_number || '-')}</strong> | Reason: ${escUnb(r.remarks || '-')}</div>
+                        </div>`;
+                    }).join(''));
+                } else {
+                    $('#qvReplacementCountInfo').html('<span class="badge bg-label-secondary">0 (None)</span>');
+                    $('#qvReplacementsContainer').html('<div class="text-center text-muted py-4">No vehicle replacements occurred on this contract.</div>');
+                }
+            }
+        });
+
+        // Load Contract Ledger inside QuickView
+        $('#qvLedgerBody').html('<tr><td colspan="7" class="text-center text-muted py-2">Loading ledger...</td></tr>');
+        $('#qvLedDebit, #qvLedCredit, #qvLedBalance').text('0.000');
+        $.getJSON('/CustomerLedgerController', { action: 'GetContractLedgerData', contract_id: id }, function (lRes) {
+            const ld = (typeof lRes === 'string') ? JSON.parse(lRes) : lRes;
+            const rows = (ld && Array.isArray(ld.data)) ? ld.data : (Array.isArray(ld) ? ld : []);
+            if (!rows.length) {
+                $('#qvLedgerBody').html('<tr><td colspan="7" class="text-center text-muted py-2">No ledger entries found</td></tr>');
+                return;
+            }
+            let totD = 0, totC = 0, run = 0;
+            const html = rows.map((r, i) => {
+                const deb = parseFloat(r.debit || 0);
+                const cred = ((r.cheque_status || '') === 'Bounced') ? 0 : parseFloat(r.credit || 0);
+                totD += deb; totC += cred; run += (deb - cred);
+                const desc = r.description || r.remarks || r.notes || '-';
+                const mBadge = (r.payment_method && r.payment_method !== 'N/A') ? ` <span class="badge bg-label-info">${escUnb(r.payment_method)}</span>` : '';
+                return `<tr>
+                    <td>${i + 1}</td>
+                    <td class="text-nowrap">${escUnb(String(r.trans_date || '-').substring(0, 10))}</td>
+                    <td class="text-nowrap"><span class="badge bg-label-primary">${escUnb(r.trans_type || '-')}</span>${mBadge}</td>
+                    <td>${escUnb(desc)}</td>
+                    <td class="text-end">${deb > 0 ? deb.toFixed(3) : '-'}</td>
+                    <td class="text-end text-success">${cred > 0 ? cred.toFixed(3) : '-'}</td>
+                    <td class="text-end fw-semibold">${run.toFixed(3)}</td>
+                </tr>`;
+            }).join('');
+            $('#qvLedgerBody').html(html);
+            $('#qvLedDebit').text(totD.toFixed(3));
+            $('#qvLedCredit').text(totC.toFixed(3));
+            $('#qvLedBalance').text(Math.max(0, totD - totC).toFixed(3));
+            $('#qvReceivedAmt').text(totC.toFixed(3) + ' BHD');
+            const bal = Math.max(0, totD - totC);
+            $('#qvToCollectExcl, #qvToCollectIncl').text(bal.toFixed(3) + ' BHD');
+        });
+    });
+
+    $(document).on('click', '#qvPrintBtn', function () {
+        if (!unbCurrentAgreementNo) return;
+        fetch('/controller/ajax_encrypt_contract.php?contract_no=' + encodeURIComponent(unbCurrentAgreementNo.trim()))
+            .then(res => res.text())
+            .then(token => {
+                if (token && token.trim()) window.open('/PrintAgreement?token=' + encodeURIComponent(token.trim()), '_blank');
             });
     });       
 

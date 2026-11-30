@@ -202,4 +202,35 @@ class VehicleStatusHelper
         }
         return '';
     }
+
+    public static function normalizeContractKey($status)
+    {
+        $k = strtolower(preg_replace('/\s+/', '', (string)$status));
+        if ($k === 'onrent' || $k === 'rented') return 'rentout';
+        if ($k === 'on_hold' || $k === 'hold') return 'onhold';
+        if ($k === 'canceled') return 'cancelled';
+        return $k;
+    }
+
+    public static function getContractBadgeStyle($status)
+    {
+        $map = self::getContractStatusColorMap();
+        $key = self::normalizeContractKey($status);
+        if (isset($map[$key])) {
+            $bg = htmlspecialchars($map[$key]['badge_color'], ENT_QUOTES, 'UTF-8');
+            $fg = htmlspecialchars($map[$key]['text_color'], ENT_QUOTES, 'UTF-8');
+            return "background-color: {$bg} !important; color: {$fg} !important;";
+        }
+        return '';
+    }
+
+    public static function getAnyBadgeStyle($status, $preferContract = false)
+    {
+        if ($preferContract) {
+            $style = self::getContractBadgeStyle($status);
+            return $style !== '' ? $style : self::getBadgeStyle($status);
+        }
+        $style = self::getBadgeStyle($status);
+        return $style !== '' ? $style : self::getContractBadgeStyle($status);
+    }
 }

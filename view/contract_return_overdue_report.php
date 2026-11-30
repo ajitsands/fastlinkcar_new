@@ -329,21 +329,14 @@ $defaultCompanyValue  = $hasMultipleCompanies ? 'all' : strval($allowedCompanies
 
                     <div class="container-fluid flex-grow-1 container-p-y">
 
-                        <!-- Top Title & Action Bar -->
-                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2 no-print">
-                            <div>
-                                <h4 class="fw-bold mb-1">
-                                    <i class="ri ri-time-line text-danger me-2"></i>Contract Status & Return Overdue Report
-                                </h4>
-                                <p class="text-muted mb-0">
-                                    Monitor contract periods, extension history, expected return dates, overdue vehicles, and auto-calculated overdue amounts by company in real time.
-                                </p>
-                            </div>
-                            <div class="d-flex gap-2">
-                                <button type="button" id="btn_export_excel" class="btn btn-outline-success btn-sm">
-                                    <i class="ri ri-file-excel-2-line me-1"></i> Export to Excel
-                                </button>
-                            </div>
+                        <!-- Action Bar -->
+                        <div class="d-flex flex-wrap justify-content-end align-items-center mb-3 gap-2 no-print">
+                            <a href="/OverdueRules?val=<?= $this->encryption->encrypt('3,3-12') ?>" class="btn btn-outline-primary btn-sm" title="View Overdue Calculation Rules">
+                                <i class="ri ri-scales-3-line me-1"></i> Overdue Rules
+                            </a>
+                            <button type="button" id="btn_export_excel" class="btn btn-outline-success btn-sm">
+                                <i class="ri ri-file-excel-2-line me-1"></i> Export to Excel
+                            </button>
                         </div>
 
                         <!-- Summary KPI Metrics Cards -->

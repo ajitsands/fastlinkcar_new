@@ -174,7 +174,9 @@ if ($action === 'get_report') {
             oc.company_name as outsourcing_company_name,
             cat.category_name,
             l.vehicle_ids,
-            comp.company_name as vehicle_company_name
+            comp.company_name as vehicle_company_name,
+            (SELECT rc2.agreement_no FROM tbl_vehicle_rentout_contracts rc2 WHERE rc2.vehicle_id = l.vehicle_ids ORDER BY (CASE WHEN rc2.agreement_status IN ('Rentout', 'Extended') THEN 0 ELSE 1 END), rc2.ids DESC LIMIT 1) AS latest_agreement_no,
+            (SELECT rc2.agreement_status FROM tbl_vehicle_rentout_contracts rc2 WHERE rc2.vehicle_id = l.vehicle_ids ORDER BY (CASE WHEN rc2.agreement_status IN ('Rentout', 'Extended') THEN 0 ELSE 1 END), rc2.ids DESC LIMIT 1) AS latest_agreement_status
         FROM tbl_vehicle_log_movement l
         JOIN tbl_vehicles v ON v.ids = l.vehicle_ids
         LEFT JOIN tbl_vehicle_brand b ON v.brand_id = b.ids
@@ -211,7 +213,9 @@ if ($action === 'get_report') {
                 'is_outsourced' => $log['is_outsourced'],
                 'outsourcing_company_name' => $log['outsourcing_company_name'],
                 'category_name' => $log['category_name'],
-                'vehicle_company_name' => $log['vehicle_company_name']
+                'vehicle_company_name' => $log['vehicle_company_name'],
+                'latest_agreement_no' => $log['latest_agreement_no'] ?? '',
+                'latest_agreement_status' => $log['latest_agreement_status'] ?? ''
             ];
         }
         $vehicle_timelines[$vid][] = [
@@ -316,7 +320,10 @@ if ($action === 'get_report') {
             $compName = htmlspecialchars($vDetails['vehicle_company_name'] ?? '');
             $curStatusRaw = $vDetails['vehicle_status'] ?? '';
             $curStatus = htmlspecialchars($curStatusRaw);
-            $curStatusStyle = $curStatusRaw !== '' ? VehicleStatusHelper::getBadgeStyle($curStatusRaw) : '';
+            $curStatusStyle = $curStatusRaw !== '' ? VehicleStatusHelper::getAnyBadgeStyle($curStatusRaw, false) : '';
+            $latestAgrNo = trim((string)($vDetails['latest_agreement_no'] ?? ''));
+            $latestAgrStatusRaw = trim((string)($vDetails['latest_agreement_status'] ?? ''));
+            $latestAgrStatusStyle = $latestAgrStatusRaw !== '' ? VehicleStatusHelper::getContractBadgeStyle($latestAgrStatusRaw) : '';
             $isOutsourced = ($vDetails['is_outsourced'] ?? '') === 'Yes';
             $outsourceName = htmlspecialchars($vDetails['outsourcing_company_name'] ?? '');
 
@@ -334,6 +341,14 @@ if ($action === 'get_report') {
             }
             if ($isOutsourced && $outsourceName !== '') {
                 $vehicleMetaHtml .= "<span class='badge bg-label-warning'><i class='ri-share-forward-line me-1'></i>Outsource: {$outsourceName}</span>";
+            }
+            if ($latestAgrNo !== '' && $latestAgrStatusRaw !== '') {
+                $agrNoEsc = htmlspecialchars($latestAgrNo);
+                $agrStEsc = htmlspecialchars($latestAgrStatusRaw);
+                $agrBadge = $latestAgrStatusStyle !== ''
+                    ? "<span class='badge' style='{$latestAgrStatusStyle}'>{$agrStEsc}</span>"
+                    : "<span class='badge bg-label-secondary'>{$agrStEsc}</span>";
+                $vehicleMetaHtml .= "<span class='text-muted'><i class='ri-file-text-line me-1'></i>Agr: <strong>{$agrNoEsc}</strong> {$agrBadge}</span>";
             }
             $vehicleMetaHtml .= "</div>";
 

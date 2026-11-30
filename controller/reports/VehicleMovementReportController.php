@@ -180,7 +180,8 @@ if ($action === 'get_report') {
             c.customer_name as log_customer_name,
             comp.company_name as vehicle_company_name,
             st.staff_name,
-            g.garage_name
+            g.garage_name,
+            (SELECT rc2.agreement_status FROM tbl_vehicle_rentout_contracts rc2 WHERE rc2.agreement_no = l.reference_no ORDER BY rc2.ids DESC LIMIT 1) AS agreement_status
         FROM tbl_vehicle_log_movement l
         JOIN tbl_vehicles v ON v.ids = l.vehicle_ids
         LEFT JOIN tbl_vehicle_brand b ON v.brand_id = b.ids
@@ -277,7 +278,7 @@ if ($action === 'get_report') {
             $compName = htmlspecialchars($log['vehicle_company_name'] ?? '');
             $curStatusRaw = $log['vehicle_status'] ?? '';
             $curStatus = htmlspecialchars($curStatusRaw);
-            $curStatusStyle = $curStatusRaw !== '' ? VehicleStatusHelper::getBadgeStyle($curStatusRaw) : '';
+            $curStatusStyle = $curStatusRaw !== '' ? VehicleStatusHelper::getAnyBadgeStyle($curStatusRaw, false) : '';
             $isOutsourced = ($log['is_outsourced'] ?? '') === 'Yes';
             $outsourceName = htmlspecialchars($log['outsourcing_company_name'] ?? '');
 
@@ -317,11 +318,13 @@ if ($action === 'get_report') {
             if ($log['action_type'] === 'Creation' || $oldStatusRaw === '') {
                 $oldStatusHtml = '<span class="badge rounded-pill bg-label-secondary">N/A</span>';
             } else {
-                $oldStyle = VehicleStatusHelper::getBadgeStyle($oldStatusRaw);
-                $oldStatusHtml = "<span class='badge rounded-pill' style='{$oldStyle}'>{$oldStatusEsc}</span>";
+                $oldStyle = VehicleStatusHelper::getAnyBadgeStyle($oldStatusRaw, false);
+                $oldStatusHtml = $oldStyle !== ''
+                    ? "<span class='badge rounded-pill' style='{$oldStyle}'>{$oldStatusEsc}</span>"
+                    : "<span class='badge rounded-pill bg-label-secondary'>{$oldStatusEsc}</span>";
             }
 
-            $newStyle = $newStatusRaw !== '' ? VehicleStatusHelper::getBadgeStyle($newStatusRaw) : '';
+            $newStyle = $newStatusRaw !== '' ? VehicleStatusHelper::getAnyBadgeStyle($newStatusRaw, false) : '';
             $ns = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $newStatusRaw));
             
             $html .= "<td class='text-center'>{$oldStatusHtml}</td>";
@@ -337,7 +340,16 @@ if ($action === 'get_report') {
                 $details .= "<br><small class='text-muted'>Garage: " . htmlspecialchars($log['garage_name']) . "</small>";
             }
             if (!empty($log['reference_no'])) {
-                $details .= "<br><small class='text-muted'>Ref No: " . htmlspecialchars($log['reference_no']) . "</small>";
+                $agrStatusRaw = trim((string)($log['agreement_status'] ?? ''));
+                $agrBadgeHtml = '';
+                if ($agrStatusRaw !== '') {
+                    $agrStyle = VehicleStatusHelper::getContractBadgeStyle($agrStatusRaw);
+                    $agrStatusEsc = htmlspecialchars($agrStatusRaw);
+                    $agrBadgeHtml = $agrStyle !== ''
+                        ? " <span class='badge rounded-pill ms-1' style='{$agrStyle}'>{$agrStatusEsc}</span>"
+                        : " <span class='badge rounded-pill bg-label-secondary ms-1'>{$agrStatusEsc}</span>";
+                }
+                $details .= "<br><small class='text-muted'>Ref No: " . htmlspecialchars($log['reference_no']) . "</small>{$agrBadgeHtml}";
             }
             
             $details .= "<br><small class='text-muted'>Duration: {$log['duration']}</small>";

@@ -345,17 +345,17 @@ $html = '
 <table class="bordered" cellpadding="3.5" style="font-size: 7.2pt; border-collapse: collapse; margin-top:6px;">
 <thead>
 <tr class="bg-dark bold text-center">
-    <th width="4%">No</th>
-    <th width="16%">Agreement No</th>
-    <th width="23%">Item / Description</th>
-    <th width="8%">From</th>
-    <th width="8%">To</th>
-    <th width="4%">Qty</th>
-    <th width="8%">Unit Price<br>(BHD)</th>
-    <th width="9%">Excl.<br>VAT</th>
-    <th width="5%">VAT<br>%</th>
-    <th width="6%">VAT<br>Amt</th>
-    <th width="9%">Total<br>(BHD)</th>
+    <th width="4%" align="center">No</th>
+    <th width="16%" align="center">Agreement No</th>
+    <th width="23%" align="center">Item / Description</th>
+    <th width="8%" align="center">From</th>
+    <th width="8%" align="center">To</th>
+    <th width="4%" align="center">Qty</th>
+    <th width="8%" align="center">Unit Price<br>(BHD)</th>
+    <th width="9%" align="center">Excl.<br>VAT</th>
+    <th width="5%" align="center">VAT<br>%</th>
+    <th width="6%" align="center">VAT<br>Amt</th>
+    <th width="9%" align="center">Total<br>(BHD)</th>
 </tr>
 </thead>
 <tbody>';

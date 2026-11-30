@@ -259,12 +259,12 @@ $html = '
 </style>
 
 <!-- MAIN HEADER -->
-<table cellpadding="1" border="0" width="100%">
+<table cellpadding="1" border="0" width="100%" style="border-bottom: 1.5px solid ' . $printAccent . ';">
     <tr>
-        <td width="52%" style="vertical-align: middle;">
+        <td width="52%" style="vertical-align: middle; padding-bottom:4px;">
             ' . (!empty($logo_base64) ? '<img src="@' . $logo_base64 . '" width="' . $logo_width . '">' : '<b style="font-size: 14pt; color:' . $printAccent . ';">' . htmlspecialchars(strtoupper($printSettings['company_name'] ?? 'FAST LINK')) . '</b>') . '
         </td>
-        <td width="48%" align="right" style="vertical-align: top; font-size: 7.5pt; line-height: 1.3; color:#334155;">
+        <td width="48%" align="right" style="vertical-align: top; font-size: 7.5pt; line-height: 1.3; color:#334155; padding-bottom:4px;">
             <b style="font-size: 9.5pt; color:' . $printAccent . ';">' . htmlspecialchars(strtoupper($printSettings['company_name'] ?? 'FAST LINK')) . '</b><br>
             ' . (!empty($printSettings['header_address']) ? nl2br(htmlspecialchars($printSettings['header_address'])) . '<br>' : '') . '
             ' . (!empty($printSettings['header_phone']) ? 'Tel: ' . htmlspecialchars($printSettings['header_phone']) . '<br>' : '') . '
@@ -275,61 +275,87 @@ $html = '
 </table>
 
 <!-- TAX INVOICE BANNER -->
-<table cellpadding="3" cellspacing="0" width="100%" style="margin-top:4px;">
+<table cellpadding="4" cellspacing="0" width="100%" style="margin-top:5px;">
     <tr class="bg-dark">
-        <td class="text-center bold" style="font-size:9pt; letter-spacing:2px; line-height:1.1;">
+        <td class="text-center bold" style="font-size:9.5pt; letter-spacing:2px; line-height:1.1;">
             TAX INVOICE
         </td>
     </tr>
 </table>
 
 <!-- CLIENT AND INVOICE METADATA -->
-<table cellpadding="2" border="0" width="100%" style="font-size: 7.8pt; margin-top:4px;">
+<table cellpadding="2" border="0" width="100%" style="font-size: 7.8pt; margin-top:5px;">
     <tr>
-        <td width="58%" style="vertical-align: top; line-height: 1.3;">
-            <span class="bold" style="font-size: 8.8pt; color:#0f172a;">M/S. ' . htmlspecialchars($data['customer_name'] ?? '') . '</span><br>
-            ' . nl2br(htmlspecialchars($data['customer_address'] ?? '')) . '<br>
-            <span class="bold">KINGDOM OF BAHRAIN</span><br>
-            <span class="bold">TRN:</span> ' . htmlspecialchars($data['trn_no'] ?? '-') . '
+        <td width="58%" style="vertical-align: top;">
+            <table cellpadding="1.5" border="0" width="100%">
+                <tr>
+                    <td width="20%" class="bold" style="color:#1e293b;">M/s.</td>
+                    <td width="4%" class="bold">:</td>
+                    <td width="76%" class="bold" style="color:#0f172a;">' . htmlspecialchars(strtoupper($data['customer_name'] ?? '')) . '</td>
+                </tr>' .
+                (!empty($data['attention']) ? '<tr><td class="bold" style="color:#1e293b;">Attn</td><td class="bold">:</td><td>' . htmlspecialchars($data['attention']) . '</td></tr>' : '') . '
+                <tr>
+                    <td class="bold" style="color:#1e293b;">Tel</td>
+                    <td class="bold">:</td>
+                    <td>' . htmlspecialchars($data['customer_phone'] ?? '-') . '</td>
+                </tr>
+                <tr>
+                    <td class="bold" style="color:#1e293b;">Email</td>
+                    <td class="bold">:</td>
+                    <td>' . htmlspecialchars($data['customer_email'] ?? '-') . '</td>
+                </tr>
+                <tr>
+                    <td class="bold" style="color:#1e293b;">CPR / CR</td>
+                    <td class="bold">:</td>
+                    <td>' . htmlspecialchars($data['customer_cpr_cr'] ?? '-') . '</td>
+                </tr>
+                <tr>
+                    <td class="bold" style="color:#1e293b;">Address</td>
+                    <td class="bold">:</td>
+                    <td>' . nl2br(htmlspecialchars($data['customer_address'] ?? '-')) . '</td>
+                </tr>' .
+                (!empty($data['trn_no']) ? '<tr><td class="bold" style="color:#1e293b;">TRN</td><td class="bold">:</td><td>' . htmlspecialchars($data['trn_no']) . '</td></tr>' : '') . '
+            </table>
         </td>
-        <td width="42%" style="vertical-align: top; line-height: 1.3;">
-            <table cellpadding="1" border="0" width="100%">
+        <td width="42%" style="vertical-align: top;">
+            <table cellpadding="1.5" border="0" width="100%">
                 <tr>
-                    <td width="38%" class="bold">Inv Date:</td>
-                    <td width="62%" class="text-right">' . (!empty($data['invoice_date']) ? htmlspecialchars(date('d-M-Y', strtotime($data['invoice_date']))) : '-') . '</td>
+                    <td width="38%" class="bold text-right" style="color:' . $printAccent . ';">Invoice No</td>
+                    <td width="5%" class="bold text-center">:</td>
+                    <td width="57%" class="bold" style="color:#0f172a;">' . htmlspecialchars($data['invoice_no'] ?? '') . '</td>
                 </tr>
                 <tr>
-                    <td class="bold">Due Date:</td>
-                    <td class="text-right">' . (!empty($data['invoice_due_date']) ? htmlspecialchars(date('d-M-Y', strtotime($data['invoice_due_date']))) : '-') . '</td>
+                    <td class="bold text-right" style="color:' . $printAccent . ';">Inv Date</td>
+                    <td class="bold text-center">:</td>
+                    <td>' . (!empty($data['invoice_date']) ? htmlspecialchars(date('d-M-Y', strtotime($data['invoice_date']))) : '-') . '</td>
                 </tr>
                 <tr>
-                    <td class="bold">Inv No.:</td>
-                    <td class="text-right bold" style="color:' . $printAccent . ';">' . htmlspecialchars($data['invoice_no'] ?? '') . '</td>
-                </tr>
-                <tr>
-                    <td class="bold">LPO NO:</td>
-                    <td class="text-right">' . htmlspecialchars($data['lpo_number'] ?? '-') . '</td>
-                </tr>
+                    <td class="bold text-right" style="color:' . $printAccent . ';">Due Date</td>
+                    <td class="bold text-center">:</td>
+                    <td>' . (!empty($data['invoice_due_date']) ? htmlspecialchars(date('d-M-Y', strtotime($data['invoice_due_date']))) : '-') . '</td>
+                </tr>' .
+                (!empty($data['lpo_number']) ? '<tr><td class="bold text-right" style="color:' . $printAccent . ';">LPO No</td><td class="bold text-center">:</td><td>' . htmlspecialchars($data['lpo_number']) . '</td></tr>' : '') .
+                (!empty($data['quotation_ref_no']) ? '<tr><td class="bold text-right" style="color:' . $printAccent . ';">Qtn Ref</td><td class="bold text-center">:</td><td>' . htmlspecialchars($data['quotation_ref_no']) . '</td></tr>' : '') . '
             </table>
         </td>
     </tr>
 </table>
 
 <!-- MAIN TAX GRID (Aligned with Invoice Editor) -->
-<table class="bordered" cellpadding="3" style="font-size: 7pt; border-collapse: collapse; margin-top:5px;">
+<table class="bordered" cellpadding="3.5" style="font-size: 7.2pt; border-collapse: collapse; margin-top:6px;">
 <thead>
-<tr class="bg-light bold text-center">
-    <th width="4%">Sl</th>
-    <th width="17%">Agreement No</th>
-    <th width="22%">Item</th>
+<tr class="bg-dark bold text-center">
+    <th width="4%">No</th>
+    <th width="16%">Agreement No</th>
+    <th width="23%">Item / Description</th>
     <th width="8%">From</th>
     <th width="8%">To</th>
     <th width="4%">Qty</th>
-    <th width="8%">Unit Price</th>
-    <th width="9%">Excl VAT</th>
-    <th width="5%">VAT%</th>
-    <th width="6%">VAT Amt</th>
-    <th width="9%">Total (BHD)</th>
+    <th width="8%">Unit Price<br>(BHD)</th>
+    <th width="9%">Excl.<br>VAT</th>
+    <th width="5%">VAT<br>%</th>
+    <th width="6%">VAT<br>Amt</th>
+    <th width="9%">Total<br>(BHD)</th>
 </tr>
 </thead>
 <tbody>';
@@ -350,8 +376,8 @@ foreach ($items as $index => $item) {
     $html .= '
         <tr>
             <td width="4%" class="text-center">' . $no . '</td>
-            <td width="17%" class="text-center" style="white-space:nowrap;">' . $agr_no . '</td>
-            <td width="22%">' . $srv . '</td>
+            <td width="16%" class="text-center" style="white-space:nowrap;">' . $agr_no . '</td>
+            <td width="23%">' . $srv . '</td>
             <td width="8%" class="text-center">' . $from . '</td>
             <td width="8%" class="text-center">' . $to . '</td>
             <td width="4%" class="text-center">' . $qty . '</td>
@@ -364,12 +390,17 @@ foreach ($items as $index => $item) {
 }
 
 $html .= '
-        <tr class="bg-light bold">
-            <td colspan="7" class="text-right">TOTAL (BHD)</td>
-            <td class="text-right">' . number_format((float)$data['subtotal'], 3) . '</td>
-            <td class="text-center">-</td>
-            <td class="text-right">' . number_format((float)$data['vat_total'], 3) . '</td>
-            <td class="text-right">' . number_format((float)$data['grand_total'], 3) . '</td>
+        <tr style="background-color:#ffffff; font-weight:bold; color:#0f172a;">
+            <td colspan="9" class="text-right">SUBTOTAL (EXCL. VAT)</td>
+            <td colspan="2" class="text-right">' . number_format((float)$data['subtotal'], 3) . '</td>
+        </tr>
+        <tr style="background-color:#ffffff; font-weight:bold; color:#0f172a;">
+            <td colspan="9" class="text-right">VAT TOTAL</td>
+            <td colspan="2" class="text-right">' . number_format((float)$data['vat_total'], 3) . '</td>
+        </tr>
+        <tr class="bg-dark bold" style="font-size:8pt;">
+            <td colspan="9" class="text-right" style="color:#ffffff;">NET TOTAL (BHD)</td>
+            <td colspan="2" class="text-right" style="color:#ffffff;">' . number_format((float)$data['grand_total'], 3) . '</td>
         </tr>
 </tbody>
 </table>';

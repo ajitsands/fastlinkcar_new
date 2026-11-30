@@ -53,17 +53,20 @@ $defaultEndDate   = date('Y-12-31');
                         <!-- Filter Bar -->
                         <div class="card shadow-sm border-0 mb-3">
                             <div class="card-body py-3">
-                                <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <span class="fw-bold" style="color: var(--brand-primary, #1b3d94);">
-                                            <i class="ri-exchange-dollar-line me-1"></i> Fund Flow Filters
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                                    <div class="d-flex flex-wrap align-items-center gap-2">
+                                        <span class="fw-bold fs-6 d-inline-flex align-items-center" style="color: var(--brand-primary, #1b3d94);">
+                                            <i class="ri-compass-3-line me-2"></i> Fund Flow Overview
                                         </span>
                                         <span id="ffCompanyBadgeSlot"></span>
+                                        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" id="btnFundFlowRules" title="View Fund Flow Rules">
+                                            <i class="ri-information-line me-1"></i> Rules
+                                        </button>
                                     </div>
                                     <div class="d-flex flex-wrap align-items-end gap-2">
                                         <div>
-                                            <label class="form-label small fw-semibold mb-1" for="companyFilter">Company</label>
-                                            <select id="companyFilter" class="form-select form-select-sm" style="min-width: 190px;">
+                                            <label class="form-label small fw-semibold mb-1 text-muted" for="companyFilter">Company</label>
+                                            <select id="companyFilter" class="form-select form-select-sm" style="min-width: 185px;">
                                                 <?php if ($hasMultipleCompanies): ?>
                                                     <option value="all" selected>All Companies (<?= count($ffCompanies) ?>)</option>
                                                 <?php endif; ?>
@@ -78,18 +81,15 @@ $defaultEndDate   = date('Y-12-31');
                                             </select>
                                         </div>
                                         <div>
-                                            <label class="form-label small fw-semibold mb-1" for="startDate">From Date</label>
+                                            <label class="form-label small fw-semibold mb-1 text-muted" for="startDate">From Date</label>
                                             <input type="date" id="startDate" class="form-control form-control-sm" value="<?= htmlspecialchars($defaultStartDate) ?>">
                                         </div>
                                         <div>
-                                            <label class="form-label small fw-semibold mb-1" for="endDate">To Date</label>
+                                            <label class="form-label small fw-semibold mb-1 text-muted" for="endDate">To Date</label>
                                             <input type="date" id="endDate" class="form-control form-control-sm" value="<?= htmlspecialchars($defaultEndDate) ?>">
                                         </div>
-                                        <button type="button" class="btn btn-sm btn-primary" id="btnFilter">
-                                            <i class="ri-filter-3-line me-1"></i> Filter
-                                        </button>
-                                        <button type="button" class="btn btn-sm btn-outline-info" id="btnFundFlowRules" title="View Fund Flow Rules">
-                                            <i class="ri-scales-3-line me-1"></i> Rules
+                                        <button type="button" class="btn btn-sm btn-primary px-3" id="btnFilter" style="height: 32px;">
+                                            <i class="ri-filter-3-line me-1"></i> Apply
                                         </button>
                                     </div>
                                 </div>

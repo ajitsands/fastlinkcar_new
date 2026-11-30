@@ -20,13 +20,6 @@ if (empty($allowedCompanies) && !empty($_SESSION['company_id'])) {
     $canManageQuotation = $isSuperAdmin || in_array('*', $userPermissions) || in_array('quotation_manage', $userPermissions);
 ?>
 
-<div class="mb-3 pb-2 border-bottom">
-    <h5 class="mb-0 fw-bold text-primary">
-        <i class="ri-file-list-3-line me-1"></i> Quotations
-    </h5>
-    <small class="text-muted">Create and manage customer vehicle rental quotations.</small>
-</div>
-
 <form id="quotationForm">
     <!-- CARD 1: QUOTATION INFORMATION -->
     <div class="card shadow-sm mb-3">

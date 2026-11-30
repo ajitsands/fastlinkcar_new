@@ -1,10 +1,3 @@
-<div class="mb-3 pb-2 border-bottom">
-    <h5 class="mb-0 fw-bold text-primary">
-        <i class="ri-file-list-3-line me-1"></i> Invoices
-    </h5>
-    <small class="text-muted">Generate and manage customer tax invoices.</small>
-</div>
-
 <form id="invocieForm">
     <!-- CARD 1: INVOICE INFORMATION -->
     <div class="card shadow-sm mb-3">

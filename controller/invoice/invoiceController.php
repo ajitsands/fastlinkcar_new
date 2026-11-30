@@ -462,10 +462,10 @@ class InvocieController
                         "<div style='text-align:right'>{$subtotal}</div>",
                         "<div style='text-align:right'>{$vat}</div>",
                         "<div style='text-align:right'>{$grand}</div>",
-                        "<button class='btn btn-sm btn-primary viewInvoice' data-id='{$id}' title='Open / Edit Invoice'>
+                        "<div class='text-center'><button class='btn btn-sm btn-primary viewInvoice' data-id='{$id}' title='Open / Edit Invoice'>
                             <span class='ri ri-list-view icon-18px'></span>
-                        </button>",
-                        "<div class='d-flex gap-1 '>
+                        </button></div>",
+                        "<div class='d-flex justify-content-center gap-1'>
                             
                             <button class='btn btn-sm btn-outline-primary invoiceprint' data-bs-toggle='tooltip' title='Print Tax Invoice' data-id={$id} data-ref=\"{$raw_invoice_no}\" >
                                 <span class='ri ri-printer-line icon-18px'></span>

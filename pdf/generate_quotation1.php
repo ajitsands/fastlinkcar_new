@@ -139,31 +139,31 @@ class AA_PDF extends TCPDF
             $logo_file = file_exists('assets/img/logo_new/fastlinklogoblue.png') ? 'assets/img/logo_new/fastlinklogoblue.png' : dirname(__DIR__) . '/assets/img/logo_new/fastlinklogoblue.png';
         }
         if ($logo_file !== '' && file_exists($logo_file)) {
-            $this->Image($logo_file, 20, 5, 0, 20, '', '', 'T', false, 300, '', false, false, 0, false, false, false);
+            $this->Image($logo_file, 10, 5, 0, 19, '', '', 'T', false, 300, '', false, false, 0, false, false, false);
         }
 
         $this->SetTextColor($accentRgb[0], $accentRgb[1], $accentRgb[2]);
         $this->SetFont('helvetica', 'B', 15);
-        $this->SetXY(20, 6);
-        $this->Cell(0, 7, strtoupper($ps['company_name'] ?? 'FAST LINK'), 0, 1, 'R');
+        $this->SetXY(10, 5);
+        $this->Cell(0, 6.5, strtoupper($ps['company_name'] ?? 'FAST LINK'), 0, 1, 'R');
         $this->SetTextColor(70, 70, 70);
         $this->SetFont('helvetica', '', 8.5);
         if (!empty($ps['header_subtitle'])) {
-            $this->Cell(0, 4.5, $ps['header_subtitle'], 0, 1, 'R');
+            $this->Cell(0, 4, $ps['header_subtitle'], 0, 1, 'R');
         }
         $addrLine = trim((string)($ps['header_address'] ?? ''));
         if ($addrLine !== '') {
-            $this->Cell(0, 4.5, $addrLine, 0, 1, 'R');
+            $this->Cell(0, 4, $addrLine, 0, 1, 'R');
         }
         $contactParts = [];
         if (!empty($ps['header_phone'])) $contactParts[] = 'Tel: ' . $ps['header_phone'];
         if (!empty($ps['header_email'])) $contactParts[] = 'Email: ' . $ps['header_email'];
         if (!empty($contactParts)) {
-            $this->Cell(0, 4.5, implode('  |  ', $contactParts), 0, 1, 'R');
+            $this->Cell(0, 4, implode('  |  ', $contactParts), 0, 1, 'R');
         }
         $this->SetDrawColor($accentRgb[0], $accentRgb[1], $accentRgb[2]);
         $this->SetLineWidth(0.5);
-        $this->Line(20, 30, $this->getPageWidth() - 15, 30);
+        $this->Line(10, 28, $this->getPageWidth() - 10, 28);
     }
 
    public function Footer()
@@ -176,9 +176,9 @@ class AA_PDF extends TCPDF
     /* --------------------------
        FOOTER LINE & NOTE
     -------------------------- */
-    $this->SetY(-22);
+    $this->SetY(-20);
     $this->SetDrawColor($accentRgb[0], $accentRgb[1], $accentRgb[2]);
-    $this->Line(20, $this->GetY(), $page_w - 15, $this->GetY());
+    $this->Line(10, $this->GetY(), $page_w - 10, $this->GetY());
     $this->Ln(2);
 
     if (!empty($ps['show_footer'])) {
@@ -211,9 +211,9 @@ $pdf->seal_pg = $seal_last_pg;
 
 $pdf->SetCreator(PDF_CREATOR);
 $pdf->SetTitle('Quotation ' . $quotation_no);
-$pdf->SetMargins(20, 34, 15);
+$pdf->SetMargins(10, 31, 10);
 $pdf->SetHeaderMargin(5);
-$pdf->SetFooterMargin(25);
+$pdf->SetFooterMargin(22);
 $pdf->SetAutoPageBreak(TRUE, $page_break_threshold);
 $pdf->SetFont('dejavusans', '', 10);
 $pdf->AddPage();
@@ -324,9 +324,9 @@ $pdf->writeHTML(
 );
 
 // Table scaling
-$pdf->SetMargins(20, 28, 15); // left, top, right
-$pdf->Ln(5);
-$availWidth = 175;
+$pdf->SetMargins(10, 28, 10); // left, top, right
+$pdf->Ln(3);
+$availWidth = 190;
 
 $p = [
     'no'      => 4,
@@ -469,27 +469,27 @@ if ($pdf->GetY() > ($pdf->getPageHeight() - $sig_threshold)) {
     $pdf->AddPage();
 }
 
-$pdf->Ln(6);
+$pdf->Ln(4);
 $blockTopY = $pdf->GetY();
-$rightEdge = $pdf->getPageWidth() - 15;
+$rightEdge = $pdf->getPageWidth() - 10;
 
 $prevAutoBreak = $pdf->getAutoPageBreak();
 $prevBreakMargin = $pdf->getBreakMargin();
 $pdf->SetAutoPageBreak(false, 0);
 
 // Left side: Thank you + For Company + Authorized Signatory
-$pdf->SetXY(20, $blockTopY);
+$pdf->SetXY(10, $blockTopY);
 $pdf->SetTextColor(0, 0, 0);
 $pdf->SetFont('helvetica', '', 9.5);
-$pdf->MultiCell(88, 5, 'Thank you for your interest in our services. We look forward to serving you.', 0, 'L', false, 1);
+$pdf->MultiCell(95, 5, 'Thank you for your interest in our services. We look forward to serving you.', 0, 'L', false, 1);
 
-$pdf->Ln(3);
-$pdf->SetX(20);
+$pdf->Ln(2);
+$pdf->SetX(10);
 $pdf->SetFont('helvetica', 'B', 11);
 $pdf->SetTextColor($accentRgb[0], $accentRgb[1], $accentRgb[2]);
-$pdf->Cell(88, 6, 'For ' . strtoupper($printSettings['company_name'] ?? 'FAST LINK'), 0, 1, 'L');
+$pdf->Cell(95, 6, 'For ' . strtoupper($printSettings['company_name'] ?? 'FAST LINK'), 0, 1, 'L');
 
-$pdf->SetX(20);
+$pdf->SetX(10);
 $pdf->SetTextColor(90, 95, 105);
 $pdf->SetFont('helvetica', '', 9);
 $pdf->Cell(88, 5, 'Authorized Signatory', 0, 1, 'L');

@@ -115,6 +115,58 @@ include ROOT_PATH . '/view/envinclude.php';
                                                         <label for="dateFormatSetting">Date Format</label>
                                                     </div>
                                                 </div>
+
+                                                <!-- Application Theme Presets -->
+                                                <div class="col-12 mt-3">
+                                                    <div class="p-3 rounded-3 border" style="background-color: #f8faff; border-color: #dce4f7 !important;">
+                                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                                            <div>
+                                                                <label class="form-label fw-semibold mb-0">
+                                                                    <i class="ri-palette-line me-1 text-primary"></i>Application Theme Presets
+                                                                </label>
+                                                                <small class="text-muted d-block">Light, template-matching primary &amp; secondary color combinations</small>
+                                                            </div>
+                                                            <div class="d-flex align-items-center gap-2">
+                                                                <input type="color" id="themePrimaryInput" name="theme_primary" value="#1b3d94" class="form-control form-control-color form-control-sm" title="Primary Color">
+                                                                <input type="color" id="themeSecondaryInput" name="theme_secondary" value="#e8eefc" class="form-control form-control-color form-control-sm" title="Secondary Light Tint">
+                                                            </div>
+                                                        </div>
+                                                        <div class="d-flex flex-wrap gap-2" id="themePresetsWrap">
+                                                            <button type="button" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-2 theme-preset-btn" data-primary="#1b3d94" data-secondary="#e8eefc">
+                                                                <span class="d-inline-flex align-items-center gap-1"><span style="width:12px;height:12px;border-radius:50%;background:#1b3d94;display:inline-block;border:1px solid rgba(0,0,0,.15);"></span><span style="width:12px;height:12px;border-radius:50%;background:#e8eefc;display:inline-block;border:1px solid rgba(0,0,0,.15);"></span></span>
+                                                                <span>FastLink Blue</span>
+                                                            </button>
+                                                            <button type="button" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-2 theme-preset-btn" data-primary="#2563eb" data-secondary="#dbeafe">
+                                                                <span class="d-inline-flex align-items-center gap-1"><span style="width:12px;height:12px;border-radius:50%;background:#2563eb;display:inline-block;border:1px solid rgba(0,0,0,.15);"></span><span style="width:12px;height:12px;border-radius:50%;background:#dbeafe;display:inline-block;border:1px solid rgba(0,0,0,.15);"></span></span>
+                                                                <span>Sky Azure</span>
+                                                            </button>
+                                                            <button type="button" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-2 theme-preset-btn" data-primary="#4f46e5" data-secondary="#e0e7ff">
+                                                                <span class="d-inline-flex align-items-center gap-1"><span style="width:12px;height:12px;border-radius:50%;background:#4f46e5;display:inline-block;border:1px solid rgba(0,0,0,.15);"></span><span style="width:12px;height:12px;border-radius:50%;background:#e0e7ff;display:inline-block;border:1px solid rgba(0,0,0,.15);"></span></span>
+                                                                <span>Soft Indigo</span>
+                                                            </button>
+                                                            <button type="button" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-2 theme-preset-btn" data-primary="#0d9488" data-secondary="#ccfbf1">
+                                                                <span class="d-inline-flex align-items-center gap-1"><span style="width:12px;height:12px;border-radius:50%;background:#0d9488;display:inline-block;border:1px solid rgba(0,0,0,.15);"></span><span style="width:12px;height:12px;border-radius:50%;background:#ccfbf1;display:inline-block;border:1px solid rgba(0,0,0,.15);"></span></span>
+                                                                <span>Ocean Teal</span>
+                                                            </button>
+                                                            <button type="button" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-2 theme-preset-btn" data-primary="#059669" data-secondary="#d1fae5">
+                                                                <span class="d-inline-flex align-items-center gap-1"><span style="width:12px;height:12px;border-radius:50%;background:#059669;display:inline-block;border:1px solid rgba(0,0,0,.15);"></span><span style="width:12px;height:12px;border-radius:50%;background:#d1fae5;display:inline-block;border:1px solid rgba(0,0,0,.15);"></span></span>
+                                                                <span>Mint Emerald</span>
+                                                            </button>
+                                                            <button type="button" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-2 theme-preset-btn" data-primary="#d97706" data-secondary="#fef3c7">
+                                                                <span class="d-inline-flex align-items-center gap-1"><span style="width:12px;height:12px;border-radius:50%;background:#d97706;display:inline-block;border:1px solid rgba(0,0,0,.15);"></span><span style="width:12px;height:12px;border-radius:50%;background:#fef3c7;display:inline-block;border:1px solid rgba(0,0,0,.15);"></span></span>
+                                                                <span>Warm Amber</span>
+                                                            </button>
+                                                            <button type="button" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-2 theme-preset-btn" data-primary="#e11d48" data-secondary="#ffe4e6">
+                                                                <span class="d-inline-flex align-items-center gap-1"><span style="width:12px;height:12px;border-radius:50%;background:#e11d48;display:inline-block;border:1px solid rgba(0,0,0,.15);"></span><span style="width:12px;height:12px;border-radius:50%;background:#ffe4e6;display:inline-block;border:1px solid rgba(0,0,0,.15);"></span></span>
+                                                                <span>Rose Coral</span>
+                                                            </button>
+                                                            <button type="button" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-2 theme-preset-btn" data-primary="#7c3aed" data-secondary="#ede9fe">
+                                                                <span class="d-inline-flex align-items-center gap-1"><span style="width:12px;height:12px;border-radius:50%;background:#7c3aed;display:inline-block;border:1px solid rgba(0,0,0,.15);"></span><span style="width:12px;height:12px;border-radius:50%;background:#ede9fe;display:inline-block;border:1px solid rgba(0,0,0,.15);"></span></span>
+                                                                <span>Soft Violet</span>
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </div>
                                             </div>
 
                                             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 border-top">
@@ -224,6 +276,11 @@ include ROOT_PATH . '/view/envinclude.php';
                         $('#vatPercentage').val(parseFloat(d.vat_percentage || 10.00).toFixed(2));
                         $('#timezoneSetting').val(d.timezone || 'Asia/Bahrain').trigger('change');
                         $('#dateFormatSetting').val(d.date_format || 'Y-m-d').trigger('change');
+                        const tp = d.theme_primary || '#1b3d94';
+                        const ts = d.theme_secondary || '#e8eefc';
+                        $('#themePrimaryInput').val(tp);
+                        $('#themeSecondaryInput').val(ts);
+                        applyThemePresetHighlight(tp, ts);
                         updatePreview();
 
                         if (showToast) {
@@ -275,6 +332,34 @@ include ROOT_PATH . '/view/envinclude.php';
             $('#sampleVatAmount').text(sampleVat.toFixed(3) + ' ' + sym);
             $('#sampleGrandTotal').text(sampleTotal.toFixed(3) + ' ' + sym);
         }
+
+        function applyThemePresetHighlight(primary, secondary) {
+            $('.theme-preset-btn').each(function() {
+                const isMatch = ($(this).data('primary') || '').toLowerCase() === String(primary || '').toLowerCase() &&
+                                ($(this).data('secondary') || '').toLowerCase() === String(secondary || '').toLowerCase();
+                $(this).toggleClass('active border-primary bg-label-primary', isMatch);
+            });
+            document.documentElement.style.setProperty('--bs-primary', primary);
+            document.documentElement.style.setProperty('--bs-primary-bg-subtle', secondary);
+        }
+
+        $(document).on('click', '.theme-preset-btn', function() {
+            const p = $(this).data('primary');
+            const s = $(this).data('secondary');
+            $('#themePrimaryInput').val(p);
+            $('#themeSecondaryInput').val(s);
+            applyThemePresetHighlight(p, s);
+            localStorage.setItem('app_theme_primary', p);
+            localStorage.setItem('app_theme_secondary', s);
+        });
+
+        $('#themePrimaryInput, #themeSecondaryInput').on('input change', function() {
+            const p = $('#themePrimaryInput').val();
+            const s = $('#themeSecondaryInput').val();
+            applyThemePresetHighlight(p, s);
+            localStorage.setItem('app_theme_primary', p);
+            localStorage.setItem('app_theme_secondary', s);
+        });
 
         $('#currencySetting, #vatPercentage, #timezoneSetting, #dateFormatSetting').on('change input', function() {
             updatePreview();
@@ -328,7 +413,9 @@ include ROOT_PATH . '/view/envinclude.php';
                 currency_symbol: curr[1] || 'BD',
                 vat_percentage: $('#vatPercentage').val() || 10.00,
                 timezone: $('#timezoneSetting').val() || 'Asia/Bahrain',
-                date_format: $('#dateFormatSetting').val() || 'Y-m-d'
+                date_format: $('#dateFormatSetting').val() || 'Y-m-d',
+                theme_primary: $('#themePrimaryInput').val() || '#1b3d94',
+                theme_secondary: $('#themeSecondaryInput').val() || '#e8eefc'
             };
 
             $.ajax({

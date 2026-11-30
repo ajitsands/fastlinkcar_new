@@ -14,7 +14,7 @@ class InvocieController
     public $email, $phoneNumber, $companies, $image, $createdDate, $ReturnData, $userStatus, $t_c_name, $terms_condition;
     public $invoice_id, $original_draft, $action_type, $save_type, $draft_flag,$customer_code, $customer_name, $customer_phone, $customer_email, $customer_address, $invoice_date, $invoice_due_date;
     public $items, $subtotal, $vat_total, $grand_total, $total_discount, $total_discount_amount, $after_discount_amount, $storage_company_id, $storage_company_name, $storage_username, $storage_userid;
-    public $allItemSubtotal, $reference_number,$attentionValue, $doc_type, $draft, $invoice_number, $startDate, $endDate, $lpo_no, $qtn_ref_no, $transaction_no,$company_code,$customer_cpr_cr;
+    public $allItemSubtotal, $reference_number,$attentionValue, $doc_type, $draft, $invoice_number, $startDate, $endDate, $lpo_no, $qtn_ref_no, $transaction_no,$company_code,$customer_cpr_cr,$customer_type,$customer_account_type,$termsContentValue;
     public $company_id, $user_id, $company_name;
     function __construct()
     {
@@ -48,7 +48,10 @@ class InvocieController
         $this->customer_name = $_POST['customer_name'] ?? null;
         $this->customer_phone = $_POST['customer_phone'] ?? null;
         $this->customer_email = $_POST['customer_email'] ?? null;
-         $this->customer_cpr_cr = $_POST['customer_cpr_cr'] ?? null;
+        $this->customer_cpr_cr = $_POST['customer_cpr_cr'] ?? null;
+        $this->customer_type = $_POST['customer_type'] ?? null;
+        $this->customer_account_type = $_POST['customer_account_type'] ?? null;
+        $this->termsContentValue = $_POST['termsContentValue'] ?? null;
         
         $this->customer_address = $_POST['customer_address'] ?? null;
         $this->invoice_date = !empty($_POST['invoice_date']) ? $_POST['invoice_date'] : null;
@@ -94,6 +97,111 @@ class InvocieController
        
     }
 
+    private function ensureInvoiceSchema()
+    {
+        try {
+            $cols = [
+                'customer_type' => "ALTER TABLE invoices ADD COLUMN customer_type VARCHAR(100) NULL AFTER customer_cpr_cr",
+                'customer_account_type' => "ALTER TABLE invoices ADD COLUMN customer_account_type VARCHAR(150) NULL AFTER customer_type",
+                'terms' => "ALTER TABLE invoices ADD COLUMN terms LONGTEXT NULL AFTER quotation_ref_no",
+            ];
+            foreach ($cols as $col => $ddl) {
+                $chk = $this->varPDOModelObj->selectexecuteQuery("SHOW COLUMNS FROM invoices LIKE '{$col}'");
+                if ($chk && $chk->rowCount() == 0) {
+                    $this->varPDOModelObj->executeQuery($ddl);
+                }
+            }
+
+            $this->varPDOModelObj->executeQuery("
+                CREATE TABLE IF NOT EXISTS tbl_invoice_terms_condition (
+                    ids INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                    t_c_name VARCHAR(255) NOT NULL,
+                    terms_condition LONGTEXT NOT NULL,
+                    company_id INT NOT NULL DEFAULT 1,
+                    user_id INT NULL,
+                    is_default TINYINT(1) NOT NULL DEFAULT 0,
+                    created_on TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            ");
+
+            $this->varPDOModelObj->executeQuery("
+                CREATE TABLE IF NOT EXISTS tbl_invoice_print_settings (
+                    ids INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                    company_id INT NOT NULL DEFAULT 1,
+                    seal_signature_path VARCHAR(500) NULL,
+                    signature_path VARCHAR(500) NULL,
+                    payment_account_name VARCHAR(255) NULL,
+                    payment_account_no VARCHAR(150) NULL,
+                    payment_bank_name VARCHAR(255) NULL,
+                    payment_branch VARCHAR(255) NULL,
+                    payment_iban VARCHAR(150) NULL,
+                    payment_swift_code VARCHAR(100) NULL,
+                    payment_accounts_email VARCHAR(255) NULL,
+                    updated_by INT NULL,
+                    updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                    UNIQUE KEY uq_inv_print_company (company_id)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            ");
+        } catch (\Throwable $ignore) {}
+    }
+
+    private function getDefaultInvoiceSettingsForCompany($companyId)
+    {
+        $companyId = (int)$companyId;
+        $compName = 'FASTLINK TRADING SERVICES Co W.L.L';
+        $compEmail = 'accounts@fastlinkcarrental.com';
+        try {
+            $st = $this->varPDOModelObj->selectexecuteQuery("SELECT company_name, company_email FROM tbl_company WHERE ids = ? LIMIT 1", [$companyId]);
+            if ($st) {
+                $c = $st->fetch(PDO::FETCH_ASSOC);
+                if (!empty($c['company_name'])) $compName = $c['company_name'];
+                if (!empty($c['company_email'])) $compEmail = $c['company_email'];
+            }
+        } catch (\Throwable $ignore) {}
+
+        $defaults = [
+            'company_id'             => $companyId,
+            'seal_signature_path'    => 'assets/img/logo_new/default_company_seal.png',
+            'signature_path'         => 'assets/img/logo_new/default_authorized_signature.png',
+            'payment_account_name'   => strtoupper($compName),
+            'payment_account_no'     => '0010 578804 001',
+            'payment_bank_name'      => 'AHLI UNITED BANK',
+            'payment_branch'         => 'SEEF DISTRICT',
+            'payment_iban'           => 'BH28AUBB00010578804001',
+            'payment_swift_code'     => 'AUBBB HBM',
+            'payment_accounts_email' => $compEmail,
+        ];
+
+        try {
+            $st2 = $this->varPDOModelObj->selectexecuteQuery("SELECT * FROM tbl_invoice_print_settings WHERE company_id = ? LIMIT 1", [$companyId]);
+            if ($st2) {
+                $row = $st2->fetch(PDO::FETCH_ASSOC);
+                if ($row) {
+                    foreach ($defaults as $k => $v) {
+                        if ($k === 'seal_signature_path' || $k === 'signature_path') {
+                            if (array_key_exists($k, $row) && $row[$k] !== null) {
+                                $defaults[$k] = $row[$k];
+                            }
+                        } elseif (isset($row[$k]) && $row[$k] !== null && $row[$k] !== '') {
+                            $defaults[$k] = $row[$k];
+                        }
+                    }
+                }
+            }
+        } catch (\Throwable $ignore) {}
+
+        $rootDir = defined('ROOT_PATH') ? ROOT_PATH : dirname(__DIR__, 2);
+        $relSeal = ltrim(str_replace('\\', '/', (string)$defaults['seal_signature_path']), '/');
+        $absSeal = $relSeal !== '' ? ($rootDir . '/' . $relSeal) : '';
+        $defaults['seal_rel_path'] = ($absSeal !== '' && file_exists($absSeal)) ? $relSeal : '';
+
+        $relSig = ltrim(str_replace('\\', '/', (string)$defaults['signature_path']), '/');
+        $absSig = $relSig !== '' ? ($rootDir . '/' . $relSig) : '';
+        $defaults['signature_rel_path'] = ($absSig !== '' && file_exists($absSig)) ? $relSig : '';
+
+        return $defaults;
+    }
+
     function SQLArray()
     {
         $array = array();
@@ -109,7 +217,13 @@ class InvocieController
              
         ];
         
-        $array[9] = "SELECT * FROM invoices WHERE id = :invoiceId ";
+        $array[9] = "SELECT i.*,
+                            COALESCE(NULLIF(i.customer_type, ''), cd.customer_type, '') AS customer_type,
+                            COALESCE(NULLIF(i.customer_account_type, ''), ca.account_name, cd.customer_type, '') AS customer_account_type
+                     FROM invoices i
+                     LEFT JOIN customer_details cd ON cd.customer_id = i.customer_code
+                     LEFT JOIN tbl_customer_accounts ca ON ca.ids = cd.customer_account_id
+                     WHERE i.id = :invoiceId ";
         
         $this->params[9] = [
              ':invoiceId' => $this->invoice_id
@@ -128,7 +242,7 @@ class InvocieController
             
             case 'SaveInvocie':
                     try {
-                        
+                        $this->ensureInvoiceSchema();
                         $isUpdate = ($this->action_type === 'update' && !empty($this->invoice_id));
                 
                         if ($isUpdate) {
@@ -143,6 +257,8 @@ class InvocieController
                                         customer_phone = :customer_phone,
                                         customer_email = :customer_email,
                                         customer_cpr_cr = :customer_cpr_cr,
+                                        customer_type = :customer_type,
+                                        customer_account_type = :customer_account_type,
                                         customer_address = :customer_address,
                                         items = :items,
                                         subtotal = :subtotal,
@@ -161,7 +277,8 @@ class InvocieController
                                         attention = :attention,
                                         lpo_number = :lpo_number, 
                                         trn_no = :trn_no,
-                                        quotation_ref_no = :quotation_ref_no
+                                        quotation_ref_no = :quotation_ref_no,
+                                        terms = :terms
                                     WHERE id = :invoice_id";
                             $updateParams = [
                                 ':customer_code' => $this->customer_code,
@@ -171,6 +288,8 @@ class InvocieController
                                 ':customer_phone' => $this->customer_phone,
                                 ':customer_email' => $this->customer_email,
                                 ':customer_cpr_cr' => $this->customer_cpr_cr,
+                                ':customer_type' => $this->customer_type,
+                                ':customer_account_type' => $this->customer_account_type,
                                 ':customer_address' => $this->customer_address,
                                 ':items' => json_encode($this->items),
                                 ':subtotal' => $this->subtotal,
@@ -190,6 +309,7 @@ class InvocieController
                                 ':lpo_number' => $this->lpo_no,
                                 ':trn_no' => $this->transaction_no,
                                 ':quotation_ref_no' => $this->qtn_ref_no,
+                                ':terms' => $this->termsContentValue,
                                 ':invoice_id' => $this->invoice_id
                              ];
                              
@@ -210,18 +330,18 @@ class InvocieController
                             $invoiceNo=$this->generateInvoiceNo($this->varPDOModelObj,$this->invoice_date,$this->company_code);
                             $sqlInsert = "INSERT INTO invoices
                                     (invoice_no, invoice_date,invoice_due_date, customer_code,
-                                     customer_name, customer_phone, customer_email,customer_cpr_cr, customer_address,
+                                     customer_name, customer_phone, customer_email,customer_cpr_cr, customer_type, customer_account_type, customer_address,
                                      items, subtotal, vat_total, grand_total, draft, reference_number,
                                      total_discount, total_discount_amount, after_discount_amount,
                                      user_id, user_name, company_id, company_name,
-                                     allItemSubtotal, attention, lpo_number, trn_no, quotation_ref_no)
+                                     allItemSubtotal, attention, lpo_number, trn_no, quotation_ref_no, terms)
                                     VALUES
                                     (:invoice_no, :invoice_date, :invoice_due_date, :customer_code,
-                                     :customer_name, :customer_phone, :customer_email, :customer_cpr_cr, :customer_address,
+                                     :customer_name, :customer_phone, :customer_email, :customer_cpr_cr, :customer_type, :customer_account_type, :customer_address,
                                      :items, :subtotal, :vat_total, :grand_total, :draft, :reference_number,
                                      :total_discount, :total_discount_amount, :after_discount_amount,
                                      :user_id, :user_name, :company_id, :company_name,
-                                     :allItemSubtotal, :attention, :lpo_number, :trn_no, :quotation_ref_no)";
+                                     :allItemSubtotal, :attention, :lpo_number, :trn_no, :quotation_ref_no, :terms)";
                             $insertParams = [
                                 
                                 ':invoice_no' => $invoiceNo,
@@ -232,6 +352,8 @@ class InvocieController
                                 ':customer_phone' => $this->customer_phone,
                                 ':customer_email' => $this->customer_email,
                                  ':customer_cpr_cr' => $this->customer_cpr_cr,
+                                ':customer_type' => $this->customer_type,
+                                ':customer_account_type' => $this->customer_account_type,
                                 ':customer_address' => $this->customer_address,
                                 ':items' => json_encode($this->items),
                                 ':subtotal' => $this->subtotal,
@@ -250,7 +372,8 @@ class InvocieController
                                 ':attention' => $this->attentionValue,
                                 ':lpo_number' => $this->lpo_no,
                                 ':trn_no' => $this->transaction_no,
-                                ':quotation_ref_no' => $this->qtn_ref_no
+                                ':quotation_ref_no' => $this->qtn_ref_no,
+                                ':terms' => $this->termsContentValue
                                 ];
                                 
                             $this->ReturnData =  $this->varPDOModelObj->AddToTable($sqlInsert,$insertParams);
@@ -324,12 +447,14 @@ class InvocieController
         
                     $id = (int)$row['id'];
                     $raw_invoice_no = htmlspecialchars($row['invoice_no']);
-                    $comp_name = !empty($row['c_company_name']) ? htmlspecialchars($row['c_company_name']) : '';
-                    $invoice_no = $raw_invoice_no . "<br><span class='badge' style='background-color:#ED1C24; font-size:10px;'>" . $comp_name . "</span>";
+                    $comp_name = !empty($row['c_company_name']) ? htmlspecialchars($row['c_company_name']) : htmlspecialchars($row['company_name'] ?? '');
+                    $compBadgeCls = ((int)($row['company_id'] ?? 1) === 2) ? 'bg-label-info' : 'bg-label-primary';
+                    $invoice_no = "<div class='fw-bold text-primary'>{$raw_invoice_no}</div><span class='badge {$compBadgeCls} mt-1'><i class='ri-building-line me-1'></i>{$comp_name}</span>";
                     $customer_name = htmlspecialchars($row['customer_name']);
                     $customer_phone = htmlspecialchars($row['customer_phone']);
                     $customer_cpr_cr = htmlspecialchars($row['customer_cpr_cr']);
-                    $customer_val=$customer_name.' | '.$customer_phone.' | '.$customer_cpr_cr;
+                    $metaParts = array_filter([$customer_phone, $customer_cpr_cr]);
+                    $customer_val = "<div class='fw-semibold'>{$customer_name}</div>" . (!empty($metaParts) ? "<small class='text-muted'>" . implode(' · ', $metaParts) . "</small>" : "");
                     $data[] = [
                         $invoice_no,
                         $date,
@@ -337,12 +462,12 @@ class InvocieController
                         "<div style='text-align:right'>{$subtotal}</div>",
                         "<div style='text-align:right'>{$vat}</div>",
                         "<div style='text-align:right'>{$grand}</div>",
-                        "<button class='btn btn-sm btn-primary viewInvoice' data-id='{$id}'>
+                        "<button class='btn btn-sm btn-primary viewInvoice' data-id='{$id}' title='Open / Edit Invoice'>
                             <span class='ri ri-list-view icon-18px'></span>
                         </button>",
                         "<div class='d-flex gap-1 '>
                             
-                            <button class='btn btn-sm btn-warning invoiceprint' data-bs-toggle='tooltip' title='Print Format 2' data-id={$id} data-ref=\"{$raw_invoice_no}\" >
+                            <button class='btn btn-sm btn-outline-primary invoiceprint' data-bs-toggle='tooltip' title='Print Tax Invoice' data-id={$id} data-ref=\"{$raw_invoice_no}\" >
                                 <span class='ri ri-printer-line icon-18px'></span>
                             </button>
                         </div>"
@@ -357,7 +482,7 @@ class InvocieController
         
             break;
             case 'GetInvoicesDetails':
-
+                $this->ensureInvoiceSchema();
                 $this->ReturnData = $this->varPDOModelObj->ListFromTable(
                     $var[9],
                     $this->params[9]
@@ -369,6 +494,183 @@ class InvocieController
                     "data" => $result['data'] ?? []
                 ]);
             
+            break;
+
+            case 'GetInvoiceTermsList':
+                $this->ensureInvoiceSchema();
+                $res = json_decode($this->varPDOModelObj->ListFromTable(
+                    "SELECT * FROM tbl_invoice_terms_condition WHERE company_id = ? ORDER BY is_default DESC, ids DESC",
+                    [(int)$this->company_id]
+                ), true);
+                echo json_encode(['status' => true, 'data' => $res['data'] ?? []]);
+            break;
+
+            case 'GetDefaultInvoiceTerms':
+                $this->ensureInvoiceSchema();
+                $res = json_decode($this->varPDOModelObj->ListFromTable(
+                    "SELECT ids, t_c_name, terms_condition FROM tbl_invoice_terms_condition WHERE company_id = ? AND is_default = 1 ORDER BY ids DESC LIMIT 1",
+                    [(int)$this->company_id]
+                ), true);
+                echo json_encode([
+                    'status' => true,
+                    'terms'  => $res['data'][0]['terms_condition'] ?? ''
+                ]);
+            break;
+
+            case 'SaveInvoiceTerms':
+                $this->ensureInvoiceSchema();
+                $tid = (int)($_POST['id'] ?? 0);
+                $tName = trim($_POST['t_c_name'] ?? '');
+                $tBody = $_POST['terms_condition'] ?? '';
+                if ($tName === '') {
+                    echo json_encode(['status' => false, 'message' => 'Template name is required.']);
+                    break;
+                }
+                if ($tid > 0) {
+                    $this->varPDOModelObj->UpdateTable(
+                        "UPDATE tbl_invoice_terms_condition SET t_c_name = ?, terms_condition = ? WHERE ids = ?",
+                        [$tName, $tBody, $tid]
+                    );
+                    echo json_encode(['status' => true, 'message' => 'Invoice Terms & Conditions updated.']);
+                } else {
+                    $this->varPDOModelObj->AddToTable(
+                        "INSERT INTO tbl_invoice_terms_condition (t_c_name, terms_condition, company_id, user_id) VALUES (?, ?, ?, ?)",
+                        [$tName, $tBody, (int)$this->company_id, (int)$this->user_id]
+                    );
+                    echo json_encode(['status' => true, 'message' => 'Invoice Terms & Conditions saved.']);
+                }
+            break;
+
+            case 'SetDefaultInvoiceTerms':
+                $this->ensureInvoiceSchema();
+                $tid = (int)($_POST['id'] ?? 0);
+                if ($tid > 0) {
+                    $this->varPDOModelObj->UpdateTable("UPDATE tbl_invoice_terms_condition SET is_default = 0 WHERE company_id = ?", [(int)$this->company_id]);
+                    $this->varPDOModelObj->UpdateTable("UPDATE tbl_invoice_terms_condition SET is_default = 1 WHERE ids = ?", [$tid]);
+                }
+                echo json_encode(['status' => true, 'message' => 'Default Invoice Terms & Conditions updated.']);
+            break;
+
+            case 'DeleteInvoiceTerms':
+                $this->ensureInvoiceSchema();
+                $tid = (int)($_POST['id'] ?? 0);
+                if ($tid > 0) {
+                    $this->varPDOModelObj->executeQuery("DELETE FROM tbl_invoice_terms_condition WHERE ids = ?", [$tid]);
+                }
+                echo json_encode(['status' => true, 'message' => 'Template deleted.']);
+            break;
+
+            case 'GetInvoiceSettings':
+                $this->ensureInvoiceSchema();
+                echo json_encode([
+                    'status' => 'success',
+                    'data'   => $this->getDefaultInvoiceSettingsForCompany($this->company_id)
+                ]);
+            break;
+
+            case 'SaveInvoiceSettings':
+                $this->ensureInvoiceSchema();
+                try {
+                    $compId = (int)$this->company_id;
+                    $current = $this->getDefaultInvoiceSettingsForCompany($compId);
+                    $uploadDir = (defined('ROOT_PATH') ? ROOT_PATH : dirname(__DIR__, 2)) . '/uploads/print_logos';
+                    if (!is_dir($uploadDir)) {
+                        mkdir($uploadDir, 0755, true);
+                    }
+                    $allowed = ['png', 'jpg', 'jpeg', 'webp'];
+
+                    $sealPath = $current['seal_signature_path'];
+                    if (!empty($_FILES['seal_file']['name']) && $_FILES['seal_file']['error'] === UPLOAD_ERR_OK) {
+                        $ext = strtolower(pathinfo($_FILES['seal_file']['name'], PATHINFO_EXTENSION));
+                        if (!in_array($ext, $allowed, true)) {
+                            echo json_encode(['status' => 'error', 'message' => 'Only PNG, JPG, JPEG, or WEBP images are allowed for Company Seal.']);
+                            break;
+                        }
+                        $fn = 'inv_seal_c' . $compId . '_' . time() . '.' . $ext;
+                        if (move_uploaded_file($_FILES['seal_file']['tmp_name'], $uploadDir . '/' . $fn)) {
+                            $sealPath = 'uploads/print_logos/' . $fn;
+                        }
+                    }
+
+                    $sigPath = $current['signature_path'];
+                    if (!empty($_FILES['signature_file']['name']) && $_FILES['signature_file']['error'] === UPLOAD_ERR_OK) {
+                        $ext = strtolower(pathinfo($_FILES['signature_file']['name'], PATHINFO_EXTENSION));
+                        if (!in_array($ext, $allowed, true)) {
+                            echo json_encode(['status' => 'error', 'message' => 'Only PNG, JPG, JPEG, or WEBP images are allowed for Authorized Signature.']);
+                            break;
+                        }
+                        $fn = 'inv_sign_c' . $compId . '_' . time() . '.' . $ext;
+                        if (move_uploaded_file($_FILES['signature_file']['tmp_name'], $uploadDir . '/' . $fn)) {
+                            $sigPath = 'uploads/print_logos/' . $fn;
+                        }
+                    }
+
+                    $accName  = trim($_POST['payment_account_name'] ?? $current['payment_account_name']);
+                    $accNo    = trim($_POST['payment_account_no'] ?? $current['payment_account_no']);
+                    $bankName = trim($_POST['payment_bank_name'] ?? $current['payment_bank_name']);
+                    $branch   = trim($_POST['payment_branch'] ?? $current['payment_branch']);
+                    $iban     = trim($_POST['payment_iban'] ?? $current['payment_iban']);
+                    $swift    = trim($_POST['payment_swift_code'] ?? $current['payment_swift_code']);
+                    $accEmail = trim($_POST['payment_accounts_email'] ?? $current['payment_accounts_email']);
+
+                    $sql = "INSERT INTO tbl_invoice_print_settings (
+                                company_id, seal_signature_path, signature_path,
+                                payment_account_name, payment_account_no, payment_bank_name,
+                                payment_branch, payment_iban, payment_swift_code, payment_accounts_email, updated_by
+                            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            ON DUPLICATE KEY UPDATE
+                                seal_signature_path = VALUES(seal_signature_path),
+                                signature_path = VALUES(signature_path),
+                                payment_account_name = VALUES(payment_account_name),
+                                payment_account_no = VALUES(payment_account_no),
+                                payment_bank_name = VALUES(payment_bank_name),
+                                payment_branch = VALUES(payment_branch),
+                                payment_iban = VALUES(payment_iban),
+                                payment_swift_code = VALUES(payment_swift_code),
+                                payment_accounts_email = VALUES(payment_accounts_email),
+                                updated_by = VALUES(updated_by)";
+                    $this->varPDOModelObj->executeQuery($sql, [
+                        $compId, $sealPath, $sigPath,
+                        $accName, $accNo, $bankName, $branch, $iban, $swift, $accEmail, (int)$this->user_id
+                    ]);
+
+                    echo json_encode([
+                        'status'  => 'success',
+                        'message' => 'Invoice Settings saved successfully.',
+                        'data'    => $this->getDefaultInvoiceSettingsForCompany($compId)
+                    ]);
+                } catch (\Throwable $e) {
+                    echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
+                }
+            break;
+
+            case 'RemoveInvoiceSettingAsset':
+                $this->ensureInvoiceSchema();
+                $compId = (int)$this->company_id;
+                $type = $_POST['type'] ?? 'seal';
+                $current = $this->getDefaultInvoiceSettingsForCompany($compId);
+                $sealPath = ($type === 'seal') ? '' : $current['seal_signature_path'];
+                $sigPath  = ($type === 'signature') ? '' : $current['signature_path'];
+                $sql = "INSERT INTO tbl_invoice_print_settings (
+                            company_id, seal_signature_path, signature_path,
+                            payment_account_name, payment_account_no, payment_bank_name,
+                            payment_branch, payment_iban, payment_swift_code, payment_accounts_email, updated_by
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        ON DUPLICATE KEY UPDATE
+                            seal_signature_path = VALUES(seal_signature_path),
+                            signature_path = VALUES(signature_path),
+                            updated_by = VALUES(updated_by)";
+                $this->varPDOModelObj->executeQuery($sql, [
+                    $compId, $sealPath, $sigPath,
+                    $current['payment_account_name'], $current['payment_account_no'], $current['payment_bank_name'],
+                    $current['payment_branch'], $current['payment_iban'], $current['payment_swift_code'],
+                    $current['payment_accounts_email'], (int)$this->user_id
+                ]);
+                echo json_encode([
+                    'status'  => 'success',
+                    'message' => $type === 'signature' ? 'Authorized Signature removed.' : 'Company Seal removed.',
+                    'data'    => $this->getDefaultInvoiceSettingsForCompany($compId)
+                ]);
             break;
             default:
                 $noAction = json_encode([

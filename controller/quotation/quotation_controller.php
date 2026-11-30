@@ -14,7 +14,7 @@ class QuoationController
     public $email, $phoneNumber, $companies, $image, $createdDate, $ReturnData, $userStatus, $t_c_name, $terms_condition;
     public $quotation_id, $original_draft, $action_type, $save_type, $draft_flag,$customer_code, $customer_name, $customer_phone, $customer_email, $customer_address, $quotation_date, $quotation_prefix;
     public $items, $subtotal, $vat_total, $grand_total, $total_discount, $total_discount_amount, $after_discount_amount, $storage_company_id, $storage_company_name, $storage_username, $storage_userid;
-    public $allItemSubtotal, $reference_number,  $termsContentValue, $introContentValue, $attentionValue, $doc_type, $draft, $quotation_number, $startDate, $endDate,$is_approved,$customer_cpr_cr;
+    public $allItemSubtotal, $reference_number,  $termsContentValue, $introContentValue, $attentionValue, $doc_type, $draft, $quotation_number, $startDate, $endDate,$is_approved,$customer_cpr_cr,$customer_type,$customer_account_type;
     function __construct()
     {
         $this->varPDOModelObj = new CommonPDOModel();
@@ -52,6 +52,8 @@ class QuoationController
         $this->customer_phone = $_POST['customer_phone'] ?? null;
         $this->customer_email = $_POST['customer_email'] ?? null;
         $this->customer_cpr_cr = $_POST['customer_cpr_cr'] ?? null;
+        $this->customer_type = $_POST['customer_type'] ?? null;
+        $this->customer_account_type = $_POST['customer_account_type'] ?? null;
         $this->customer_address = $_POST['customer_address'] ?? null;
         $this->quotation_date = !empty($_POST['quotation_date']) ? $_POST['quotation_date'] : null;
         $this->quotation_prefix = $_POST['quotation_prefix'] ?? null;
@@ -89,6 +91,20 @@ class QuoationController
         
         
        
+    }
+
+    private function ensureQuotationCustomerColumns()
+    {
+        try {
+            $c1 = $this->varPDOModelObj->selectexecuteQuery("SHOW COLUMNS FROM quotations LIKE 'customer_type'");
+            if ($c1 && $c1->rowCount() == 0) {
+                $this->varPDOModelObj->executeQuery("ALTER TABLE quotations ADD COLUMN customer_type VARCHAR(100) NULL AFTER customer_cpr_cr");
+            }
+            $c2 = $this->varPDOModelObj->selectexecuteQuery("SHOW COLUMNS FROM quotations LIKE 'customer_account_type'");
+            if ($c2 && $c2->rowCount() == 0) {
+                $this->varPDOModelObj->executeQuery("ALTER TABLE quotations ADD COLUMN customer_account_type VARCHAR(150) NULL AFTER customer_type");
+            }
+        } catch (\Throwable $ignore) {}
     }
 
     private function ensureIsDefaultColumn($table)
@@ -184,7 +200,9 @@ class QuoationController
              
         ];
         
-        $array[9] = "SELECT q.*, COALESCE(ca.account_name, cd.customer_type, '') AS customer_account_type
+        $array[9] = "SELECT q.*,
+                            COALESCE(NULLIF(q.customer_type, ''), cd.customer_type, '') AS customer_type,
+                            COALESCE(NULLIF(q.customer_account_type, ''), ca.account_name, cd.customer_type, '') AS customer_account_type
                      FROM quotations q
                      LEFT JOIN customer_details cd ON cd.customer_id = q.customer_code
                      LEFT JOIN tbl_customer_accounts ca ON ca.ids = cd.customer_account_id
@@ -408,7 +426,7 @@ class QuoationController
                         break;
                     }
                     try {
-                        
+                        $this->ensureQuotationCustomerColumns();
                         $isUpdate = ($this->action_type === 'update' && !empty($this->quotation_id));
                 
                         if ($isUpdate) {
@@ -432,6 +450,8 @@ class QuoationController
                                         customer_phone = :customer_phone,
                                         customer_email = :customer_email,
                                         customer_cpr_cr = :customer_cpr_cr,
+                                        customer_type = :customer_type,
+                                        customer_account_type = :customer_account_type,
                                         customer_address = :customer_address,
                                         items = :items,
                                         subtotal = :subtotal,
@@ -460,6 +480,8 @@ class QuoationController
                                 ':customer_phone' => $this->customer_phone,
                                 ':customer_email' => $this->customer_email,
                                 ':customer_cpr_cr' => $this->customer_cpr_cr,
+                                ':customer_type' => $this->customer_type,
+                                ':customer_account_type' => $this->customer_account_type,
                                 ':customer_address' => $this->customer_address,
                                 ':items' => json_encode($this->items),
                                 ':subtotal' => $this->subtotal,
@@ -516,14 +538,14 @@ class QuoationController
                 
                             $sqlInsert = "INSERT INTO quotations
                                     (user_prefix, quotation_no, quotation_date, customer_code,
-                                     customer_name, customer_phone, customer_email,customer_cpr_cr, customer_address,
+                                     customer_name, customer_phone, customer_email,customer_cpr_cr, customer_type, customer_account_type, customer_address,
                                      items, subtotal, vat_total, grand_total, draft, reference_number,
                                      total_discount, total_discount_amount, after_discount_amount,
                                      user_id, user_name, company_id, company_name,
                                      allItemSubtotal, attention, terms, introduction)
                                     VALUES
                                     (:user_prefix, :quotation_no, :quotation_date, :customer_code,
-                                     :customer_name, :customer_phone, :customer_email, :customer_cpr_cr, :customer_address,
+                                     :customer_name, :customer_phone, :customer_email, :customer_cpr_cr, :customer_type, :customer_account_type, :customer_address,
                                      :items, :subtotal, :vat_total, :grand_total, :draft, :reference_number,
                                      :total_discount, :total_discount_amount, :after_discount_amount,
                                      :user_id, :user_name, :company_id, :company_name,
@@ -537,6 +559,8 @@ class QuoationController
                                 ':customer_phone' => $this->customer_phone,
                                 ':customer_email' => $this->customer_email,
                                 ':customer_cpr_cr' => $this->customer_cpr_cr,
+                                ':customer_type' => $this->customer_type,
+                                ':customer_account_type' => $this->customer_account_type,
                                 ':customer_address' => $this->customer_address,
                                 ':items' => json_encode($this->items),
                                 ':subtotal' => $this->subtotal,

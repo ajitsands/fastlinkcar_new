@@ -178,3 +178,47 @@ ALTER TABLE tbl_terms_and_condition_contract
 
 ALTER TABLE tbl_vehicle_rentout_contracts
     MODIFY terms_condition LONGTEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- 11. System Settings Light Theme Presets
+ALTER TABLE tbl_system_settings
+    ADD COLUMN IF NOT EXISTS theme_primary VARCHAR(20) NOT NULL DEFAULT '#1b3d94',
+    ADD COLUMN IF NOT EXISTS theme_secondary VARCHAR(20) NOT NULL DEFAULT '#e8eefc';
+
+-- 12. Customer Type & Account Type on Quotations & Invoices + Invoice Terms
+ALTER TABLE quotations
+    ADD COLUMN IF NOT EXISTS customer_type VARCHAR(100) NULL AFTER customer_cpr_cr,
+    ADD COLUMN IF NOT EXISTS customer_account_type VARCHAR(150) NULL AFTER customer_type;
+
+ALTER TABLE invoices
+    ADD COLUMN IF NOT EXISTS customer_type VARCHAR(100) NULL AFTER customer_cpr_cr,
+    ADD COLUMN IF NOT EXISTS customer_account_type VARCHAR(150) NULL AFTER customer_type,
+    ADD COLUMN IF NOT EXISTS terms LONGTEXT NULL AFTER quotation_ref_no;
+
+-- 13. Separate Invoice Terms & Conditions Templates
+CREATE TABLE IF NOT EXISTS tbl_invoice_terms_condition (
+    ids INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    t_c_name VARCHAR(255) NOT NULL,
+    terms_condition LONGTEXT NOT NULL,
+    company_id INT NOT NULL DEFAULT 1,
+    user_id INT NULL,
+    is_default TINYINT(1) NOT NULL DEFAULT 0,
+    created_on TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 14. Invoice Print Settings (Seal, Signature & Payment Details)
+CREATE TABLE IF NOT EXISTS tbl_invoice_print_settings (
+    ids INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    company_id INT NOT NULL DEFAULT 1,
+    seal_signature_path VARCHAR(500) NULL,
+    signature_path VARCHAR(500) NULL,
+    payment_account_name VARCHAR(255) NULL,
+    payment_account_no VARCHAR(150) NULL,
+    payment_bank_name VARCHAR(255) NULL,
+    payment_branch VARCHAR(255) NULL,
+    payment_iban VARCHAR(150) NULL,
+    payment_swift_code VARCHAR(100) NULL,
+    payment_accounts_email VARCHAR(255) NULL,
+    updated_by INT NULL,
+    updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_inv_print_company (company_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

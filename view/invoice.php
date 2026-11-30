@@ -393,6 +393,8 @@ div.dt-container div.dt-search input {
 
  <!--Off Canvas for Diplsy The Quotation List -->
   <?php include('templates/invoice/invoice_list_modal.php'); ?>
+  <?php include('templates/invoice/invoice_terms_condition_modal.php'); ?>
+  <?php include('templates/invoice/invoice_settings_modal.php'); ?>
 
 <!--// Modal For Alart -->
 <!-- Modal -->
@@ -590,7 +592,8 @@ function initserviceload(element,selectedId = null) {
                         data-booking_ids="${item.booking_ids}"  
                         data-customer_code="${item.customer_code}"  
                         data-vehicle_model_id="${item.vehicle_model_id}"
-                        data-model_name="${item.model_name}">
+                        data-model_name="${item.model_name}"
+                        data-color="${item.vehicle_color || ''}">
                         ${item.value}
                     </option>
                 `);
@@ -611,9 +614,25 @@ function initserviceload(element,selectedId = null) {
     element.off('change').on('change', function() {
         let selected = $(this).find('option:selected');
         let row = $(this).closest('tr');
-        // Use parseFloat to ensure VAT is numeric
-        row.find('.from_datetime').val(selected.data('fromperiod') ||'');
+        let val = $(this).val();
+        row.find('.from_datetime').val(selected.data('fromperiod') || '');
         row.find('.to_datetime').val(selected.data('toperiod') || '');
+
+        let $presetWrap = row.find('.item-preset-wrap');
+        if (!val || val === '0') {
+            $presetWrap.addClass('d-none').empty();
+        } else {
+            let modelName = $.trim(selected.data('model_name') || '');
+            let color = $.trim(selected.data('color') || '');
+            let plate = $.trim(selected.data('vehicleno') || '');
+            let agr = $.trim(selected.text() || '');
+            let modelPart = modelName ? (color ? `${modelName} (${color})` : modelName) : 'Vehicle Rental';
+            let presetText = `${modelPart} | Plate: ${plate || '-'} | Agr: ${agr}`;
+            let $btn = $('<button type="button" class="btn btn-xs btn-outline-primary mt-1 text-start inv-item-preset-btn" style="font-size:11px; white-space:normal; line-height:1.25;"></button>')
+                .attr('data-preset', presetText)
+                .html(`<i class="ri-magic-line me-1"></i>Use: ${$('<div>').text(presetText).html()}`);
+            $presetWrap.removeClass('d-none').empty().append($btn);
+        }
     });
 }
 
@@ -739,9 +758,8 @@ $(document).on('blur','.to_datetime',function(){
                     </div>
                 </td>
                 <td>
-                    <input type="text" class="ledger_item form-control form-control-sm watch-field" style="text-align: left;">
-                  
-              
+                    <input type="text" class="ledger_item form-control form-control-sm watch-field" style="text-align: left;" placeholder="Type item description...">
+                    <div class="item-preset-wrap d-none"></div>
                 </td>
                 
                 <td>
@@ -780,13 +798,17 @@ $(document).on('blur','.to_datetime',function(){
             $('#itemTable tbody').append(row);
              let lastRow = $('#itemTable tbody tr:last');
 
-                initLedgerAutocomplete(lastRow.find('.ledger_item'));
                 initserviceload(lastRow.find('.service'));
                 
                 renumberRows();
             $('#itemTable tbody tr:last .service').focus();
         }
  
+$(document).on('click', '.inv-item-preset-btn', function () {
+    const preset = $(this).attr('data-preset') || '';
+    $(this).closest('tr').find('.ledger_item').val(preset).trigger('change').focus();
+});
+
 $(document).on('change', '.service', function () {
 
     let serviceId = $(this).val();
@@ -1109,7 +1131,9 @@ $('#selectCustomerFromSelect2').select2({
                     customer_email: item.customer_email,
                     customer_code: item.customer_code,
                     customer_attn: item.customer_attn,
-                    customer_cr_cpr: item.customer_cr_cpr
+                    customer_cr_cpr: item.customer_cr_cpr,
+                    customer_type: item.customer_type || '',
+                    account_name: item.account_name || ''
                 }))
             };
         }
@@ -1121,10 +1145,11 @@ $('#selectCustomerFromSelect2').select2({
 
 function formatCustomer(customer) {
     if (!customer.id) return customer.text;
-
+    const acct = customer.account_name || customer.customer_type || '';
     return $(`
         <div>
-            <strong>${customer.customer_name} | ${customer.customer_mobile} | ${customer.customer_cr_cpr}</strong>
+            <strong>${customer.customer_name}</strong> | ${customer.customer_mobile || '-'} | ${customer.customer_cr_cpr || '-'}
+            ${acct ? `<span class="badge bg-label-primary ms-1">${acct}</span>` : ''}
         </div>
     `);
 }
@@ -1138,13 +1163,20 @@ function formatCustomerSelection(customer) {
 
 $('#selectCustomerFromSelect2').on('select2:select', function (e) {
     let data = e.params.data;
+    const custType = data.customer_type || 'Individual';
+    const acctType = data.account_name || data.customer_type || 'Standard';
     $('#customer_code').val(data.customer_code);
+    $('#customer_code_display').val(data.customer_code || '');
+    $('#customer_type').val(custType);
+    $('#customer_type_badge').text(custType);
+    $('#customer_account_type').val(acctType);
+    $('#customer_account_badge').text(acctType);
     $('#customer_name').val(data.customer_name);
     $('#customer_phone').val(data.customer_mobile);
     $('#customer_email').val(data.customer_email);
     $('#customer_cpr_cr').val(data.customer_cr_cpr);
     $('#customer_address').val(data.customer_address);
-    $('#quotation_attention').val(data.customer_attn);
+    $('#invoice_attention').val(data.customer_attn);
     
     $('#itemTable tbody tr').each(function() {
         initserviceload($(this).find('.service'), $(this).find('.service').val());
@@ -1155,11 +1187,16 @@ $('#selectCustomerFromSelect2').on('select2:select', function (e) {
 $('#selectCustomerFromSelect2').on('select2:clear', function () {
     $('#customer_name').val('');
     $('#customer_code').val('');
+    $('#customer_code_display').val('');
+    $('#customer_type').val('');
+    $('#customer_type_badge').text('-');
+    $('#customer_account_type').val('');
+    $('#customer_account_badge').text('-');
     $('#customer_phone').val('');
     $('#customer_email').val('');
     $('#customer_cpr_cr').val('');
     $('#customer_address').val('');
-    $('#quotation_attention').val('');
+    $('#invoice_attention').val('');
     
 }); 
 
@@ -1414,6 +1451,7 @@ function(response) {
     $('#company_id').val(q.company_id).trigger('change');
 
     $('#invoiceNumber').text(q.invoice_no);
+    $('#btnPrintInvoice').removeClass('d-none').data('ref', q.invoice_no).data('id', q.id);
     $('#invoice_date').val(q.invoice_date);
     $('#invoice_due_date').val(q.invoice_due_date);
     
@@ -1421,6 +1459,13 @@ function(response) {
     $('#selectCustomerFromSelect2').append(option).trigger('change');
 
     $('input[name=customer_code]').val(q.customer_code);
+    $('#customer_code_display').val(q.customer_code || '');
+    const qCustType = q.customer_type || 'Individual';
+    const qAcct = q.customer_account_type || 'Standard';
+    $('#customer_type').val(qCustType);
+    $('#customer_type_badge').text(qCustType);
+    $('#customer_account_type').val(qAcct);
+    $('#customer_account_badge').text(qAcct);
     $('input[name=customer_phone]').val(q.customer_phone);
     $('input[name=customer_email]').val(q.customer_email);
     $('input[name=customer_cpr_cr]').val(q.customer_cpr_cr);
@@ -1429,9 +1474,12 @@ function(response) {
     $('input[name=total_discount]').val(q.total_discount);
     
     $('input[name=invoice_attention]').val(q.attention);
-    $('#transaction_no').val(q.lpo_number);
-    $('#lpo_no').val(q.trn_no);
-    $('#qtn_ref_no').val(q.quotation_ref_no);
+    $('#transaction_no').val(q.trn_no || '');
+    $('#lpo_no').val(q.lpo_number || '');
+    $('#qtn_ref_no').val(q.quotation_ref_no || '');
+    if (window.invTermsBodyQuill) {
+        window.invTermsBodyQuill.clipboard.dangerouslyPasteHTML(q.terms || '');
+    }
     
     $('#itemTable tbody').empty();
 
@@ -1441,12 +1489,8 @@ function(response) {
     items.forEach(function(item) {
         addRow();
         let row = $('#itemTable tbody tr:last');
-       
-        // row.find('.vehicle_category_id').val(item.item_model_id);
-        // row.find('.vehicle_modal_pic').val(item.item_model_pic);
         initserviceload(row.find('.service'), item.contract_id);
-         row.find('.service').val(item.contract_id).trigger('change');
-       initLedgerAutocomplete(row.find('.ledger_item'),item.contract_id);
+        row.find('.service').val(item.contract_id).trigger('change');
        
         row.find('.ledger_item').val(item.item_name);
         row.find('.from_datetime').val(item.period_from).trigger('change');
@@ -1599,6 +1643,8 @@ function saveInvoice(action_type){
         customer_phone: $('input[name=customer_phone]').val(),
         customer_email: $('input[name=customer_email]').val(),
         customer_cpr_cr: $('input[name=customer_cpr_cr]').val(),
+        customer_type: $('#customer_type').val(),
+        customer_account_type: $('#customer_account_type').val(),
         customer_address: $('textarea[name=customer_address]').val(),
         invoice_date: $('#invoice_date').val(),
         invoice_due_date: $('#invoice_due_date').val(),
@@ -1616,6 +1662,7 @@ function saveInvoice(action_type){
         transaction_no : $('#transaction_no').val(),
         lpo_no : $('#lpo_no').val(),
         qtn_ref_no : $('#qtn_ref_no').val(),
+        termsContentValue : window.invTermsBodyQuill ? window.invTermsBodyQuill.root.innerHTML : '',
         action : 'SaveInvocie'
     };
      $.post('/InvoiceController', data)
@@ -1756,10 +1803,10 @@ $('#printLogo').on('change', function () {
 
 
     $('#openInvoice, #MenuListOfInvoices').click(function () {
-        //   $('#from_date_filter').val('');
-        //   $('#to_date_filter').val('');
-           openInvoiceCanvas('No');
-            
+        const y = new Date().getFullYear();
+        if (!$('#from_date_filter').val()) $('#from_date_filter').val(`${y}-01-01`);
+        if (!$('#to_date_filter').val()) $('#to_date_filter').val(`${y}-12-31`);
+        openInvoiceCanvas('No');
     });
     
     
@@ -2013,6 +2060,59 @@ function loadHeads(selectedName = null) {
         'json'
     );
 }
+function renderLedgerDescriptionCell(r) {
+    let out = '';
+    if (r.agreement_no) {
+        out += `<div class="small fw-semibold text-primary"><i class="ri-links-line me-1"></i>Agreement No.: ${r.agreement_no}</div>`;
+    }
+    const refText = r.ref_no || '-';
+    out += `<div class="fw-bold small">${refText}${r.cheque_date ? `<span class="text-info fw-normal ms-2" style="font-size:11px">(${moment(r.cheque_date).format('DD-MM-YYYY')})</span>` : ''}</div>`;
+    if (r.bank_name) {
+        out += `<div style="font-size:10px" class="text-primary"><i class="ri-bank-line me-1"></i>From: ${r.bank_name} ${r.account_no ? '(' + r.account_no + ')' : ''}</div>`;
+    }
+    if (r.company_bank_name) {
+        out += `<div style="font-size:10px" class="text-success"><i class="ri-bank-fill me-1"></i>To: ${r.company_bank_name} ${r.company_account_no ? '(' + r.company_account_no + ')' : ''}</div>`;
+    }
+    if (r.cheque_status === 'Collected' && r.collected_at) {
+        out += `<div style="font-size:10px" class="text-success fw-medium"><i class="ri-checkbox-circle-line me-1"></i>Collected: ${moment(r.collected_at).format('DD-MM-YYYY')}</div>`;
+    }
+    if (r.booking_no) {
+        out += `<div style="font-size:10px" class="text-muted"><i class="ri-bookmark-line me-1"></i>Booking Ref: ${r.booking_no}</div>`;
+    }
+    if (r.quotation_no) {
+        out += `<div style="font-size:10px" class="text-muted"><i class="ri-file-list-line me-1"></i>Qtn Ref No: ${r.quotation_no}</div>`;
+    }
+    if (r.description) {
+        out += `<div style="font-size:11px" class="text-dark"><i class="ri-file-list-line me-1"></i>${r.description}</div>`;
+    }
+    if (parseFloat(r.credit || 0) > 0) {
+        let recNo = $.trim(r.receipt_no || r.cashmemo_no || '');
+        if (!recNo && r.ref_no && /(CM|REC)/i.test(String(r.ref_no))) {
+            recNo = $.trim(r.ref_no);
+        }
+        if (!recNo && r.description) {
+            const m = String(r.description).match(/([A-Z]{2,5}\/\d{4}\/(?:CM|REC)\/\d+)/i);
+            if (m) recNo = m[1];
+        }
+        if (recNo) {
+            out += `<div class="mt-1"><button type="button" class="btn btn-xs btn-outline-success py-0 px-1 inv-ledger-print-receipt" data-receipt="${$('<div>').text(recNo).html()}" title="Print Receipt / Cash Memo"><i class="ri-printer-line me-1"></i>Print ${$('<div>').text(recNo).html()}</button></div>`;
+        }
+    }
+    return out;
+}
+
+$(document).on('click', '.inv-ledger-print-receipt', function() {
+    const recNo = $(this).data('receipt');
+    if (!recNo) return;
+    fetch('/controller/ajax_encrypt_contract.php?contract_no=' + encodeURIComponent(recNo))
+        .then(r => r.text())
+        .then(token => {
+            if (token && token.trim()) {
+                window.open('/CashMemoPrint?token=' + encodeURIComponent(token.trim()), '_blank');
+            }
+        });
+});
+
 function refreshLedger(code) {
             if ($.fn.DataTable.isDataTable('#tblLedger')) {
                 $('#tblLedger').DataTable().destroy();
@@ -2045,53 +2145,7 @@ function refreshLedger(code) {
                     },
                     { 
                         data: null, 
-                        render: r => {
-                            let out = '';
-                            
-                            // Top Line: Ref / Check No and Cheque Date
-                            out += `<div class="fw-bold">
-                                ${r.ref_no || '-'}
-                                ${r.cheque_date ? `<span class="text-info fw-normal ms-2" style="font-size:11px">(${moment(r.cheque_date).format('DD-MM-YYYY')})</span>` : ''}
-                            </div>`;
-
-                            // Bank Details
-                            if(r.bank_name) {
-                                out += `<div style="font-size:10px" class="text-primary"><i class="ri-bank-line me-1"></i>From: ${r.bank_name} ${r.account_no ? '('+r.account_no+')' : ''}</div>`;
-                            }
-                            if(r.company_bank_name) {
-                                out += `<div style="font-size:10px" class="text-success"><i class="ri-bank-fill me-1"></i>To: ${r.company_bank_name} ${r.company_account_no ? '('+r.company_account_no+')' : ''}</div>`;
-                            }
-                            
-                            // Collection Details
-                            if(r.cheque_status === 'Collected' && r.collected_at) {
-                                out += `<div style="font-size:10px" class="text-success fw-medium"><i class="ri-checkbox-circle-line me-1"></i>Collected: ${moment(r.collected_at).format('DD-MM-YYYY')}</div>`;
-                            }
-
-                            // References (Quotation/Booking)
-                            if(r.quotation_no || r.booking_no || r.agreement_no) {
-                               
-                                out += `<div style="font-size:10px" class="text-muted">`;
-
-                                    if (r.agreement_no) {
-                                        out += `<div><i class="ri-links-line me-1"></i>Agreement No.: ${r.agreement_no}</div>`;
-                                    }
-                                    
-                                    if (r.booking_no) {
-                                        out += `<div><i class="ri-bookmark-line me-1"></i>Booking Ref: ${r.booking_no}</div>`;
-                                    }
-                                    
-                                    if (r.quotation_no) {
-                                        out += `<div><i class="ri-file-list-line me-1"></i>Qtn Ref No: ${r.quotation_no}</div>`;
-                                    }
-                                    if (r.description) {
-                                        out += `<div><i class="ri-file-list-line me-1"></i>Des: ${r.description}</div>`;
-                                    }
-                                    
-                                    out += `</div>`;
-                            }
-                            
-                            return out;
-                        }
+                        render: r => renderLedgerDescriptionCell(r)
                     },
                     { data: 'debit', className: 'text-end text-danger', render: v => v > 0 ? parseFloat(v).toFixed(3) : '-' },
                     { data: 'credit', className: 'text-end text-success', render: v => v > 0 ? parseFloat(v).toFixed(3) : '-' },
@@ -2099,41 +2153,13 @@ function refreshLedger(code) {
                         data: 'running_balance', 
                         className: 'text-end fw-bold', 
                         render: v => `<span class="${v >= 0 ? 'text-primary' : 'text-danger'}">${v.toFixed(3)}</span>`
-                    },
-                    {
-                        data: 'ids',
-                        render: (id, type, row) => {
-                            const isAdmin = userRole.toLowerCase().includes('admin');
-                            const isToday = moment(row.created_at).format('YYYY-MM-DD') === todayStr;
-                            const canModify = true; // Enabled for all users as requested
-                            
-                            if(!canModify) return '';
-
-                            let btns = `<div class="d-flex gap-1">
-                                <button type="button" class="btn btn-icon-square  btn-icon text-primary btn-edit" data-id="${id}" title="Edit"><span class="ri ri-edit-line ri-xl"></span></button>
-                                <button type="button" class="btn btn-icon-square  btn-icon text-danger btn-delete" data-id="${id}" title="Delete"><span class="ri ri-delete-bin-line ri-xl"></span></button>`;
-                            
-                            if (row.payment_method === 'Cheque') {
-                                if (row.cheque_status === 'Pending') {
-                                    btns += `
-                                        <button class="btn btn-icon-square  btn-icon text-success btn-status-main" data-id="${id}" data-status="Collected" title="Collect Cheque"><span class="ri ri-check-line ri-xl"></span></button>
-                                        <button class="btn btn-icon-square  btn-icon text-warning btn-status-main" data-id="${id}" data-status="Bounced" title="Bounce Cheque"><span class="ri ri-close-line ri-xl"></span></button>
-                                    `;
-                                } else {
-                                    btns += `<button class="btn btn-icon-square  btn-icon text-secondary btn-status-main" data-id="${id}" data-status="Pending" title="Revoke Status"><span class="ri ri-refresh-line ri-xl"></span></button>`;
-                                }
-                            }
-                            
-                            btns += `</div>`;
-                            return btns;
-                        }
                     }
                 ],
                 createdRow: function(row, data) {
                     if (data.cheque_status === 'Collected') $(row).addClass('row-collected');
                     else if (data.cheque_status === 'Bounced') $(row).addClass('row-bounced');
                 },
-                order: [[0, 'asc'], [5, 'asc']], // Sort by date then by id
+                order: [[0, 'asc']],
                 dom: '<"row"<"col-sm-12 col-md-6"l><"col-sm-12 col-md-6 d-flex justify-content-center justify-content-md-end"f>>t<"row"<"col-sm-12 col-md-6"i><"col-sm-12 col-md-6"p>>',
                 pageLength: 25
             });
@@ -2728,53 +2754,7 @@ function refreshCustomerLedger(code) {
                     },
                     { 
                         data: null, 
-                        render: r => {
-                            let out = '';
-                            
-                            // Top Line: Ref / Check No and Cheque Date
-                            out += `<div class="fw-bold">
-                                ${r.ref_no || '-'}
-                                ${r.cheque_date ? `<span class="text-info fw-normal ms-2" style="font-size:11px">(${moment(r.cheque_date).format('DD-MM-YYYY')})</span>` : ''}
-                            </div>`;
-
-                            // Bank Details
-                            if(r.bank_name) {
-                                out += `<div style="font-size:10px" class="text-primary"><i class="ri-bank-line me-1"></i>From: ${r.bank_name} ${r.account_no ? '('+r.account_no+')' : ''}</div>`;
-                            }
-                            if(r.company_bank_name) {
-                                out += `<div style="font-size:10px" class="text-success"><i class="ri-bank-fill me-1"></i>To: ${r.company_bank_name} ${r.company_account_no ? '('+r.company_account_no+')' : ''}</div>`;
-                            }
-                            
-                            // Collection Details
-                            if(r.cheque_status === 'Collected' && r.collected_at) {
-                                out += `<div style="font-size:10px" class="text-success fw-medium"><i class="ri-checkbox-circle-line me-1"></i>Collected: ${moment(r.collected_at).format('DD-MM-YYYY')}</div>`;
-                            }
-
-                            // References (Quotation/Booking)
-                            if(r.quotation_no || r.booking_no || r.agreement_no) {
-                               
-                                out += `<div style="font-size:10px" class="text-muted">`;
-
-                                    if (r.agreement_no) {
-                                        out += `<div><i class="ri-links-line me-1"></i>Agreement No.: ${r.agreement_no}</div>`;
-                                    }
-                                    
-                                    if (r.booking_no) {
-                                        out += `<div><i class="ri-bookmark-line me-1"></i>Booking Ref: ${r.booking_no}</div>`;
-                                    }
-                                    
-                                    if (r.quotation_no) {
-                                        out += `<div><i class="ri-file-list-line me-1"></i>Qtn Ref No: ${r.quotation_no}</div>`;
-                                    }
-                                    if (r.description) {
-                                        out += `<div><i class="ri-file-list-line me-1"></i>Des: ${r.description}</div>`;
-                                    }
-                                    
-                                    out += `</div>`;
-                            }
-                            
-                            return out;
-                        }
+                        render: r => renderLedgerDescriptionCell(r)
                     },
                     { data: 'debit', className: 'text-end text-danger', render: v => v > 0 ? parseFloat(v).toFixed(3) : '-' },
                     { data: 'credit', className: 'text-end text-success', render: v => v > 0 ? parseFloat(v).toFixed(3) : '-' },
@@ -2794,6 +2774,309 @@ function refreshCustomerLedger(code) {
             });
         }
 
+
+    // =====================================================
+    // Invoice Company Badge, Print Button, Terms & Settings
+    // =====================================================
+    function updateInvCompanyBadge() {
+        const $opt = $('#company_id option:selected');
+        const name = $.trim($opt.data('name') || $opt.text() || '');
+        if ($('#company_id').val() && name) {
+            $('#invCompanyBadge').text(name).show();
+        } else {
+            $('#invCompanyBadge').hide();
+        }
+    }
+
+    function loadDefaultInvoiceTerms(companyId) {
+        if ($('#invoice_id').val()) return;
+        $.post('/InvoiceController', { action: 'GetDefaultInvoiceTerms', company_id: companyId || $('#company_id').val() || 1 }, function(res) {
+            const d = typeof res === 'string' ? JSON.parse(res) : res;
+            if (d && d.status && window.invTermsBodyQuill) {
+                window.invTermsBodyQuill.clipboard.dangerouslyPasteHTML(d.terms || '');
+            }
+        });
+    }
+
+    if (typeof Quill !== 'undefined') {
+        const invToolbar = [
+            [{ font: [] }, { size: [] }],
+            ['bold', 'italic', 'underline', 'strike'],
+            [{ color: [] }, { background: [] }],
+            [{ list: 'ordered' }, { list: 'bullet' }],
+            ['clean']
+        ];
+        if (document.getElementById('full-editor-invoice-terms')) {
+            window.invTermsBodyQuill = new Quill('#full-editor-invoice-terms', {
+                placeholder: 'Enter Invoice Terms & Conditions...',
+                modules: { toolbar: invToolbar },
+                theme: 'snow'
+            });
+        }
+        if (document.getElementById('full-editor-inv-terms-modal')) {
+            window.invTermsModalQuill = new Quill('#full-editor-inv-terms-modal', {
+                placeholder: 'Write Terms & Conditions template...',
+                modules: { toolbar: invToolbar },
+                theme: 'snow'
+            });
+        }
+    }
+
+    updateInvCompanyBadge();
+    loadDefaultInvoiceTerms($('#company_id').val());
+
+    $('#company_id').on('change', function() {
+        updateInvCompanyBadge();
+        loadDefaultInvoiceTerms($(this).val());
+    });
+
+    $(document).on('click', '#btnPrintInvoice', function() {
+        const ref = $.trim($('#invoice_number').val() || $(this).data('ref') || '');
+        if (!ref) return;
+        fetch('/controller/ajax_encrypt_contract.php?contract_no=' + encodeURIComponent(ref))
+            .then(r => r.text())
+            .then(token => {
+                if (!token) { Swal.fire('Error', 'Encryption failed.', 'error'); return; }
+                window.open('/InvoicePrint?token=' + encodeURIComponent(token), '_blank');
+            });
+    });
+
+    // Invoice Terms Configurator
+    function loadInvTermsTable() {
+        const compId = $('#company_id').val() || 1;
+        $.post('/InvoiceController', { action: 'GetInvoiceTermsList', company_id: compId }, function(res) {
+            const d = typeof res === 'string' ? JSON.parse(res) : res;
+            const rows = (d && d.data) ? d.data : [];
+            const $tb = $('#invTermsTable tbody').empty();
+            if (!rows.length) {
+                $tb.append('<tr><td colspan="2" class="text-center text-muted small py-3">No templates yet. Create one on the right.</td></tr>');
+                return;
+            }
+            rows.forEach(r => {
+                const isDef = parseInt(r.is_default || 0, 10) === 1;
+                const badge = isDef ? '<span class="badge bg-label-success ms-1">Default</span>' : '';
+                const tr = $('<tr></tr>');
+                tr.append(`<td><div class="fw-semibold small">${$('<div>').text(r.t_c_name).html()}${badge}</div></td>`);
+                const $acts = $('<td class="text-center text-nowrap"></td>');
+                $acts.append($('<button type="button" class="btn btn-xs btn-outline-primary me-1 btn-inv-tc-apply" title="Apply to Invoice"><i class="ri-check-line"></i></button>').data('row', r));
+                $acts.append($('<button type="button" class="btn btn-xs btn-outline-success me-1 btn-inv-tc-default" title="Set Default"><i class="ri-star-line"></i></button>').data('row', r));
+                $acts.append($('<button type="button" class="btn btn-xs btn-outline-secondary me-1 btn-inv-tc-edit" title="Edit"><i class="ri-edit-line"></i></button>').data('row', r));
+                $acts.append($('<button type="button" class="btn btn-xs btn-outline-danger btn-inv-tc-del" title="Delete"><i class="ri-delete-bin-line"></i></button>').data('row', r));
+                tr.append($acts);
+                $tb.append(tr);
+            });
+        });
+    }
+
+    function resetInvTermsEditor() {
+        $('#inv_terms_edit_id').val('');
+        $('#inv_terms_name').val('');
+        if (window.invTermsModalQuill) window.invTermsModalQuill.setContents([]);
+        $('#invTermsAlert').addClass('d-none');
+    }
+
+    $(document).on('click', '#btn_open_inv_terms_modal', function() {
+        resetInvTermsEditor();
+        loadInvTermsTable();
+        $('#invoiceTermsModal').modal('show');
+    });
+
+    $(document).on('click', '#btnNewInvTermsTemplate', function() {
+        resetInvTermsEditor();
+        $('#inv_terms_name').focus();
+    });
+
+    $(document).on('click', '#btnSaveInvTermsTemplate', function() {
+        const tName = $.trim($('#inv_terms_name').val());
+        const tBody = window.invTermsModalQuill ? window.invTermsModalQuill.root.innerHTML : '';
+        if (!tName) {
+            $('#invTermsAlert').removeClass('d-none alert-success').addClass('alert-warning').text('Please enter a Template Name.');
+            return;
+        }
+        $.post('/InvoiceController', {
+            action: 'SaveInvoiceTerms',
+            id: $('#inv_terms_edit_id').val(),
+            company_id: $('#company_id').val() || 1,
+            t_c_name: tName,
+            terms_condition: tBody
+        }, function(res) {
+            const d = typeof res === 'string' ? JSON.parse(res) : res;
+            if (d && d.status) {
+                $('#invTermsAlert').removeClass('d-none alert-warning alert-danger').addClass('alert-success').text(d.message || 'Saved.');
+                resetInvTermsEditor();
+                loadInvTermsTable();
+            } else {
+                $('#invTermsAlert').removeClass('d-none alert-success').addClass('alert-danger').text((d && d.message) || 'Failed to save.');
+            }
+        });
+    });
+
+    $(document).on('click', '#btnInsertInvTermsToInvoice', function() {
+        if (window.invTermsModalQuill && window.invTermsBodyQuill) {
+            window.invTermsBodyQuill.clipboard.dangerouslyPasteHTML(window.invTermsModalQuill.root.innerHTML || '');
+        }
+        $('#invoiceTermsModal').modal('hide');
+    });
+
+    $(document).on('click', '.btn-inv-tc-apply', function() {
+        const r = $(this).data('row');
+        if (r && window.invTermsBodyQuill) {
+            window.invTermsBodyQuill.clipboard.dangerouslyPasteHTML(r.terms_condition || '');
+            $('#invoiceTermsModal').modal('hide');
+        }
+    });
+
+    $(document).on('click', '.btn-inv-tc-edit', function() {
+        const r = $(this).data('row');
+        if (!r) return;
+        $('#inv_terms_edit_id').val(r.ids);
+        $('#inv_terms_name').val(r.t_c_name);
+        if (window.invTermsModalQuill) {
+            window.invTermsModalQuill.clipboard.dangerouslyPasteHTML(r.terms_condition || '');
+        }
+    });
+
+    $(document).on('click', '.btn-inv-tc-default', function() {
+        const r = $(this).data('row');
+        if (!r) return;
+        $.post('/InvoiceController', { action: 'SetDefaultInvoiceTerms', id: r.ids, company_id: $('#company_id').val() || 1 }, function(res) {
+            const d = typeof res === 'string' ? JSON.parse(res) : res;
+            if (d && d.status) {
+                $('#invTermsAlert').removeClass('d-none alert-warning alert-danger').addClass('alert-success').text(d.message || 'Default updated.');
+                loadInvTermsTable();
+            }
+        });
+    });
+
+    $(document).on('click', '.btn-inv-tc-del', function() {
+        const r = $(this).data('row');
+        if (!r) return;
+        $.post('/InvoiceController', { action: 'DeleteInvoiceTerms', id: r.ids }, function() {
+            loadInvTermsTable();
+        });
+    });
+
+    // Invoice Settings Modal (Seal, Signature & Payment Details)
+    function loadInvoiceSettingsModal(companyId) {
+        $('#invSettingsAlert').addClass('d-none');
+        $('#is_seal_file').val('');
+        $('#is_signature_file').val('');
+        $.post('/InvoiceController', { action: 'GetInvoiceSettings', company_id: companyId || 1 }, function(res) {
+            const parsed = typeof res === 'string' ? JSON.parse(res) : res;
+            const d = (parsed && parsed.data) ? parsed.data : {};
+            if (d.seal_rel_path) {
+                const rel = String(d.seal_rel_path).replace(/^\/+/, '');
+                $('#is_seal_preview').attr('src', '/' + rel + '?t=' + Date.now()).removeClass('d-none');
+                $('#is_seal_placeholder').addClass('d-none');
+                $('#is_btn_remove_seal').removeClass('d-none');
+            } else {
+                $('#is_seal_preview').attr('src', '').addClass('d-none');
+                $('#is_seal_placeholder').removeClass('d-none');
+                $('#is_btn_remove_seal').addClass('d-none');
+            }
+            if (d.signature_rel_path) {
+                const sigRel = String(d.signature_rel_path).replace(/^\/+/, '');
+                $('#is_signature_preview').attr('src', '/' + sigRel + '?t=' + Date.now()).removeClass('d-none');
+                $('#is_signature_placeholder').addClass('d-none');
+                $('#is_btn_remove_signature').removeClass('d-none');
+            } else {
+                $('#is_signature_preview').attr('src', '').addClass('d-none');
+                $('#is_signature_placeholder').removeClass('d-none');
+                $('#is_btn_remove_signature').addClass('d-none');
+            }
+            $('#is_payment_account_name').val(d.payment_account_name || '');
+            $('#is_payment_account_no').val(d.payment_account_no || '');
+            $('#is_payment_bank_name').val(d.payment_bank_name || '');
+            $('#is_payment_branch').val(d.payment_branch || '');
+            $('#is_payment_iban').val(d.payment_iban || '');
+            $('#is_payment_swift_code').val(d.payment_swift_code || '');
+            $('#is_payment_accounts_email').val(d.payment_accounts_email || '');
+        });
+    }
+
+    $(document).on('click', '#btnOpenInvoiceSettings', function() {
+        const $sel = $('#is_company_id').empty();
+        $('#company_id option').each(function() {
+            const v = $(this).val();
+            if (v !== '') $sel.append(`<option value="${v}">${$(this).text()}</option>`);
+        });
+        const activeComp = $('#company_id').val() || $sel.find('option:first').val() || '1';
+        $sel.val(activeComp);
+        loadInvoiceSettingsModal(activeComp);
+        $('#invoiceSettingsModal').modal('show');
+    });
+
+    $(document).on('change', '#is_company_id', function() {
+        loadInvoiceSettingsModal($(this).val());
+    });
+
+    $(document).on('change', '#is_seal_file', function() {
+        if (this.files && this.files[0]) {
+            const r = new FileReader();
+            r.onload = e => { $('#is_seal_preview').attr('src', e.target.result).removeClass('d-none'); $('#is_seal_placeholder').addClass('d-none'); };
+            r.readAsDataURL(this.files[0]);
+        }
+    });
+
+    $(document).on('change', '#is_signature_file', function() {
+        if (this.files && this.files[0]) {
+            const r = new FileReader();
+            r.onload = e => { $('#is_signature_preview').attr('src', e.target.result).removeClass('d-none'); $('#is_signature_placeholder').addClass('d-none'); };
+            r.readAsDataURL(this.files[0]);
+        }
+    });
+
+    $(document).on('click', '#is_btn_save', function() {
+        const fd = new FormData();
+        fd.append('action', 'SaveInvoiceSettings');
+        fd.append('company_id', $('#is_company_id').val() || '1');
+        const sealInput = document.getElementById('is_seal_file');
+        const sigInput = document.getElementById('is_signature_file');
+        if (sealInput && sealInput.files && sealInput.files[0]) fd.append('seal_file', sealInput.files[0]);
+        if (sigInput && sigInput.files && sigInput.files[0]) fd.append('signature_file', sigInput.files[0]);
+        fd.append('payment_account_name', $('#is_payment_account_name').val());
+        fd.append('payment_account_no', $('#is_payment_account_no').val());
+        fd.append('payment_bank_name', $('#is_payment_bank_name').val());
+        fd.append('payment_branch', $('#is_payment_branch').val());
+        fd.append('payment_iban', $('#is_payment_iban').val());
+        fd.append('payment_swift_code', $('#is_payment_swift_code').val());
+        fd.append('payment_accounts_email', $('#is_payment_accounts_email').val());
+
+        const $btn = $(this).prop('disabled', true);
+        fetch('/InvoiceController', { method: 'POST', body: fd })
+            .then(r => r.json())
+            .then(res => {
+                $btn.prop('disabled', false);
+                if (res && res.status === 'success') {
+                    $('#invSettingsAlert').removeClass('d-none alert-warning alert-danger').addClass('alert-success').text(res.message || 'Invoice Settings saved.');
+                    loadInvoiceSettingsModal($('#is_company_id').val());
+                } else {
+                    $('#invSettingsAlert').removeClass('d-none alert-success').addClass('alert-danger').text((res && res.message) || 'Failed to save.');
+                }
+            })
+            .catch(() => {
+                $btn.prop('disabled', false);
+                $('#invSettingsAlert').removeClass('d-none alert-success').addClass('alert-danger').text('Network error saving settings.');
+            });
+    });
+
+    function removeInvSettingAsset(type) {
+        const fd = new FormData();
+        fd.append('action', 'RemoveInvoiceSettingAsset');
+        fd.append('type', type);
+        fd.append('company_id', $('#is_company_id').val() || '1');
+        fetch('/InvoiceController', { method: 'POST', body: fd })
+            .then(r => r.json())
+            .then(res => {
+                if (res && res.status === 'success') {
+                    $('#invSettingsAlert').removeClass('d-none alert-warning alert-danger').addClass('alert-success').text(res.message || 'Removed.');
+                    loadInvoiceSettingsModal($('#is_company_id').val());
+                }
+            });
+    }
+
+    $(document).on('click', '#is_btn_remove_seal', function() { removeInvSettingAsset('seal'); });
+    $(document).on('click', '#is_btn_remove_signature', function() { removeInvSettingAsset('signature'); });
 
 });// CLose of Jquery
 

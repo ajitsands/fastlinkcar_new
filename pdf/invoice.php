@@ -173,21 +173,75 @@ class AA_TaxInvoice_PDF extends TCPDF {
 $pdf = new AA_TaxInvoice_PDF('P', PDF_UNIT, PDF_PAGE_FORMAT, true, 'UTF-8', false);
 $pdf->SetCreator(PDF_CREATOR);
 $pdf->SetTitle('Tax Invoice ' . $data['invoice_no']);
-$pdf->SetFooterMargin(25);
-// Set margins
-$pdf->SetMargins(8, 10, 8);
-$pdf->SetAutoPageBreak(TRUE, 15);
+$pdf->SetFooterMargin(18);
+// Set 10 mm left/right margins (190 mm usable width) and compact vertical spacing
+$pdf->SetMargins(10, 8, 10);
+$pdf->SetAutoPageBreak(TRUE, 18);
+$pdf->setHtmlVSpace([
+    'p'   => [0 => ['h' => 1, 'n' => 1], 1 => ['h' => 1, 'n' => 1]],
+    'div' => [0 => ['h' => 0.5, 'n' => 1], 1 => ['h' => 0.5, 'n' => 1]],
+    'ul'  => [0 => ['h' => 1, 'n' => 1], 1 => ['h' => 1, 'n' => 1]],
+    'ol'  => [0 => ['h' => 1, 'n' => 1], 1 => ['h' => 1, 'n' => 1]],
+    'li'  => [0 => ['h' => 0.5, 'n' => 1], 1 => ['h' => 0.5, 'n' => 1]],
+]);
 $pdf->AddPage();
 
 // Set font to DejaVuSans for dual English/Arabic support
 $pdf->SetFont('dejavusans', '', 8);
 
-// Prepare Logo & Print Settings Data
+// Prepare Logo & Print Settings Data (Header/Footer/Accent only)
 require_once __DIR__ . '/print_settings_helper.php';
 $printSettings = getPrintSettings($mysqli ?? null, $data['company_id'] ?? null);
 $logo_base64 = !empty($printSettings['show_logo']) ? ($printSettings['logo_base64'] ?? '') : '';
-$logo_width = (int)($printSettings['logo_width'] ?? 150);
+$logo_width = (int)($printSettings['logo_width'] ?? 140);
 $printAccent = $printSettings['accent_color'] ?? '#1b3d94';
+
+// Fetch Invoice-specific Settings (Seal, Signature & Payment Details) without touching print_settings_helper.php
+$invCompId = !empty($data['company_id']) ? (int)$data['company_id'] : 1;
+$invCompName = !empty($data['c_company_name']) ? $data['c_company_name'] : ($printSettings['company_name'] ?? 'FASTLINK TRADING SERVICES Co W.L.L');
+$invSettings = [
+    'seal_signature_path'    => 'assets/img/logo_new/default_company_seal.png',
+    'signature_path'         => 'assets/img/logo_new/default_authorized_signature.png',
+    'payment_account_name'   => strtoupper($invCompName),
+    'payment_account_no'     => '0010 578804 001',
+    'payment_bank_name'      => 'AHLI UNITED BANK',
+    'payment_branch'         => 'SEEF DISTRICT',
+    'payment_iban'           => 'BH28AUBB00010578804001',
+    'payment_swift_code'     => 'AUBBB HBM',
+    'payment_accounts_email' => !empty($printSettings['header_email']) ? $printSettings['header_email'] : 'accounts@fastlinkcarrental.com',
+];
+if (!$sample_mode && $mysqli) {
+    $stInvSet = @$mysqli->prepare("SELECT * FROM tbl_invoice_print_settings WHERE company_id = ? LIMIT 1");
+    if ($stInvSet) {
+        $stInvSet->bind_param('i', $invCompId);
+        $stInvSet->execute();
+        $resInvSet = $stInvSet->get_result();
+        if ($resInvSet && ($rowInvSet = $resInvSet->fetch_assoc())) {
+            foreach ($invSettings as $k => $v) {
+                if ($k === 'seal_signature_path' || $k === 'signature_path') {
+                    if (array_key_exists($k, $rowInvSet) && $rowInvSet[$k] !== null) {
+                        $invSettings[$k] = $rowInvSet[$k];
+                    }
+                } elseif (!empty($rowInvSet[$k])) {
+                    $invSettings[$k] = $rowInvSet[$k];
+                }
+            }
+        }
+    }
+}
+
+$invTermsHtml = trim((string)($data['terms'] ?? ''));
+if ($invTermsHtml === '' && !$sample_mode && $mysqli) {
+    $stDefTc = @$mysqli->prepare("SELECT terms_condition FROM tbl_invoice_terms_condition WHERE company_id = ? AND is_default = 1 ORDER BY ids DESC LIMIT 1");
+    if ($stDefTc) {
+        $stDefTc->bind_param('i', $invCompId);
+        $stDefTc->execute();
+        $resDefTc = $stDefTc->get_result();
+        if ($resDefTc && ($rowDefTc = $resDefTc->fetch_assoc())) {
+            $invTermsHtml = trim((string)($rowDefTc['terms_condition'] ?? ''));
+        }
+    }
+}
 
 $html = '
 <style>
@@ -198,191 +252,230 @@ $html = '
     .text-left { text-align: left; }
     .bold { font-weight: bold; }
     .bg-dark { background-color: ' . $printAccent . '; color: #ffffff; }
-    .bg-light { background-color: #f9f9f9; color: ' . $printAccent . '; }
-    .bordered td, .bordered th { border: 1px solid #555555; }
-    .payment-table { border: 1px solid ' . $printAccent . '; }
-    .payment-table td { border-bottom: 1px solid #dddddd; }
+    .bg-light { background-color: #f4f7ff; color: ' . $printAccent . '; }
+    .bordered td, .bordered th { border: 1px solid #cbd5e1; }
+    .payment-table { border: 1px solid ' . $printAccent . '; color: #1e293b; }
+    .payment-table td { border: 1px solid #cbd5e1; color: #1e293b; }
 </style>
 
 <!-- MAIN HEADER -->
 <table cellpadding="1" border="0" width="100%">
     <tr>
-        <td width="55%" style="vertical-align: middle;">
-            ' . (!empty($logo_base64) ? '<img src="@' . $logo_base64 . '" width="' . $logo_width . '">' : '<b style="font-size: 15pt; color:' . $printAccent . ';">' . htmlspecialchars(strtoupper($printSettings['company_name'] ?? 'FAST LINK')) . '</b>') . '
+        <td width="52%" style="vertical-align: middle;">
+            ' . (!empty($logo_base64) ? '<img src="@' . $logo_base64 . '" width="' . $logo_width . '">' : '<b style="font-size: 14pt; color:' . $printAccent . ';">' . htmlspecialchars(strtoupper($printSettings['company_name'] ?? 'FAST LINK')) . '</b>') . '
         </td>
-        <td width="45%" align="right" style="vertical-align: top; font-size: 8pt; line-height: 1.35; color:#444444;">
-            <b style="font-size: 10pt; color:' . $printAccent . ';">' . htmlspecialchars(strtoupper($printSettings['company_name'] ?? 'FAST LINK')) . '</b><br>
+        <td width="48%" align="right" style="vertical-align: top; font-size: 7.5pt; line-height: 1.3; color:#334155;">
+            <b style="font-size: 9.5pt; color:' . $printAccent . ';">' . htmlspecialchars(strtoupper($printSettings['company_name'] ?? 'FAST LINK')) . '</b><br>
             ' . (!empty($printSettings['header_address']) ? nl2br(htmlspecialchars($printSettings['header_address'])) . '<br>' : '') . '
             ' . (!empty($printSettings['header_phone']) ? 'Tel: ' . htmlspecialchars($printSettings['header_phone']) . '<br>' : '') . '
             ' . (!empty($printSettings['header_email']) ? htmlspecialchars($printSettings['header_email']) . '<br>' : '') . '
-            ' . (!empty($printSettings['header_subtitle']) ? '<span class="bold" style="color:#000;">' . htmlspecialchars($printSettings['header_subtitle']) . '</span>' : '') . '
+            ' . (!empty($printSettings['header_subtitle']) ? '<span class="bold" style="color:#0f172a;">' . htmlspecialchars($printSettings['header_subtitle']) . '</span>' : '') . '
         </td>
     </tr>
 </table>
 
-<br>
-
 <!-- TAX INVOICE BANNER -->
-<table cellpadding="3" cellspacing="0" width="100%">
+<table cellpadding="3" cellspacing="0" width="100%" style="margin-top:4px;">
     <tr class="bg-dark">
-        <td class="text-center bold" style="font-size:9pt; letter-spacing:2px; line-height:1;">
+        <td class="text-center bold" style="font-size:9pt; letter-spacing:2px; line-height:1.1;">
             TAX INVOICE
         </td>
     </tr>
 </table>
 
-<br>
-
 <!-- CLIENT AND INVOICE METADATA -->
-<table cellpadding="2" border="0" width="100%" style="font-size: 8pt;">
+<table cellpadding="2" border="0" width="100%" style="font-size: 7.8pt; margin-top:4px;">
     <tr>
-        <!-- Client details -->
-        <td width="60%" style="vertical-align: top; line-height: 1.3;">
-            <span class="bold" style="font-size: 9pt;">M/S. ' . htmlspecialchars($data['customer_name']) . '</span><br>
-            ' . htmlspecialchars($data['customer_address']) . '<br>
+        <td width="58%" style="vertical-align: top; line-height: 1.3;">
+            <span class="bold" style="font-size: 8.8pt; color:#0f172a;">M/S. ' . htmlspecialchars($data['customer_name'] ?? '') . '</span><br>
+            ' . nl2br(htmlspecialchars($data['customer_address'] ?? '')) . '<br>
             <span class="bold">KINGDOM OF BAHRAIN</span><br>
-            <span class="bold">TRN: ' . htmlspecialchars($data['trn_no']) . '</span>
+            <span class="bold">TRN:</span> ' . htmlspecialchars($data['trn_no'] ?? '-') . '
         </td>
-        <!-- Invoice metadata -->
-        <td width="40%" style="vertical-align: top; line-height: 1.3;">
+        <td width="42%" style="vertical-align: top; line-height: 1.3;">
             <table cellpadding="1" border="0" width="100%">
                 <tr>
-                    <td width="40%" class="bold">Inv Date:</td>
-                    <td width="60%" class="text-right">' . htmlspecialchars(date('d-M-Y', strtotime($data['invoice_date']))) . '</td>
+                    <td width="38%" class="bold">Inv Date:</td>
+                    <td width="62%" class="text-right">' . (!empty($data['invoice_date']) ? htmlspecialchars(date('d-M-Y', strtotime($data['invoice_date']))) : '-') . '</td>
                 </tr>
                 <tr>
                     <td class="bold">Due Date:</td>
-                    <td class="text-right">' . htmlspecialchars(date('d-M-Y', strtotime($data['invoice_due_date']))) . '</td>
+                    <td class="text-right">' . (!empty($data['invoice_due_date']) ? htmlspecialchars(date('d-M-Y', strtotime($data['invoice_due_date']))) : '-') . '</td>
                 </tr>
                 <tr>
                     <td class="bold">Inv No.:</td>
-                    <td class="text-right bold" style="color:#1b3d94;">' . htmlspecialchars($data['invoice_no']) . '</td>
+                    <td class="text-right bold" style="color:' . $printAccent . ';">' . htmlspecialchars($data['invoice_no'] ?? '') . '</td>
                 </tr>
                 <tr>
                     <td class="bold">LPO NO:</td>
-                    <td class="text-right">' . htmlspecialchars($data['lpo_number']) . '</td>
+                    <td class="text-right">' . htmlspecialchars($data['lpo_number'] ?? '-') . '</td>
                 </tr>
             </table>
         </td>
     </tr>
 </table>
 
-<br>
-
-<!-- MAIN TAX GRID -->
-<table class="bordered" cellpadding="3" style="font-size: 7pt; border-collapse: collapse;">
+<!-- MAIN TAX GRID (Aligned with Invoice Editor) -->
+<table class="bordered" cellpadding="3" style="font-size: 7pt; border-collapse: collapse; margin-top:5px;">
 <thead>
 <tr class="bg-light bold text-center">
-    <th rowspan="1" width="4%">No</th>
-    <th rowspan="1" width="10%">Type of Car</th>
-    <th rowspan="1" width="12%">Agreement<br>No</th>
-    <th rowspan="1" width="9%">Vehicle No</th>
-    <th rowspan="1" width="11%">Service</th>
-    <th colspan="2" width="14%">Period</th>
-    <th rowspan="1" width="4%">Qty</th>
-    <th rowspan="1" width="7%">Unit Price<br>(BHD)</th>
-    <th rowspan="1" width="9%">Excl VAT<br>(BHD)</th>
-    <th rowspan="1" width="5%">VAT<br>%</th>
-    <th rowspan="1" width="6%">VAT<br>Amt</th>
-    <th rowspan="1" width="9%">Incl VAT<br>(BHD)</th>
+    <th width="4%">Sl</th>
+    <th width="18%">Agreement No</th>
+    <th width="25%">Item</th>
+    <th width="8%">From</th>
+    <th width="8%">To</th>
+    <th width="5%">Qty</th>
+    <th width="9%">Unit Price</th>
+    <th width="9%">Excl VAT</th>
+    <th width="5%">VAT%</th>
+    <th width="9%">Total (BHD)</th>
 </tr>
 </thead>
 <tbody>';
 
 foreach ($items as $index => $item) {
     $no = $index + 1;
-    $car_type = $item['model_name'] !== '' ? htmlspecialchars($item['model_name']) : '';
-    $agr_no = $item['agreement_no'] !== '' ? htmlspecialchars($item['agreement_no']) : '';
-    $veh_no = $item['vehicleno'] !== '' ? htmlspecialchars($item['vehicleno']) : '';
-    $srv = $item['item_name'] !== '' ? htmlspecialchars($item['item_name']) : '';
-    $from = $item['period_from'] !== '' ? date('d-m-y', strtotime($item['period_from'])) : '';
-    $to = $item['period_to'] !== '' ? date('d-m-y', strtotime($item['period_to'])) : '';
-     $qty   = is_numeric($item['qty'] ?? null) ? (float)$item['qty'] : 0;
+    $agr_no = !empty($item['agreement_no']) ? htmlspecialchars($item['agreement_no']) : '-';
+    $srv = !empty($item['item_name']) ? htmlspecialchars($item['item_name']) : '';
+    $from = !empty($item['period_from']) ? date('d-m-y', strtotime($item['period_from'])) : '';
+    $to = !empty($item['period_to']) ? date('d-m-y', strtotime($item['period_to'])) : '';
+    $qty = is_numeric($item['qty'] ?? null) ? (float)$item['qty'] : 0;
     $u_price = is_numeric($item['price'] ?? null) ? (float)$item['price'] : 0;
     $amt_excl = $qty * $u_price;
     $vat_percent = is_numeric($item['vat'] ?? null) ? (float)$item['vat'] : 0;
-     
-        $vat_amount  = ($amt_excl * $vat_percent) / 100;
-        $amt_excl_display = number_format($amt_excl, 3);
-        $vat_pct = $vat_percent . '%';
-        $vat_amt = number_format($vat_amount, 3);
-        $amount_incl = $amt_excl + $vat_amount;
-        $amt_incl = number_format($amount_incl, 3);
-    
+    $vat_amount = ($amt_excl * $vat_percent) / 100;
+    $amount_incl = $amt_excl + $vat_amount;
+
     $html .= '
         <tr>
-        <td width="4%" class="text-center">'.$no.'</td>
-        <td width="10%">'.$car_type.'</td>
-        <td width="12%" class="text-center">'.$agr_no.'</td>
-        <td width="9%" class="text-center">'.$veh_no.'</td>
-        <td width="11%">'.$srv.'</td>
-        <td width="7%" class="text-center">'.$from.'</td>
-        <td width="7%" class="text-center">'.$to.'</td>
-        <td width="4%" class="text-center">'.$qty.'</td>
-        <td width="7%" class="text-right">'.number_format($u_price,3).'</td>
-        <td width="9%" class="text-right">'.number_format($amt_excl,3).'</td>
-        <td width="5%" class="text-center">'.$vat_percent.'%</td>
-        <td width="6%" class="text-right">'.number_format($vat_amount,3).'</td>
-        <td width="9%" class="text-right bold">'.number_format($amt_incl,3).'</td>
-    </tr>';
+            <td width="4%" class="text-center">' . $no . '</td>
+            <td width="18%" class="text-center" style="white-space:nowrap;">' . $agr_no . '</td>
+            <td width="25%">' . $srv . '</td>
+            <td width="8%" class="text-center">' . $from . '</td>
+            <td width="8%" class="text-center">' . $to . '</td>
+            <td width="5%" class="text-center">' . $qty . '</td>
+            <td width="9%" class="text-right">' . number_format($u_price, 3) . '</td>
+            <td width="9%" class="text-right">' . number_format($amt_excl, 3) . '</td>
+            <td width="5%" class="text-center">' . $vat_percent . '%</td>
+            <td width="9%" class="text-right bold">' . number_format($amount_incl, 3) . '</td>
+        </tr>';
 }
 
 $html .= '
-        <!-- TOTAL ROW -->
         <tr class="bg-light bold">
-    <td colspan="9" class="text-right">TOTAL</td>
-    <td class="text-right">'.number_format((float)$data['subtotal'],3).'</td>
-    <td class="text-center">-</td>
-    <td class="text-right">'.number_format((float)$data['vat_total'],3).'</td>
-    <td class="text-right">'.number_format((float)$data['grand_total'],3).'</td>
-</tr>
+            <td colspan="7" class="text-right">TOTAL (BHD)</td>
+            <td class="text-right">' . number_format((float)$data['subtotal'], 3) . '</td>
+            <td class="text-center">VAT: ' . number_format((float)$data['vat_total'], 3) . '</td>
+            <td class="text-right">' . number_format((float)$data['grand_total'], 3) . '</td>
+        </tr>
 </tbody>
-</table>
+</table>';
 
-<br><br>
-
-<!-- PAYMENT INFORMATION CARD -->
-<table cellpadding="3" class="payment-table" style="width: 320px; font-size: 7.5pt;">
-    <tr class="bg-dark bold">
-        <td colspan="2" align="center" style="font-size: 8pt; letter-spacing:1px;">PAYMENT INFORMATION</td>
-    </tr>
-    <tr style="background-color: #fafafa;">
-        <td width="35%" class="bold">ACCOUNT NAME:</td>
-        <td width="65%">A. A. CAR RENTAL CO W.L.L</td>
-    </tr>
-    <tr>
-        <td class="bold">A/C NUMBER:</td>
-        <td>0010 578804 001</td>
-    </tr>
-    <tr style="background-color: #fafafa;">
-        <td class="bold">BANK NAME:</td>
-        <td>AHLI UNITED BANK</td>
-    </tr>
-    <tr>
-        <td class="bold">BRANCH:</td>
-        <td>SEEF DISTRICT</td>
-    </tr>
-    <tr style="background-color: #fafafa;">
-        <td class="bold">IBAN:</td>
-        <td class="bold">BH28AUBB00010578804001</td>
-    </tr>
-    <tr>
-        <td class="bold">SWIFT CODE:</td>
-        <td>AUBBB HBM</td>
-    </tr>
-    <tr style="background-color: #fafafa;">
-        <td class="bold">EMAIL:</td>
-        <td>accounts@aarentalbh.com</td>
-    </tr>
-</table>
-
-<br>
-
-<!-- INVOICE FOOTER -->
-
-';
+if ($invTermsHtml !== '') {
+    $html .= '
+    <div style="margin-top:6px; font-size:7.5pt; color:#1e293b;">
+        <b style="color:' . $printAccent . '; font-size:8pt;">Terms &amp; Conditions:</b>
+        <div style="margin-top:2px; line-height:1.3;">' . $invTermsHtml . '</div>
+    </div>';
+}
 
 $pdf->writeHTML($html, true, false, true, false, '');
+
+// Payment Information (Left) + Company Seal & Authorized Signature (Right)
+$pdf->Ln(3);
+$blockTopY = $pdf->GetY();
+$pageH = $pdf->getPageHeight();
+if ($blockTopY > ($pageH - 62)) {
+    $pdf->AddPage();
+    $blockTopY = $pdf->GetY();
+}
+
+$payHtml = '
+<table cellpadding="3" cellspacing="0" class="payment-table" style="width: 100%; font-size: 7.3pt; border: 1px solid ' . $printAccent . '; border-collapse: collapse; color:#1e293b;">
+    <tr style="background-color:' . $printAccent . '; color:#ffffff; font-weight:bold;">
+        <td colspan="2" align="center" style="font-size: 7.8pt; letter-spacing:1px; border: 1px solid ' . $printAccent . '; color:#ffffff;">PAYMENT INFORMATION</td>
+    </tr>
+    <tr style="background-color: #f8fafc;">
+        <td width="34%" style="font-weight:bold; border:1px solid #cbd5e1; color:#0f172a;">ACCOUNT NAME:</td>
+        <td width="66%" style="border:1px solid #cbd5e1; color:#1e293b;">' . htmlspecialchars($invSettings['payment_account_name']) . '</td>
+    </tr>
+    <tr>
+        <td style="font-weight:bold; border:1px solid #cbd5e1; color:#0f172a;">A/C NUMBER:</td>
+        <td style="border:1px solid #cbd5e1; color:#1e293b;">' . htmlspecialchars($invSettings['payment_account_no']) . '</td>
+    </tr>
+    <tr style="background-color: #f8fafc;">
+        <td style="font-weight:bold; border:1px solid #cbd5e1; color:#0f172a;">BANK NAME:</td>
+        <td style="border:1px solid #cbd5e1; color:#1e293b;">' . htmlspecialchars($invSettings['payment_bank_name']) . '</td>
+    </tr>
+    <tr>
+        <td style="font-weight:bold; border:1px solid #cbd5e1; color:#0f172a;">BRANCH:</td>
+        <td style="border:1px solid #cbd5e1; color:#1e293b;">' . htmlspecialchars($invSettings['payment_branch']) . '</td>
+    </tr>
+    <tr style="background-color: #f8fafc;">
+        <td style="font-weight:bold; border:1px solid #cbd5e1; color:#0f172a;">IBAN:</td>
+        <td style="font-weight:bold; border:1px solid #cbd5e1; color:#0f172a;">' . htmlspecialchars($invSettings['payment_iban']) . '</td>
+    </tr>
+    <tr>
+        <td style="font-weight:bold; border:1px solid #cbd5e1; color:#0f172a;">SWIFT CODE:</td>
+        <td style="border:1px solid #cbd5e1; color:#1e293b;">' . htmlspecialchars($invSettings['payment_swift_code']) . '</td>
+    </tr>
+    <tr style="background-color: #f8fafc;">
+        <td style="font-weight:bold; border:1px solid #cbd5e1; color:#0f172a;">ACCOUNTS EMAIL:</td>
+        <td style="border:1px solid #cbd5e1; color:#1e293b;">' . htmlspecialchars($invSettings['payment_accounts_email']) . '</td>
+    </tr>
+</table>';
+
+$pdf->SetXY(10, $blockTopY);
+$pdf->writeHTMLCell(102, 0, 10, $blockTopY, $payHtml, 0, 0, false, true, 'L', true);
+
+// Right side: Authorized Signature & Company Seal
+$rootDir = dirname(__DIR__);
+$relSeal = ltrim(str_replace('\\', '/', (string)$invSettings['seal_signature_path']), '/');
+$absSeal = $relSeal !== '' ? ($rootDir . '/' . $relSeal) : '';
+$relSig  = ltrim(str_replace('\\', '/', (string)$invSettings['signature_path']), '/');
+$absSig  = $relSig !== '' ? ($rootDir . '/' . $relSig) : '';
+$hasSeal = ($absSeal !== '' && file_exists($absSeal) && is_file($absSeal) && @getimagesize($absSeal) !== false);
+$hasSig  = ($absSig !== '' && file_exists($absSig) && is_file($absSig) && @getimagesize($absSig) !== false);
+
+if ($hasSeal || $hasSig) {
+    $rightEdge = $pdf->getPageWidth() - 10;
+    $boxW = 36;
+    $imgH = 22;
+    $sigTopY = $blockTopY + 8;
+    $lineY = $sigTopY + $imgH + 2;
+    $sealBoxX = $rightEdge - $boxW;
+    $sigBoxX = $hasSeal ? ($sealBoxX - $boxW - 6) : ($rightEdge - $boxW);
+
+    $prevAutoBreak = $pdf->getAutoPageBreak();
+    $prevBreakMargin = $pdf->getBreakMargin();
+    $pdf->SetAutoPageBreak(false, 0);
+
+    if ($hasSig) {
+        $imgW = 32;
+        $pdf->Image($absSig, $sigBoxX + (($boxW - $imgW) / 2), $sigTopY, $imgW, $imgH, '', '', 'T', true, 300, '', false, false, 0, 'CM');
+        $pdf->SetDrawColor(180, 188, 204);
+        $pdf->SetLineWidth(0.3);
+        $pdf->Line($sigBoxX, $lineY, $sigBoxX + $boxW, $lineY);
+        $pdf->SetXY($sigBoxX, $lineY + 1.5);
+        $pdf->SetTextColor(90, 95, 105);
+        $pdf->SetFont('helvetica', '', 8);
+        $pdf->Cell($boxW, 4.5, 'Authorized Signature', 0, 0, 'C');
+    }
+
+    if ($hasSeal) {
+        $imgW = 22;
+        $pdf->Image($absSeal, $sealBoxX + (($boxW - $imgW) / 2), $sigTopY, $imgW, $imgH, '', '', 'T', true, 300, '', false, false, 0, 'CM');
+        $pdf->SetDrawColor(180, 188, 204);
+        $pdf->SetLineWidth(0.3);
+        $pdf->Line($sealBoxX, $lineY, $sealBoxX + $boxW, $lineY);
+        $pdf->SetXY($sealBoxX, $lineY + 1.5);
+        $pdf->SetTextColor(90, 95, 105);
+        $pdf->SetFont('helvetica', '', 8);
+        $pdf->Cell($boxW, 4.5, 'Company Seal', 0, 0, 'C');
+    }
+
+    $pdf->SetAutoPageBreak($prevAutoBreak, $prevBreakMargin);
+}
 
 // Clean output buffer
 while (ob_get_level() > 0) {

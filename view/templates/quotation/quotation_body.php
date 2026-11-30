@@ -118,19 +118,28 @@ if (empty($allowedCompanies) && !empty($_SESSION['company_id'])) {
                                                             <h6 class="mb-0 fw-bold" style="color: #1b3d94;">
                                                                 <i class="ri-user-3-line me-1"></i> Customer Details
                                                             </h6>
-                                                            <span class="badge bg-label-primary" id="customer_account_badge">-</span>
+                                                            <div class="d-flex align-items-center gap-1">
+                                                                <span class="badge bg-label-info" id="customer_type_badge">-</span>
+                                                                <span class="badge bg-label-primary" id="customer_account_badge">-</span>
+                                                            </div>
                                                         </div>
                                                         <div class="row g-2">
-                                                            <div class="col-6">
+                                                            <div class="col-4">
                                                                 <div class="form-floating form-floating-outline">
                                                                     <input class="form-control form-control-sm bg-white" id="customer_code_display" type="text" placeholder="Customer Code" readonly>
                                                                     <label for="customer_code_display">Customer Code</label>
                                                                 </div>
                                                             </div>
-                                                            <div class="col-6">
+                                                            <div class="col-4">
                                                                 <div class="form-floating form-floating-outline">
-                                                                    <input class="form-control form-control-sm bg-white" id="customer_account_type" name="customer_account_type" type="text" placeholder="Account Type" readonly>
-                                                                    <label for="customer_account_type">Account Type</label>
+                                                                    <input class="form-control form-control-sm bg-white" id="customer_type" name="customer_type" type="text" placeholder="Customer Type" readonly>
+                                                                    <label for="customer_type">Customer Type</label>
+                                                                </div>
+                                                            </div>
+                                                            <div class="col-4">
+                                                                <div class="form-floating form-floating-outline">
+                                                                    <input class="form-control form-control-sm bg-white" id="customer_account_type" name="customer_account_type" type="text" placeholder="Account" readonly>
+                                                                    <label for="customer_account_type">Customer Account</label>
                                                                 </div>
                                                             </div>
                                                             <div class="col-6">

@@ -1348,9 +1348,12 @@ function formatCustomerSelection(customer) {
 
 $('#selectCustomerFromSelect2').on('select2:select', function (e) {
     let data = e.params.data;
+    const custType = data.customer_type || 'Individual';
     const acctType = data.account_name || data.customer_type || 'Standard';
     $('#customer_code').val(data.customer_code);
     $('#customer_code_display').val(data.customer_code || '');
+    $('#customer_type').val(custType);
+    $('#customer_type_badge').text(custType);
     $('#customer_account_type').val(acctType);
     $('#customer_account_badge').text(acctType);
     $('#customer_name').val(data.customer_name);
@@ -1367,6 +1370,8 @@ $('#selectCustomerFromSelect2').on('select2:clear', function () {
     $('#customer_name').val('');
     $('#customer_code').val('');
     $('#customer_code_display').val('');
+    $('#customer_type').val('');
+    $('#customer_type_badge').text('-');
     $('#customer_account_type').val('');
     $('#customer_account_badge').text('-');
     $('#customer_phone').val('');
@@ -1875,7 +1880,10 @@ function(response) {
 
     $('input[name=customer_code]').val(q.customer_code);
     $('#customer_code_display').val(q.customer_code || '');
+    const qCustType = q.customer_type || 'Individual';
     const qAcct = q.customer_account_type || 'Standard';
+    $('#customer_type').val(qCustType);
+    $('#customer_type_badge').text(qCustType);
     $('#customer_account_type').val(qAcct);
     $('#customer_account_badge').text(qAcct);
     $('input[name=customer_phone]').val(q.customer_phone);
@@ -2111,6 +2119,8 @@ function saveQuotation(action_type){
         customer_phone: $('input[name=customer_phone]').val(),
         customer_email: $('input[name=customer_email]').val(),
         customer_cpr_cr: $('input[name=customer_cpr_cr]').val(),
+        customer_type: $('#customer_type').val(),
+        customer_account_type: $('#customer_account_type').val(),
         customer_address: $('textarea[name=customer_address]').val(),
         quotation_date: $('#quotation_date').val(),
         quotation_prefix: $('#quotation_prefix').val(),

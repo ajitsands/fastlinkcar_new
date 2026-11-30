@@ -55,9 +55,9 @@ $rfPrintSettings = getPrintSettings(null, $rfCompanyId);
             padding-bottom: 6px !important;
         }
         #refundTable > thead > tr > th {
-            background: #eef3fc !important;
-            color: #1b3d94 !important;
-            border-bottom: 2px solid #1b3d94 !important;
+            background: var(--brand-tint, #f4f7ff) !important;
+            color: var(--bs-primary, #1b3d94) !important;
+            border-bottom: 2px solid var(--bs-primary, #1b3d94) !important;
             font-weight: 600;
             text-transform: uppercase;
         }
@@ -142,7 +142,9 @@ $rfPrintSettings = getPrintSettings(null, $rfCompanyId);
                             customer_email: item.customer_email,
                             customer_code: item.customer_code,
                             customer_attn: item.customer_attn,
-                            customer_cr_cpr: item.customer_cr_cpr
+                            customer_cr_cpr: item.customer_cr_cpr,
+                            customer_type: item.customer_type || '',
+                            account_name: item.account_name || ''
                         }))
                     };
                 },
@@ -154,9 +156,13 @@ $rfPrintSettings = getPrintSettings(null, $rfCompanyId);
 
         function formatCustomer(customer) {
             if (!customer.id) return customer.text;
+            const cType = customer.customer_type || '';
+            const acct = customer.account_name || customer.customer_type || '';
             return $(`
                 <div>
-                    <strong>${customer.customer_name} | ${customer.customer_mobile} | ${customer.customer_cr_cpr}</strong>
+                    <strong>${customer.customer_name}</strong> | ${customer.customer_mobile || '-'} | ${customer.customer_cr_cpr || '-'}
+                    ${cType ? `<span class="badge bg-label-info ms-1">${cType}</span>` : ''}
+                    ${acct ? `<span class="badge bg-label-primary ms-1">${acct}</span>` : ''}
                 </div>
             `);
         }
@@ -165,20 +171,52 @@ $rfPrintSettings = getPrintSettings(null, $rfCompanyId);
             return customer.customer_name ? `${customer.customer_name}` : customer.text;
         }
 
+        function syncRefundCompanyBadge() {
+            const $opt = $('#company_id option:selected');
+            const val = $('#company_id').val();
+            const name = $.trim($opt.data('name') || $opt.text() || '');
+            const $slot = $('#refundCompanyBadgeSlot').empty();
+            if (val && name) {
+                const bg = $opt.data('badge-bg') || '#e8eefc';
+                const fg = $opt.data('badge-text') || '#1b3d94';
+                $slot.html(`<span class="badge" style="background-color:${bg}; color:${fg};"><i class="ri-building-line me-1"></i>${$('<div>').text(name).html()}</span>`);
+            }
+        }
+
+        function setRefundCustomerMeta(data) {
+            const cType = data ? $.trim(data.customer_type || 'Individual') : '';
+            const acct = data ? $.trim(data.account_name || data.customer_type || 'Standard') : '';
+            const phone = data ? $.trim(data.customer_mobile || '') : '';
+            const cpr = data ? $.trim(data.customer_cr_cpr || '') : '';
+            $('#customer_type_display').val(cType);
+            $('#customer_account_display').val(acct);
+            $('#refund_customer_phone').val(phone);
+            $('#refund_customer_cpr').val(cpr);
+            const $badges = $('#refundCustomerMetaBadges').empty();
+            if (cType) $badges.append(`<span class="badge bg-label-info">${$('<div>').text(cType).html()}</span>`);
+            if (acct) $badges.append(`<span class="badge bg-label-primary">${$('<div>').text(acct).html()}</span>`);
+        }
+
+        syncRefundCompanyBadge();
+
         $('#selectCustomerFromSelect2').on('select2:select', function (e) {
             let data = e.params.data;
             $('#customer_code').val(data.customer_code).trigger('change');
+            setRefundCustomerMeta(data);
             $('#agreement_no').val(null).trigger('change');
         });
 
         $('#selectCustomerFromSelect2').on('select2:clear', function () {
             $('#customer_code').val('').trigger('change');
+            setRefundCustomerMeta(null);
             $('#agreement_no').val(null).trigger('change');
         });
 
         $('#company_id').on('change', function() {
+            syncRefundCompanyBadge();
             $('#selectCustomerFromSelect2').val(null).trigger('change');
             $('#customer_code').val('').trigger('change');
+            setRefundCustomerMeta(null);
             $('#agreement_no').val(null).trigger('change');
         });
 
@@ -506,7 +544,9 @@ $rfPrintSettings = getPrintSettings(null, $rfCompanyId);
             let html = '';
             r.data.forEach(function(item) {
                 let formattedDate = fmtFriendlyDate(item.date, false);
-                let companyBadge = item.company_name ? `<span class="badge bg-label-primary">${item.company_name}</span>` : '';
+                let bgCol = item.badge_bg_color || ((parseInt(item.company_id || 1, 10) === 2) ? '#e0f2fe' : '#e8eefc');
+                let txtCol = item.badge_text_color || ((parseInt(item.company_id || 1, 10) === 2) ? '#0369a1' : '#1b3d94');
+                let companyBadge = item.company_name ? `<span class="badge" style="background-color:${bgCol}; color:${txtCol};"><i class="ri-building-line me-1"></i>${item.company_name}</span>` : '';
                 let statusBadgeCls = item.status === 'Approved' ? 'bg-label-success' : (item.status === 'Rejected' ? 'bg-label-danger' : 'bg-label-warning');
                 let statusBadge = `<span class="badge ${statusBadgeCls}">${item.status}</span>`;
 
@@ -520,7 +560,7 @@ $rfPrintSettings = getPrintSettings(null, $rfCompanyId);
                 let cStatusBadge = item.is_returned
                     ? `<span class="badge bg-label-secondary mt-1">Returned</span>`
                     : `<span class="badge bg-label-success mt-1">${item.contract_status || 'Active'}</span>`;
-                let agreeHtml = `<a href="javascript:void(0);" onclick="openAgreementPrint('${(item.agreement_no || '').replace(/'/g, "\\'")}')" class="fw-semibold d-block" style="color: #1b3d94;">${item.agreement_no || '-'}</a>`;
+                let agreeHtml = `<a href="javascript:void(0);" onclick="openAgreementPrint('${(item.agreement_no || '').replace(/'/g, "\\'")}')" class="fw-semibold d-block" style="color: var(--bs-primary, #1b3d94);">${item.agreement_no || '-'}</a>`;
                 if (item.booking_no) {
                     agreeHtml += `<div class="small text-muted">${item.booking_no}</div>`;
                 }

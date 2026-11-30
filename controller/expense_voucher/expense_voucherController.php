@@ -47,7 +47,9 @@ class cashmemoController
         $this->customer_name = $_POST['customer_name'] ?? null;
         $this->customer_phone = $_POST['customer_phone'] ?? null;
         $this->customer_email = $_POST['customer_email'] ?? null;
-         $this->customer_cpr_cr = $_POST['customer_cpr_cr'] ?? null;
+        $this->customer_cpr_cr = $_POST['customer_cpr_cr'] ?? null;
+        $this->customer_type = $_POST['customer_type'] ?? null;
+        $this->customer_account = $_POST['customer_account'] ?? null;
         $this->customer_address = $_POST['customer_address'] ?? null;
         $this->cashmemo_date = !empty($_POST['cashmemo_date']) ? $_POST['cashmemo_date'] : null;
        
@@ -65,6 +67,19 @@ class cashmemoController
         $this->storage_userid = $_SESSION['user_id'] ?? 1;
          $this->company_code = $_SESSION['company_code'] ?? 'FL';
         $this->allItemSubtotal = $_POST['allItemSubtotal'] ?? null;
+
+        if (isset($_POST['company_id']) && !empty($_POST['company_id']) && $_POST['company_id'] !== 'All') {
+            $this->company_id = $_POST['company_id'];
+            $this->storage_company_id = $this->company_id;
+            try {
+                $stmtCompany = $this->varPDOModelObj->varDBPDO->prepare("SELECT company_code, company_name FROM tbl_company WHERE ids = ?");
+                $stmtCompany->execute([$this->company_id]);
+                if ($comp = $stmtCompany->fetch(\PDO::FETCH_ASSOC)) {
+                    if (!empty($comp['company_code'])) $this->company_code = $comp['company_code'];
+                    if (!empty($comp['company_name'])) $this->storage_company_name = $comp['company_name'];
+                }
+            } catch (\Throwable $ignore) {}
+        }
         
         $this->reference_number  = $_POST['reference_number'] ?? null;
       
@@ -111,6 +126,28 @@ class cashmemoController
        
     }
 
+    private function ensureExpenseVoucherSchema()
+    {
+        try {
+            $c1 = $this->varPDOModelObj->selectexecuteQuery("SHOW COLUMNS FROM expensevoucher LIKE 'customer_type'");
+            if ($c1 && $c1->rowCount() == 0) {
+                $this->varPDOModelObj->executeQuery("ALTER TABLE expensevoucher ADD COLUMN customer_type VARCHAR(100) NULL AFTER customer_cpr_cr");
+            }
+            $c2 = $this->varPDOModelObj->selectexecuteQuery("SHOW COLUMNS FROM expensevoucher LIKE 'customer_account'");
+            if ($c2 && $c2->rowCount() == 0) {
+                $this->varPDOModelObj->executeQuery("ALTER TABLE expensevoucher ADD COLUMN customer_account VARCHAR(150) NULL AFTER customer_type");
+            }
+            $b1 = $this->varPDOModelObj->selectexecuteQuery("SHOW COLUMNS FROM tbl_company LIKE 'badge_bg_color'");
+            if ($b1 && $b1->rowCount() == 0) {
+                $this->varPDOModelObj->executeQuery("ALTER TABLE tbl_company ADD COLUMN badge_bg_color VARCHAR(30) NULL");
+            }
+            $b2 = $this->varPDOModelObj->selectexecuteQuery("SHOW COLUMNS FROM tbl_company LIKE 'badge_text_color'");
+            if ($b2 && $b2->rowCount() == 0) {
+                $this->varPDOModelObj->executeQuery("ALTER TABLE tbl_company ADD COLUMN badge_text_color VARCHAR(30) NULL");
+            }
+        } catch (\Throwable $ignore) {}
+    }
+
     function SQLArray()
     {
         $array = array();
@@ -126,7 +163,13 @@ class cashmemoController
              
         ];
         
-        $array[9] = "SELECT * FROM  expensevoucher WHERE id = :cashmemoId ";
+        $array[9] = "SELECT ev.*,
+                            COALESCE(NULLIF(ev.customer_type, ''), cd.customer_type, '') AS customer_type,
+                            COALESCE(NULLIF(ev.customer_account, ''), ca.account_name, cd.customer_type, '') AS customer_account
+                     FROM expensevoucher ev
+                     LEFT JOIN customer_details cd ON cd.customer_id = ev.customer_code
+                     LEFT JOIN tbl_customer_accounts ca ON ca.ids = cd.customer_account_id
+                     WHERE ev.id = :cashmemoId ";
         
         $this->params[9] = [
              ':cashmemoId' => $this->cashmemo_id
@@ -144,11 +187,14 @@ class cashmemoController
 
             case 'GetSignDetails':
                     $result_sign = $this->varPDOModelObj->selectexecuteQuery(
-                            "SELECT company_signature,company_sign_date_time, DATE_FORMAT(company_sign_date_time, '%d-%m-%Y %h:%i %p') AS company_sign_date_time_format,customer_signature,customer_sign_datetime,company_sign_name,customer_sign_name,DATE_FORMAT(customer_sign_datetime, '%d-%m-%Y %h:%i %p') AS customer_sign_datetime_format FROM   expensevoucher WHERE id = :cashmemo_id",
+                            "SELECT company_signature,company_sign_date_time, DATE_FORMAT(company_sign_date_time, '%d-%m-%Y %h:%i %p') AS company_sign_date_time_format,customer_signature,customer_sign_datetime,company_sign_name,customer_sign_name,customer_name,user_name,DATE_FORMAT(customer_sign_datetime, '%d-%m-%Y %h:%i %p') AS customer_sign_datetime_format FROM   expensevoucher WHERE id = :cashmemo_id",
                             [':cashmemo_id' => $this->cashmemo_id]
                         );
                 
                 $sign_details = $result_sign->fetchAll(PDO::FETCH_ASSOC);
+                if (!empty($sign_details[0])) {
+                    $sign_details[0]['logged_user_name'] = $_SESSION['profile_name'] ?? $_SESSION['full_name'] ?? $_SESSION['user_name'] ?? $_SESSION['username'] ?? '';
+                }
                  $response = [
                         'data' => $sign_details ?: []
                     ];
@@ -157,7 +203,7 @@ class cashmemoController
             break;
             case 'SaveCashMemo':
                     try {
-                        
+                        $this->ensureExpenseVoucherSchema();
                         $isUpdate = ($this->action_type === 'update' && !empty($this->cashmemo_id));
                 
                         if ($isUpdate) {
@@ -171,6 +217,8 @@ class cashmemoController
                                         customer_phone = :customer_phone,
                                         customer_email = :customer_email,
                                         customer_cpr_cr = :customer_cpr_cr,
+                                        customer_type = :customer_type,
+                                        customer_account = :customer_account,
                                         customer_address = :customer_address,
                                         contract_ids = :contract_ids,
                                         booking_ids = :booking_ids,
@@ -206,6 +254,8 @@ class cashmemoController
                                 ':customer_phone' => $this->customer_phone,
                                 ':customer_email' => $this->customer_email,
                                 ':customer_cpr_cr' => $this->customer_cpr_cr,
+                                ':customer_type' => $this->customer_type,
+                                ':customer_account' => $this->customer_account,
                                 ':customer_address' => $this->customer_address,
                                 ':contract_ids' => $this->contract_id,
                                 ':booking_ids' => $this->booking_ids,
@@ -253,14 +303,14 @@ class cashmemoController
                             $cashmemoNo=$this->generateCashMemoNo($this->varPDOModelObj,$this->cashmemo_date,$this->company_code);
                             $sqlInsert = "INSERT INTO expensevoucher
                                     (expensevoucher_no, expensevoucher_date, customer_code,
-                                     customer_name, customer_phone, customer_email,customer_cpr_cr, customer_address, contract_ids, booking_ids, agreement_no, vehicle_ids, vehicle_no, model_ids, model_names, vehicle_color, expensevoucher_notes,expensevoucher_payment_type,expensevoucher_cheque_date,expensevoucher_cheque_ref_no,
+                                     customer_name, customer_phone, customer_email,customer_cpr_cr, customer_type, customer_account, customer_address, contract_ids, booking_ids, agreement_no, vehicle_ids, vehicle_no, model_ids, model_names, vehicle_color, expensevoucher_notes,expensevoucher_payment_type,expensevoucher_cheque_date,expensevoucher_cheque_ref_no,
                                      items, subtotal, vat_total, grand_total, draft, reference_number,
                                      total_discount, total_discount_amount, after_discount_amount,
                                      user_id, user_name, company_id, company_name,
                                      allItemSubtotal)
                                     VALUES
                                     (:cashmemo_no, :cashmemo_date, :customer_code,
-                                     :customer_name, :customer_phone, :customer_email, :customer_cpr_cr, :customer_address, :contract_ids, :booking_ids, :agreement_no, :vehicle_ids, :vehicle_no, :model_ids, :model_names, :vehicle_color, :cashmemo_notes, :cashmemo_payment_type, :cashmemo_cheque_date, :cashmemo_cheque_ref_no,
+                                     :customer_name, :customer_phone, :customer_email, :customer_cpr_cr, :customer_type, :customer_account, :customer_address, :contract_ids, :booking_ids, :agreement_no, :vehicle_ids, :vehicle_no, :model_ids, :model_names, :vehicle_color, :cashmemo_notes, :cashmemo_payment_type, :cashmemo_cheque_date, :cashmemo_cheque_ref_no,
                                      :items, :subtotal, :vat_total, :grand_total, :draft, :reference_number,
                                      :total_discount, :total_discount_amount, :after_discount_amount,
                                      :user_id, :user_name, :company_id, :company_name,
@@ -275,6 +325,8 @@ class cashmemoController
                                 ':customer_phone' => $this->customer_phone,
                                 ':customer_email' => $this->customer_email,
                                 ':customer_cpr_cr' => $this->customer_cpr_cr,
+                                ':customer_type' => $this->customer_type,
+                                ':customer_account' => $this->customer_account,
                                 ':customer_address' => $this->customer_address,
                                 ':contract_ids' => $this->contract_id,
                                 ':booking_ids' => $this->booking_ids,
@@ -366,26 +418,42 @@ class cashmemoController
                     }
                 break;
            case 'GetCashmemo':
-            $sql = "SELECT *
-                    FROM expensevoucher
-                    WHERE company_id = :company_ids
-                      AND draft = :draft
-                      AND expensevoucher_date BETWEEN :start_date AND :end_date";
+            $this->ensureExpenseVoucherSchema();
+            $sql = "SELECT ev.*, c.company_name AS c_company_name, c.badge_bg_color, c.badge_text_color
+                    FROM expensevoucher ev
+                    LEFT JOIN tbl_company c ON ev.company_id = c.ids
+                    WHERE ev.draft = :draft
+                      AND ev.expensevoucher_date BETWEEN :start_date AND :end_date";
             
             $params = [
-             ':company_ids' => $this->company_id,
              ':draft' => $this->draft,
              ':start_date'  => $this->startDate,
              ':end_date'    => $this->endDate
             ];
-            
+
+            if ($this->company_id !== 'All' && !empty($this->company_id)) {
+                $sql .= " AND ev.company_id = :company_ids";
+                $params[':company_ids'] = $this->company_id;
+            } else {
+                $userCompanyJson = isset($_SESSION['company_json']) ? json_decode($_SESSION['company_json'], true) : [];
+                $userCompanyIds = [];
+                if (is_array($userCompanyJson)) {
+                    foreach ($userCompanyJson as $uc) {
+                        if (isset($uc['ids'])) $userCompanyIds[] = (int)$uc['ids'];
+                    }
+                }
+                if (!empty($userCompanyIds)) {
+                    $placeholders = implode(',', $userCompanyIds);
+                    $sql .= " AND ev.company_id IN ($placeholders)";
+                }
+            }
            
             if (!empty($this->customer_code) && $this->customer_code != 'All') {
-                    $sql .= " AND customer_code = :customer_code";
+                    $sql .= " AND ev.customer_code = :customer_code";
                     $params[':customer_code'] = trim($this->customer_code);
                 }
             
-            $sql .= " ORDER BY id DESC";
+            $sql .= " ORDER BY ev.id DESC";
  
             $this->ReturnData = $this->varPDOModelObj->ListFromTable($sql, $params);
            
@@ -405,6 +473,10 @@ class cashmemoController
         
                     $id = (int)$row['id'];
                     $cashmemo_no = htmlspecialchars($row['expensevoucher_no']);
+                    $cmpName = !empty($row['c_company_name']) ? htmlspecialchars($row['c_company_name']) : htmlspecialchars($row['company_name'] ?? '');
+                    $bg = !empty($row['badge_bg_color']) ? htmlspecialchars($row['badge_bg_color']) : (((int)($row['company_id'] ?? 1) === 2) ? '#e0f2fe' : '#e8eefc');
+                    $fg = !empty($row['badge_text_color']) ? htmlspecialchars($row['badge_text_color']) : (((int)($row['company_id'] ?? 1) === 2) ? '#0369a1' : '#1b3d94');
+                    $noHtml = "<div class='fw-bold text-primary'>{$cashmemo_no}</div>" . ($cmpName !== '' ? "<span class='badge mt-1' style='background-color:{$bg}; color:{$fg};'><i class='ri-building-line me-1'></i>{$cmpName}</span>" : '');
                     $customer_name = htmlspecialchars($row['customer_name']);
                     $customer_phone = htmlspecialchars($row['customer_phone']);
                     $customer_cpr_cr = htmlspecialchars($row['customer_cpr_cr']);
@@ -415,25 +487,25 @@ class cashmemoController
                     $customer_val=$customer_name.' | '.$customer_phone.' | '.$customer_cpr_cr;
                     $display = "
                             <div>
-                                <div>{$custom_val}</div>
+                                <div class='fw-semibold'>{$custom_val}</div>
                                 <div style='font-size:11px; color:#6c757d;'>{$customer_val}</div>
                             </div>
                         ";
                     $data[] = [
-                        $cashmemo_no,
+                        $noHtml,
                         $date,
                         $display,
                         "<div style='text-align:right'>{$subtotal}</div>",
                         "<div style='text-align:right'>{$vat}</div>",
                         "<div style='text-align:right'>{$grand}</div>",
-                        "<button class='btn btn-sm btn-primary viewCashmemo' data-id='{$id}'>
+                        "<div class='text-center'><button class='btn btn-sm btn-primary viewCashmemo' data-id='{$id}' title='Open / Edit'>
                             <span class='ri ri-list-view icon-18px'></span>
-                        </button>",
-                        "<div class='d-flex gap-1 '>
-                            <button class='btn btn-sm btn-info btnOpenSignature' data-bs-toggle='tooltip' title='Apply Signature' data-id={$id} data-ref={$cashmemo_no} >
+                        </button></div>",
+                        "<div class='d-flex justify-content-center gap-1'>
+                            <button class='btn btn-sm btn-info btnOpenSignature' data-bs-toggle='tooltip' title='Apply Signature' data-id='{$id}' data-ref=\"{$cashmemo_no}\" >
                                 <span class='ri ri-quill-pen-line icon-18px'></span>
                             </button>
-                            <button class='btn btn-sm btn-warning cashmemoprint' data-bs-toggle='tooltip' title='Print' data-id={$id} data-ref={$cashmemo_no} >
+                            <button class='btn btn-sm btn-outline-primary cashmemoprint' data-bs-toggle='tooltip' title='Print' data-id='{$id}' data-ref=\"{$cashmemo_no}\" >
                                 <span class='ri ri-printer-line icon-18px'></span>
                             </button>
                         </div>"
@@ -448,7 +520,7 @@ class cashmemoController
         
             break;
             case 'GetCashmemoDetails':
-
+                $this->ensureExpenseVoucherSchema();
                 $this->ReturnData = $this->varPDOModelObj->ListFromTable(
                     $var[9],
                     $this->params[9]
@@ -460,6 +532,60 @@ class cashmemoController
                     "data" => $result['data'] ?? []
                 ]);
             
+            break;
+
+            case 'GetExpenseLineItems':
+                $q = trim($_POST['q'] ?? '');
+                $sqlLi = "SELECT ids, head_name, is_locked FROM tbl_ledger_heads WHERE head_type = 'Debit'";
+                $pLi = [];
+                if ($q !== '') {
+                    $sqlLi .= " AND head_name LIKE ?";
+                    $pLi[] = '%' . $q . '%';
+                }
+                $sqlLi .= " ORDER BY head_name ASC";
+                $resLi = json_decode($this->varPDOModelObj->ListFromTable($sqlLi, $pLi), true);
+                echo json_encode(['status' => true, 'data' => $resLi['data'] ?? []]);
+            break;
+
+            case 'SaveExpenseLineItem':
+                $id = (int)($_POST['id'] ?? 0);
+                $headName = trim($_POST['head_name'] ?? '');
+                if ($headName === '') {
+                    echo json_encode(['status' => false, 'message' => 'Line item name is required.']);
+                    break;
+                }
+                $dupStmt = $this->varPDOModelObj->selectexecuteQuery(
+                    "SELECT ids FROM tbl_ledger_heads WHERE LOWER(TRIM(head_name)) = LOWER(?) AND head_type = 'Debit' AND ids != ? LIMIT 1",
+                    [$headName, $id]
+                );
+                if ($dupStmt && $dupStmt->fetch()) {
+                    echo json_encode(['status' => false, 'message' => 'This line item already exists.']);
+                    break;
+                }
+                if ($id > 0) {
+                    $this->varPDOModelObj->UpdateTable(
+                        "UPDATE tbl_ledger_heads SET head_name = ? WHERE ids = ? AND head_type = 'Debit'",
+                        [$headName, $id]
+                    );
+                    echo json_encode(['status' => true, 'message' => 'Line item updated.']);
+                } else {
+                    $this->varPDOModelObj->AddToTable(
+                        "INSERT INTO tbl_ledger_heads (head_name, head_type, is_locked) VALUES (?, 'Debit', 0)",
+                        [$headName]
+                    );
+                    echo json_encode(['status' => true, 'message' => 'Line item added.']);
+                }
+            break;
+
+            case 'DeleteExpenseLineItem':
+                $id = (int)($_POST['id'] ?? 0);
+                if ($id > 0) {
+                    $this->varPDOModelObj->executeQuery(
+                        "DELETE FROM tbl_ledger_heads WHERE ids = ? AND head_type = 'Debit' AND COALESCE(is_locked, 0) = 0",
+                        [$id]
+                    );
+                }
+                echo json_encode(['status' => true, 'message' => 'Line item deleted.']);
             break;
                   case 'SaveSignature':
                 

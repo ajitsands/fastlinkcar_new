@@ -81,184 +81,215 @@ if ($contract && isset($contract['vechile_details'])) {
 }
 $vehicleName = trim($make . ' ' . $model) ?: 'N/A';
 
+require_once __DIR__ . '/print_settings_helper.php';
+$resolvedCompanyId = $refund['resolved_company_id'] ?? ($contract['company_id'] ?? null);
+$printSettings = getPrintSettings(null, $resolvedCompanyId);
+
 class AA_RefundReceipt_PDF extends TCPDF {
-    public $footer_settings = [];
-    public function Header() {}
-    public function Footer() {
-        $ps = $this->footer_settings;
-        $showFooter = !isset($ps['show_footer']) || !empty($ps['show_footer']);
-        $hex = ltrim((string)($ps['accent_color'] ?? '#1b3d94'), '#');
-        $r = 27; $g = 61; $b = 148;
-        if (strlen($hex) === 6 && ctype_xdigit($hex)) {
-            $r = hexdec(substr($hex, 0, 2));
-            $g = hexdec(substr($hex, 2, 2));
-            $b = hexdec(substr($hex, 4, 2));
+    public $printSettings = [];
+
+    public function Header() {
+        $ps = $this->printSettings;
+        $accentRgb = $ps['accent_rgb'] ?? [27, 61, 148];
+        $logo_file = !empty($ps['show_logo']) ? ($ps['logo_abs_path'] ?? '') : '';
+
+        if ($logo_file !== '' && file_exists($logo_file)) {
+            $this->Image($logo_file, 10, 5, 0, 19, '', '', 'T', false, 300, '', false, false, 0, false, false, false);
         }
+
+        $this->SetXY(10, 5);
+        $this->SetTextColor($accentRgb[0], $accentRgb[1], $accentRgb[2]);
+        $this->SetFont('dejavusans', 'B', 12);
+        $this->Cell(0, 5.5, strtoupper($ps['company_name'] ?? 'FAST LINK'), 0, 1, 'R');
+
+        if (!empty($ps['company_name_ar'])) {
+            $this->SetFont('dejavusans', 'B', 9.5);
+            $this->Cell(0, 4.5, $ps['company_name_ar'], 0, 1, 'R');
+        }
+
+        $this->SetTextColor(70, 70, 70);
+        $this->SetFont('dejavusans', '', 7.8);
+        if (!empty($ps['header_subtitle'])) {
+            $this->Cell(0, 3.8, $ps['header_subtitle'], 0, 1, 'R');
+        }
+        $addrLine = trim((string)($ps['header_address'] ?? ''));
+        if ($addrLine !== '') {
+            $this->Cell(0, 3.8, str_replace(["\r", "\n"], ' ', $addrLine), 0, 1, 'R');
+        }
+        $contactParts = [];
+        if (!empty($ps['header_phone'])) $contactParts[] = 'Tel: ' . $ps['header_phone'];
+        if (!empty($ps['header_email'])) $contactParts[] = 'Email: ' . $ps['header_email'];
+        if (!empty($ps['header_website'])) $contactParts[] = $ps['header_website'];
+        if (!empty($contactParts)) {
+            $this->Cell(0, 3.8, implode('  |  ', $contactParts), 0, 1, 'R');
+        }
+
+        $this->SetDrawColor($accentRgb[0], $accentRgb[1], $accentRgb[2]);
+        $this->SetLineWidth(0.5);
+        $this->Line(10, 30, 200, 30);
+    }
+
+    public function Footer() {
+        $ps = $this->printSettings;
+        $showFooter = !isset($ps['show_footer']) || !empty($ps['show_footer']);
+        $accentRgb = $ps['accent_rgb'] ?? [27, 61, 148];
 
         $this->SetY(-24);
         $y = $this->GetY();
-        $this->SetDrawColor(203, 213, 225);
-        $this->SetLineWidth(0.3);
+        $this->SetDrawColor($accentRgb[0], $accentRgb[1], $accentRgb[2]);
+        $this->SetLineWidth(0.4);
         $this->Line(10, $y, 200, $y);
         if ($showFooter) {
-            $footerText = (string)($ps['footer_text'] ?? '');
-            $footerNote = (string)($ps['footer_note'] ?? '');
+            $footerText = trim((string)($ps['footer_text'] ?? ''));
+            $footerTextAr = trim((string)($ps['footer_text_ar'] ?? ''));
+            $footerNote = trim((string)($ps['footer_note'] ?? ''));
+            $curY = $y + 1.5;
             if ($footerText !== '') {
-                $this->SetXY(10, $y + 2.5);
-                $this->SetFont('dejavusans', 'B', 8.5);
-                $this->SetTextColor($r, $g, $b);
-                $this->Cell(190, 4.5, $footerText, 0, 2, 'C');
+                $this->SetXY(10, $curY);
+                $this->SetFont('dejavusans', 'B', 8);
+                $this->SetTextColor($accentRgb[0], $accentRgb[1], $accentRgb[2]);
+                $this->Cell(190, 4, $footerText, 0, 1, 'C');
+                $curY = $this->GetY();
+            }
+            if ($footerTextAr !== '') {
+                $this->SetXY(10, $curY);
+                $this->SetFont('dejavusans', '', 7.8);
+                $this->SetTextColor(80, 90, 105);
+                $this->Cell(190, 3.8, $footerTextAr, 0, 1, 'C');
+                $curY = $this->GetY();
             }
             if ($footerNote !== '') {
-                $this->SetX(10);
-                $this->SetFont('dejavusans', '', 7.5);
+                $this->SetXY(10, $curY);
+                $this->SetFont('dejavusans', '', 7.2);
                 $this->SetTextColor(100, 116, 139);
-                $this->Cell(190, 4, $footerNote, 0, 0, 'C');
+                $this->Cell(190, 3.6, $footerNote, 0, 1, 'C');
             }
         }
-        $this->SetY(-9);
+        $this->SetY(-8);
         $this->SetFont('dejavusans', '', 7.5);
         $this->SetTextColor(100, 116, 139);
-        $this->Cell(0, 4, 'Page ' . $this->getAliasNumPage() . ' of ' . $this->getAliasNbPages(), 0, 0, 'R');
+        $this->Cell(0, 4, 'Page ' . $this->getAliasNumPage() . ' of ' . $this->getAliasNbPages(), 0, 0, 'C');
     }
 }
 
 $pdf = new AA_RefundReceipt_PDF('P', PDF_UNIT, PDF_PAGE_FORMAT, true, 'UTF-8', false);
+$pdf->printSettings = $printSettings;
 $pdf->SetCreator(PDF_CREATOR);
 $pdf->SetTitle('Refund Receipt ' . $refund['refund_no']);
-$pdf->SetMargins(15, 15, 15);
+$pdf->SetMargins(10, 33, 10);
+$pdf->SetHeaderMargin(5);
+$pdf->SetFooterMargin(24);
 $pdf->SetAutoPageBreak(TRUE, 26);
 $pdf->AddPage();
-$pdf->SetFont('dejavusans', '', 10);
+$pdf->SetFont('dejavusans', '', 8.5);
 
-require_once __DIR__ . '/print_settings_helper.php';
-$resolvedCompanyId = $refund['resolved_company_id'] ?? ($contract['company_id'] ?? null);
-$printSettings = getPrintSettings(null, $resolvedCompanyId);
-$pdf->footer_settings = $printSettings;
-$logo_base64 = !empty($printSettings['show_logo']) ? ($printSettings['logo_base64'] ?? '') : '';
-$logo_width = (int)($printSettings['logo_width'] ?? 150);
 $printAccent = $printSettings['accent_color'] ?? '#1b3d94';
 
 $fmtRefundDate = !empty($refund['date']) ? date('d M Y', strtotime($refund['date'])) : 'N/A';
 $fmtStartDate = !empty($contract['service_start_date_time']) ? date('d M Y, H:i', strtotime($contract['service_start_date_time'])) : 'N/A';
 $fmtReturnDate = (!empty($contract['return_date']) && $contract['return_date'] !== '0000-00-00 00:00:00') ? date('d M Y, H:i', strtotime($contract['return_date'])) : 'N/A';
+$sealAbs = !empty($printSettings['seal_abs_path']) && file_exists($printSettings['seal_abs_path']) ? $printSettings['seal_abs_path'] : '';
+$sigAbs  = !empty($printSettings['signature_abs_path']) && file_exists($printSettings['signature_abs_path']) ? $printSettings['signature_abs_path'] : '';
+$reasonText = trim((string)($refund['reason'] ?? ''));
 
 $html = '
 <style>
     table { width: 100%; border-collapse: collapse; }
-    td, th { padding: 6px; }
     .bold { font-weight: bold; }
     .text-center { text-align: center; }
     .text-right { text-align: right; }
     .header-bg { background-color: ' . $printAccent . '; color: #ffffff; }
-    .bordered td, .bordered th { border: 1px solid #dddddd; }
+    .bordered td, .bordered th { border: 1px solid #cbd5e1; }
 </style>
 
-<!-- MAIN HEADER (Same as Receipt Print) -->
-<table cellpadding="1" border="0" width="100%" style="border-bottom: 2px solid ' . $printAccent . '; padding-bottom: 6px;">
-    <tr>
-        <td width="55%" style="vertical-align: middle;">
-            ' . (!empty($logo_base64) ? '<img src="@' . $logo_base64 . '" width="' . $logo_width . '">' : '<b style="font-size: 15pt; color:' . $printAccent . ';">' . htmlspecialchars(strtoupper($printSettings['company_name'] ?? 'FAST LINK')) . '</b>') . '
-        </td>
-        <td width="45%" align="right" style="vertical-align: top; font-size: 8pt; line-height: 1.35; color:#444444;">
-            <b style="font-size: 10pt; color:' . $printAccent . ';">' . htmlspecialchars(strtoupper($printSettings['company_name'] ?? 'FAST LINK')) . '</b><br>
-            ' . (!empty($printSettings['header_address']) ? nl2br(htmlspecialchars($printSettings['header_address'])) . '<br>' : '') . '
-            ' . (!empty($printSettings['header_phone']) ? 'Tel: ' . htmlspecialchars($printSettings['header_phone']) . '<br>' : '') . '
-            ' . (!empty($printSettings['header_email']) ? htmlspecialchars($printSettings['header_email']) . '<br>' : '') . '
-            ' . (!empty($printSettings['header_subtitle']) ? '<span class="bold" style="color:#000;">' . htmlspecialchars($printSettings['header_subtitle']) . '</span>' : '') . '
-        </td>
-    </tr>
-</table>
-<br>
+<!-- 8mm ACCENT BANNER -->
 <table cellpadding="4" cellspacing="0" width="100%">
     <tr class="header-bg">
-        <td class="text-center bold" style="font-size: 11pt; letter-spacing: 1px;">REFUND REQUEST / RECEIPT</td>
+        <td class="text-center bold" style="font-size: 10pt; letter-spacing: 1.5px; height: 8mm; line-height: 1.2;">REFUND RECEIPT</td>
     </tr>
 </table>
-<br>
-<table class="bordered" cellpadding="5">
-    <tr class="header-bg">
-        <th colspan="2" class="bold">REFUND INFORMATION</th>
-    </tr>
+
+<!-- 2-COLUMN BORDERLESS METADATA -->
+<table cellpadding="2" border="0" width="100%" style="font-size: 8.2pt; margin-top: 6px;">
     <tr>
-        <td width="30%"><strong>Refund No:</strong></td>
-        <td width="70%">' . htmlspecialchars($refund['refund_no']) . '</td>
-    </tr>
-    <tr>
-        <td><strong>Date:</strong></td>
-        <td>' . htmlspecialchars($fmtRefundDate) . '</td>
-    </tr>
-    <tr>
-        <td><strong>Status:</strong></td>
-        <td>' . htmlspecialchars($refund['status']) . '</td>
-    </tr>
-    <tr>
-        <td><strong>Refund Mode:</strong></td>
-        <td>' . htmlspecialchars($refund['refund_mode'] ?? 'Cash') . '</td>
-    </tr>
-    <tr>
-        <td><strong>Amount:</strong></td>
-        <td>' . number_format($refund['amount'], 3) . '</td>
-    </tr>
-</table>
-<br><br>
-<table class="bordered" cellpadding="5">
-    <tr class="header-bg">
-        <th colspan="2" class="bold">CUSTOMER DETAILS</th>
-    </tr>
-    <tr>
-        <td width="30%"><strong>Customer Name:</strong></td>
-        <td width="70%">' . htmlspecialchars($refund['customer_name'] ?? 'N/A') . '</td>
-    </tr>
-    <tr>
-        <td><strong>Customer Code:</strong></td>
-        <td>' . htmlspecialchars($refund['customer_code'] ?? 'N/A') . '</td>
-    </tr>
-    <tr>
-        <td><strong>Agreement No:</strong></td>
-        <td>' . htmlspecialchars($refund['agreement_no'] ?? 'N/A') . '</td>
-    </tr>
-</table>
-<br><br>
-<table class="bordered" cellpadding="5">
-    <tr class="header-bg">
-        <th colspan="2" class="bold">AGREEMENT SUMMARY</th>
-    </tr>
-    <tr>
-        <td width="50%">
-            <strong>Vehicle:</strong> ' . htmlspecialchars($vehicleName) . ' (' . htmlspecialchars($contract['vehicle_no'] ?? 'N/A') . ')<br>
-            <strong>Chassis No:</strong> ' . htmlspecialchars($chassisNo) . '<br>
-            <strong>Rentout Date:</strong> ' . htmlspecialchars($fmtStartDate) . '<br>
-            <strong>Return Date:</strong> ' . htmlspecialchars($fmtReturnDate) . '<br>
-            <strong>KM Used:</strong> ' . htmlspecialchars($contract['km_used'] ?? '0') . '
+        <td width="56%" valign="top">
+            <table cellpadding="1.5" border="0" width="100%">
+                <tr><td width="28%" class="bold" style="color:#1e293b;">Customer</td><td width="4%" class="bold">:</td><td width="68%" class="bold" style="color:#0f172a;">' . htmlspecialchars(strtoupper($refund['customer_name'] ?? 'N/A')) . '</td></tr>
+                <tr><td class="bold" style="color:#1e293b;">Customer Code</td><td class="bold">:</td><td>' . htmlspecialchars($refund['customer_code'] ?? 'N/A') . '</td></tr>
+                <tr><td class="bold" style="color:#1e293b;">Tel / Mobile</td><td class="bold">:</td><td>' . htmlspecialchars($refund['customer_mobile'] ?? 'N/A') . '</td></tr>
+                <tr><td class="bold" style="color:#1e293b;">CPR / CR</td><td class="bold">:</td><td>' . htmlspecialchars($refund['customer_cr_cpr'] ?? 'N/A') . '</td></tr>
+                <tr><td class="bold" style="color:#1e293b;">Address</td><td class="bold">:</td><td>' . nl2br(htmlspecialchars($refund['customer_addr'] ?? 'N/A')) . '</td></tr>
+            </table>
         </td>
-        <td width="50%">
-            <strong>Total Payable:</strong> ' . number_format($totalCharged, 3) . '<br>
-            <strong>Total Paid:</strong> ' . number_format($totalPaid, 3) . '<br>
-            <strong>Balance:</strong> ' . number_format($balance, 3) . '
+        <td width="44%" valign="top">
+            <table cellpadding="1.5" border="0" width="100%">
+                <tr><td width="40%" class="bold text-right" style="color:' . $printAccent . ';">Refund No</td><td width="5%" class="bold text-center">:</td><td width="55%" class="bold" style="color:#0f172a;">' . htmlspecialchars($refund['refund_no']) . '</td></tr>
+                <tr><td class="bold text-right" style="color:' . $printAccent . ';">Refund Date</td><td class="bold text-center">:</td><td>' . htmlspecialchars($fmtRefundDate) . '</td></tr>
+                <tr><td class="bold text-right" style="color:' . $printAccent . ';">Status</td><td class="bold text-center">:</td><td class="bold">' . htmlspecialchars($refund['status']) . '</td></tr>
+                <tr><td class="bold text-right" style="color:' . $printAccent . ';">Refund Mode</td><td class="bold text-center">:</td><td>' . htmlspecialchars($refund['refund_mode'] ?? 'Cash') . '</td></tr>
+                <tr><td class="bold text-right" style="color:' . $printAccent . ';">Agreement No</td><td class="bold text-center">:</td><td class="bold">' . htmlspecialchars($refund['agreement_no'] ?? 'N/A') . '</td></tr>
+            </table>
         </td>
     </tr>
 </table>
-<br><br>
-<table class="bordered" cellpadding="5">
+
+<!-- AGREEMENT & VEHICLE DETAILS | FINANCIAL SUMMARY (BHD) -->
+<table class="bordered" cellpadding="4" cellspacing="0" width="100%" style="font-size: 8pt; margin-top: 8px;">
     <tr class="header-bg">
-        <th class="bold">REASON / REMARKS</th>
+        <th width="55%" class="bold" align="left">AGREEMENT &amp; VEHICLE DETAILS</th>
+        <th width="45%" class="bold" align="left" colspan="2">FINANCIAL SUMMARY (BHD)</th>
     </tr>
-    <tr>
-        <td>' . nl2br(htmlspecialchars($refund['reason'] ?: 'No reason provided.')) . '</td>
+    <tr style="background-color: #ffffff;">
+        <td width="55%"><strong>Vehicle:</strong> ' . htmlspecialchars($vehicleName) . ' (' . htmlspecialchars($contract['vehicle_no'] ?? 'N/A') . ')</td>
+        <td width="27%"><strong>Total Payable:</strong></td>
+        <td width="18%" class="text-right">' . number_format($totalCharged, 3) . '</td>
     </tr>
-</table>
-<br><br><br><br>
-<table>
+    <tr style="background-color: #f8fafc;">
+        <td><strong>Chassis No:</strong> ' . htmlspecialchars($chassisNo) . ' &nbsp;|&nbsp; <strong>Color:</strong> ' . htmlspecialchars($vehicleColor) . '</td>
+        <td><strong>Total Paid:</strong></td>
+        <td class="text-right">' . number_format($totalPaid, 3) . '</td>
+    </tr>
+    <tr style="background-color: #ffffff;">
+        <td><strong>Rentout Date:</strong> ' . htmlspecialchars($fmtStartDate) . '</td>
+        <td><strong>Net Balance:</strong></td>
+        <td class="text-right">' . number_format($balance, 3) . '</td>
+    </tr>
+    <tr style="background-color: #f8fafc;">
+        <td><strong>Return Date:</strong> ' . htmlspecialchars($fmtReturnDate) . ' &nbsp;|&nbsp; <strong>KM Used:</strong> ' . htmlspecialchars($contract['km_used'] ?? '0') . '</td>
+        <td style="background-color:#eef3fc; color:' . $printAccent . ';" class="bold">REFUND AMOUNT (BHD):</td>
+        <td style="background-color:#eef3fc; color:' . $printAccent . ';" class="text-right bold">' . number_format((float)$refund['amount'], 3) . '</td>
+    </tr>
+</table>';
+
+if ($reasonText !== '') {
+    $html .= '
+    <table class="bordered" cellpadding="4" cellspacing="0" width="100%" style="font-size: 8pt; margin-top: 8px;">
+        <tr style="background-color: #f4f7ff;">
+            <td style="color:#0f172a;"><strong style="color:' . $printAccent . ';">Reason / Remarks:</strong> ' . nl2br(htmlspecialchars($reasonText)) . '</td>
+        </tr>
+    </table>';
+}
+
+$sealHtml = $sealAbs !== '' ? '<img src="' . htmlspecialchars($sealAbs) . '" height="48">' : '&nbsp;';
+$sigHtml  = ($refund['status'] === 'Approved' && $sigAbs !== '') ? '<img src="' . htmlspecialchars($sigAbs) . '" height="42">' : '&nbsp;';
+
+$html .= '
+<table cellpadding="3" border="0" width="100%" style="font-size: 8.2pt; margin-top: 22px;">
     <tr>
-        <td width="50%" class="text-center">
+        <td width="34%" class="text-center" valign="bottom">
+            <div style="height:44px;">&nbsp;</div>
             <span class="bold">' . htmlspecialchars($refund['prepared_by_name'] ?? '') . '</span><br>
-            ________________________<br><br>
+            <span style="color:#94a3b8;">__________________________</span><br>
             <strong>Prepared By</strong>
         </td>
-        <td width="50%" class="text-center">
+        <td width="32%" class="text-center" valign="bottom">
+            ' . $sealHtml . '<br>
+            <strong style="color:#475569; font-size:7.5pt;">Company Seal</strong>
+        </td>
+        <td width="34%" class="text-center" valign="bottom">
+            ' . $sigHtml . '<br>
             <span class="bold">' . ($refund['status'] === 'Approved' ? htmlspecialchars($refund['approved_by_name'] ?? '') : '') . '</span><br>
-            ________________________<br><br>
+            <span style="color:#94a3b8;">__________________________</span><br>
             <strong>Approved By</strong>
         </td>
     </tr>
@@ -266,5 +297,8 @@ $html = '
 ';
 
 $pdf->writeHTML($html, true, false, true, false, '');
+while (ob_get_level() > 0) {
+    ob_end_clean();
+}
 $pdf->Output('Refund_Receipt_' . $refund['refund_no'] . '.pdf', 'I');
 ?>

@@ -231,3 +231,8 @@ ALTER TABLE cashmemo
 ALTER TABLE tbl_company
     ADD COLUMN IF NOT EXISTS badge_bg_color VARCHAR(30) NULL,
     ADD COLUMN IF NOT EXISTS badge_text_color VARCHAR(30) NULL;
+
+-- 16. Expense Voucher Customer Type & Account
+ALTER TABLE expensevoucher
+    ADD COLUMN IF NOT EXISTS customer_type VARCHAR(100) NULL AFTER customer_cpr_cr,
+    ADD COLUMN IF NOT EXISTS customer_account VARCHAR(150) NULL AFTER customer_type;

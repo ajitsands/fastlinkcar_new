@@ -215,20 +215,27 @@ $pdf->SetMargins(10, 31, 10);
 $pdf->SetHeaderMargin(5);
 $pdf->SetFooterMargin(22);
 $pdf->SetAutoPageBreak(TRUE, $page_break_threshold);
+$pdf->setHtmlVSpace([
+    'p'   => [0 => ['h' => 1, 'n' => 1], 1 => ['h' => 1, 'n' => 1]],
+    'div' => [0 => ['h' => 0.5, 'n' => 1], 1 => ['h' => 0.5, 'n' => 1]],
+    'ul'  => [0 => ['h' => 1, 'n' => 1], 1 => ['h' => 1, 'n' => 1]],
+    'ol'  => [0 => ['h' => 1, 'n' => 1], 1 => ['h' => 1, 'n' => 1]],
+    'li'  => [0 => ['h' => 0.5, 'n' => 1], 1 => ['h' => 0.5, 'n' => 1]],
+]);
 $pdf->SetFont('dejavusans', '', 10);
 $pdf->AddPage();
 
 // Brand Bar "QUOTATION"
 $accentRgb = $printSettings['accent_rgb'] ?? [27, 61, 148];
 $pdf->setCellPaddings(1, 1, 1, 1);
-$pdf->Ln(3);
+$pdf->Ln(1);
 $pdf->SetFillColor($accentRgb[0], $accentRgb[1], $accentRgb[2]);
 $pdf->SetTextColor(255, 255, 255);
-$pdf->SetFont('helvetica', 'B', 14);
-$pdf->Cell(0, 12, 'QUOTATION', 0, 1, 'C', 1);
+$pdf->SetFont('helvetica', 'B', 13);
+$pdf->Cell(0, 9, 'QUOTATION', 0, 1, 'C', 1);
 
 // Client & Metadata
-$pdf->Ln(5);
+$pdf->Ln(3);
 $pdf->SetTextColor(0, 0, 0);
 $startY = $pdf->GetY();
 $colWidth = ($pdf->getPageWidth() - 35) / 2;
@@ -284,28 +291,28 @@ if (!empty($customer_address)) {
 $leftEndY = $pdf->GetY();
 
 // ===== RIGHT SECTION =====
-$pdf->SetXY(130, $startY);
-$pdf->SetFont('helvetica', 'B', 10);
+$pdf->SetXY(135, $startY);
+$pdf->SetFont('helvetica', 'B', 9.5);
 $pdf->SetTextColor($accentRgb[0], $accentRgb[1], $accentRgb[2]);
-$pdf->Cell(25, 6, 'Date', 0, 0, 'R');
+$pdf->Cell(25, 5.5, 'Date', 0, 0, 'R');
 $pdf->SetTextColor(0, 0, 0);
-$pdf->Cell(5, 6, ':', 0, 0, 'C');
-$pdf->SetFont('helvetica', '', 10);
-$pdf->Cell(35, 6, $quotation_date, 0, 1, 'L');
+$pdf->Cell(5, 5.5, ':', 0, 0, 'C');
+$pdf->SetFont('helvetica', '', 9.5);
+$pdf->Cell(35, 5.5, $quotation_date, 0, 1, 'L');
 
-$pdf->SetX(130);
-$pdf->SetFont('helvetica', 'B', 10);
+$pdf->SetX(135);
+$pdf->SetFont('helvetica', 'B', 9.5);
 $pdf->SetTextColor($accentRgb[0], $accentRgb[1], $accentRgb[2]);
-$pdf->Cell(25, 6, 'Qtn. No', 0, 0, 'R');
+$pdf->Cell(25, 5.5, 'Qtn. No', 0, 0, 'R');
 $pdf->SetTextColor(0, 0, 0);
-$pdf->Cell(5, 6, ':', 0, 0, 'C');
-$pdf->SetFont('helvetica', 'B', 10);
-$pdf->Cell(35, 6, $quotation_no, 0, 1, 'L');
+$pdf->Cell(5, 5.5, ':', 0, 0, 'C');
+$pdf->SetFont('helvetica', 'B', 9.5);
+$pdf->Cell(35, 5.5, $quotation_no, 0, 1, 'L');
 $rightEndY = $pdf->GetY();
 
 // ===== MOVE BELOW THE TALLEST BLOCK =====
-$nextY = max($leftEndY, $rightEndY, $startY + 22);
-$pdf->SetY($nextY + 4);
+$nextY = max($leftEndY, $rightEndY, $startY + 18);
+$pdf->SetY($nextY + 2);
 
 // ------------------------------------
 // INTRODUCTION
@@ -325,7 +332,7 @@ $pdf->writeHTML(
 
 // Table scaling
 $pdf->SetMargins(10, 28, 10); // left, top, right
-$pdf->Ln(3);
+$pdf->Ln(1);
 $availWidth = 190;
 
 $p = [
@@ -352,7 +359,7 @@ $pdf->SetTextColor(255, 255, 255);
 $pdf->SetDrawColor(200, 210, 225);
 $pdf->SetFont('helvetica', 'B', $font_size_table);
 
-$h_h = 13;
+$h_h = 9.5;
 
 $pdf->MultiCell($w['no'],      $h_h, 'No',                 1, 'C', 1, 0, '', '', true, 0, false, true, $h_h, 'M');
 $pdf->MultiCell($w['car'],     $h_h, 'Item / Vehicle',     1, 'C', 1, 0, '', '', true, 0, false, true, $h_h, 'M');
@@ -430,37 +437,37 @@ $total_w_label = array_sum(array_slice(array_values($w), 0, 10));
 $pdf->SetFillColor(244, 247, 255);
 $pdf->SetTextColor(30, 41, 59);
 $pdf->SetFont('helvetica', 'B', 8.5);
-$pdf->Cell($total_w_label, 7, 'Subtotal (Excl. VAT)', 1, 0, 'R', 1);
-$pdf->Cell($w['incl'], 7, number_format($subtotalBeforeVat, 3), 1, 1, 'R', 1);
+$pdf->Cell($total_w_label, 6, 'Subtotal (Excl. VAT)', 1, 0, 'R', 1);
+$pdf->Cell($w['incl'], 6, number_format($subtotalBeforeVat, 3), 1, 1, 'R', 1);
 
 if ($discountPct > 0 || $discountAmt > 0) {
     $pdf->SetTextColor(185, 28, 28);
     $discLabel = 'Discount' . ($discountPct > 0 ? ' (' . rtrim(rtrim(number_format($discountPct, 2), '0'), '.') . '%)' : '');
-    $pdf->Cell($total_w_label, 7, $discLabel, 1, 0, 'R', 1);
-    $pdf->Cell($w['incl'], 7, '-' . number_format($discountAmt, 3), 1, 1, 'R', 1);
+    $pdf->Cell($total_w_label, 6, $discLabel, 1, 0, 'R', 1);
+    $pdf->Cell($w['incl'], 6, '-' . number_format($discountAmt, 3), 1, 1, 'R', 1);
 
     $pdf->SetTextColor(30, 41, 59);
-    $pdf->Cell($total_w_label, 7, 'After Discount', 1, 0, 'R', 1);
-    $pdf->Cell($w['incl'], 7, number_format($afterDiscount, 3), 1, 1, 'R', 1);
+    $pdf->Cell($total_w_label, 6, 'After Discount', 1, 0, 'R', 1);
+    $pdf->Cell($w['incl'], 6, number_format($afterDiscount, 3), 1, 1, 'R', 1);
 }
 
 $pdf->SetTextColor(30, 41, 59);
-$pdf->Cell($total_w_label, 7, 'VAT Total', 1, 0, 'R', 1);
-$pdf->Cell($w['incl'], 7, number_format($finalVatTotal, 3), 1, 1, 'R', 1);
+$pdf->Cell($total_w_label, 6, 'VAT Total', 1, 0, 'R', 1);
+$pdf->Cell($w['incl'], 6, number_format($finalVatTotal, 3), 1, 1, 'R', 1);
 
 $pdf->SetFillColor($accentRgb[0], $accentRgb[1], $accentRgb[2]);
 $pdf->SetTextColor(255, 255, 255);
-$pdf->SetFont('helvetica', 'B', 9.5);
-$pdf->Cell($total_w_label, 9, 'NET TOTAL (BHD)', 1, 0, 'R', 1);
-$pdf->Cell($w['incl'], 9, number_format($finalGrandTotal, 3), 1, 1, 'R', 1);
+$pdf->SetFont('helvetica', 'B', 9);
+$pdf->Cell($total_w_label, 7.5, 'NET TOTAL (BHD)', 1, 0, 'R', 1);
+$pdf->Cell($w['incl'], 7.5, number_format($finalGrandTotal, 3), 1, 1, 'R', 1);
 
 // Notes section
-$pdf->Ln(4);
+$pdf->Ln(2);
 $pdf->SetTextColor($accentRgb[0], $accentRgb[1], $accentRgb[2]);
-$pdf->SetFont('helvetica', 'B', 10);
-$pdf->Cell(0, 5, 'Terms & Notes :', 0, 1);
+$pdf->SetFont('helvetica', 'B', 9.5);
+$pdf->Cell(0, 4.5, 'Terms & Notes :', 0, 1);
 $pdf->SetTextColor(0, 0, 0);
-$pdf->SetFont('helvetica', '', 9.5);
+$pdf->SetFont('helvetica', '', 9);
 $compPhone = !empty($printSettings['header_phone']) ? $printSettings['header_phone'] : '';
 $defaultNote = 'We feel certain you will find our quotation meeting with your kind approval.' . ($compPhone !== '' ? ' For further information, please contact us on ' . $compPhone . '.' : '');
 $display_notes = !empty($custom_notes) ? $custom_notes : $defaultNote;

@@ -477,6 +477,9 @@ if (!isset($_SESSION['user_id']) || empty($_SESSION['user_id'])) {
 			--bs-primary-text-emphasis: #0c1d4a !important;
 			--bs-primary-bg-subtle: #e8eefc !important;
 			--bs-primary-border-subtle: #b8c8f5 !important;
+			--brand-tint: #f4f7ff;
+			--brand-border-subtle: #cfe0ff;
+			--brand-nav-gradient: linear-gradient(135deg, #1b3d94, #153075);
 			--bs-primary-contrast: #ffffff !important;
 			--bs-link-color: #1b3d94 !important;
 			--bs-link-hover-color: #153075 !important;

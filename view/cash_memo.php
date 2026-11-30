@@ -34,12 +34,18 @@ if (is_array($userCompanyJson)) {
 
 $companies = [];
 try {
+    try {
+        $cBg = $pdo->query("SHOW COLUMNS FROM tbl_company LIKE 'badge_bg_color'");
+        if ($cBg && $cBg->rowCount() == 0) $pdo->exec("ALTER TABLE tbl_company ADD COLUMN badge_bg_color VARCHAR(30) NULL");
+        $cTxt = $pdo->query("SHOW COLUMNS FROM tbl_company LIKE 'badge_text_color'");
+        if ($cTxt && $cTxt->rowCount() == 0) $pdo->exec("ALTER TABLE tbl_company ADD COLUMN badge_text_color VARCHAR(30) NULL");
+    } catch (Exception $ignore) {}
     if (!empty($userCompanyIds)) {
         $placeholders = implode(',', array_fill(0, count($userCompanyIds), '?'));
-        $stmt = $pdo->prepare("SELECT ids, company_name, company_code FROM tbl_company WHERE ids IN ($placeholders) AND status = 'Active' ORDER BY company_name");
+        $stmt = $pdo->prepare("SELECT ids, company_name, company_code, badge_bg_color, badge_text_color FROM tbl_company WHERE ids IN ($placeholders) AND status = 'Active' ORDER BY company_name");
         $stmt->execute($userCompanyIds);
     } else {
-        $stmt = $pdo->query("SELECT ids, company_name, company_code FROM tbl_company WHERE status = 'Active' ORDER BY company_name");
+        $stmt = $pdo->query("SELECT ids, company_name, company_code, badge_bg_color, badge_text_color FROM tbl_company WHERE status = 'Active' ORDER BY company_name");
     }
     $companies = $stmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (Exception $e) {}
@@ -844,7 +850,9 @@ $('#selectCustomerFromSelect2').select2({
                     customer_email: item.customer_email,
                     customer_code: item.customer_code,
                     customer_attn: item.customer_attn,
-                    customer_cr_cpr: item.customer_cr_cpr
+                    customer_cr_cpr: item.customer_cr_cpr,
+                    customer_type: item.customer_type || '',
+                    account_name: item.account_name || ''
                 }))
             };
         }
@@ -856,10 +864,13 @@ $('#selectCustomerFromSelect2').select2({
 
 function formatCustomer(customer) {
     if (!customer.id) return customer.text;
-
+    const acct = customer.account_name || customer.customer_type || '';
+    const cType = customer.customer_type || '';
     return $(`
         <div>
-            <strong>${customer.customer_name} | ${customer.customer_mobile} | ${customer.customer_cr_cpr}</strong>
+            <strong>${customer.customer_name}</strong> | ${customer.customer_mobile || '-'} | ${customer.customer_cr_cpr || '-'}
+            ${cType ? `<span class="badge bg-label-info ms-1">${cType}</span>` : ''}
+            ${acct ? `<span class="badge bg-label-primary ms-1">${acct}</span>` : ''}
         </div>
     `);
 }
@@ -870,6 +881,29 @@ function formatCustomerSelection(customer) {
         : customer.text;
 }
 
+function setCmCustomerTypeAndAccount(custType, acctName) {
+    const t = $.trim(custType || '');
+    const a = $.trim(acctName || '');
+    $('#customer_type_display').val(t);
+    $('#customer_account_display').val(a);
+    const $badges = $('#cmCustomerMetaBadges').empty();
+    if (t) $badges.append(`<span class="badge bg-label-info">${$('<div>').text(t).html()}</span>`);
+    if (a) $badges.append(`<span class="badge bg-label-primary">${$('<div>').text(a).html()}</span>`);
+}
+
+function updateCmCompanyBadge() {
+    const $opt = $('#company_id option:selected');
+    const val = $('#company_id').val();
+    const name = $.trim($opt.data('name') || $opt.text() || '');
+    const $slot = $('#cmCompanyBadgeSlot').empty();
+    if (val && name) {
+        const bg = $opt.data('badge-bg') || '#e8eefc';
+        const fg = $opt.data('badge-text') || '#1b3d94';
+        $slot.html(`<span class="badge" style="background-color:${bg}; color:${fg};"><i class="ri-building-line me-1"></i>${$('<div>').text(name).html()}</span>`);
+    }
+}
+updateCmCompanyBadge();
+$('#company_id').on('change', updateCmCompanyBadge);
 
 $('#selectCustomerFromSelect2').on('select2:select', function (e) {
     let data = e.params.data;
@@ -879,6 +913,7 @@ $('#selectCustomerFromSelect2').on('select2:select', function (e) {
     $('#customer_email').val(data.customer_email);
     $('#customer_cpr_cr').val(data.customer_cr_cpr);
     $('#customer_address').val(data.customer_address);
+    setCmCustomerTypeAndAccount(data.customer_type || 'Individual', data.account_name || data.customer_type || 'Standard');
     
     initagreementload('cashmemo_selagreement');
 });
@@ -892,6 +927,7 @@ $('#selectCustomerFromSelect2').on('select2:clear', function () {
     $('#customer_cpr_cr').val('');
     $('#customer_address').val('');
     $('#quotation_attention').val('');
+    setCmCustomerTypeAndAccount('', '');
     initagreementload('cashmemo_selagreement');
 }); 
 function initagreementload(element,selectedId = null) {
@@ -1042,6 +1078,8 @@ function resetCashMemoForm() {
     $('#cm_tax_amount').val('0.000');
     $('#selectCustomerFromSelect2').val(null).trigger('change');
     $('#customer_code').val('');
+    setCmCustomerTypeAndAccount('', '');
+    updateCmCompanyBadge();
     $('#cashmemo_selagreement').empty().append('<option value="">Select Agreement</option>').trigger('change');
     $('#cm_success_banner').addClass('d-none').removeClass('d-flex');
     $('#btn_save_cashmemo').html('<i class="ri-check-double-line me-1"></i> Generate Receipt');
@@ -1355,12 +1393,14 @@ function(response) {
         const $compOpt = $('#company_id').find('option:selected');
         $('#company_code').val($compOpt.data('code') || '');
         $('#company_name').val($compOpt.data('name') || q.company_name || '');
+        updateCmCompanyBadge();
     }
 
     let option = new Option(q.customer_name, q.customer_name, true, true);
     $('#selectCustomerFromSelect2').append(option).trigger('change');
 
     $('input[name=customer_code]').val(q.customer_code);
+    setCmCustomerTypeAndAccount(q.customer_type || '', q.customer_account || '');
     $('input[name=customer_phone]').val(q.customer_phone);
     $('input[name=customer_email]').val(q.customer_email);
     $('input[name=customer_cpr_cr]').val(q.customer_cpr_cr);
@@ -1516,6 +1556,8 @@ function saveCashMemo(action_type){
         customer_phone: $('input[name=customer_phone]').val(),
         customer_email: $('input[name=customer_email]').val(),
         customer_cpr_cr: $('input[name=customer_cpr_cr]').val(),
+        customer_type: $('#customer_type_display').val(),
+        customer_account: $('#customer_account_display').val(),
         customer_address: $('#customer_address').val(),
         cashmemo_date: $('#cashmemo_date').val(),
         cashmemo_notes: $('#cashmemo_notes').val(),
@@ -1621,10 +1663,10 @@ $(document).on('click', '.cashmemoprint', function () {
 
 
     $('#opencashmemo, #MenuListOfInvoices').click(function () {
-           //$('#from_date_filter').val('');
-          // $('#to_date_filter').val('');
-           openCashMemoCanvas('No');
-            
+        const y = new Date().getFullYear();
+        if (!$('#from_date_filter').val()) $('#from_date_filter').val(`${y}-01-01`);
+        if (!$('#to_date_filter').val()) $('#to_date_filter').val(`${y}-12-31`);
+        openCashMemoCanvas('No');
     });
     
     
@@ -3028,158 +3070,124 @@ $(document).on('click', '#btnModalPrintSOA', function() {
 });
 let hirerPad;
 let deliveryPad;
+let pendingReceiptSignRow = null;
+let receiptSignModalShown = false;
+
+function applyReceiptSignDetails(row) {
+    const defaultLoggedUser = <?= json_encode($_SESSION['profile_name'] ?? $_SESSION['full_name'] ?? $_SESSION['user_name'] ?? $_SESSION['username'] ?? '') ?>;
+    if (!row) {
+        $('#hirer_name').val(defaultLoggedUser || '');
+        $('#hirer_signed_date').text('');
+        $('#delivery_name').val('');
+        $('#delivery_signed_date').text('');
+        if (hirerPad) hirerPad.clear();
+        if (deliveryPad) deliveryPad.clear();
+        return;
+    }
+
+    $('#hirer_name').val(
+        row.company_sign_name
+            ? row.company_sign_name
+            : (row.logged_user_name || defaultLoggedUser || row.user_name || '')
+    );
+    $('#hirer_signed_date').text(
+        row.company_sign_date_time_format ? ('Signed on : ' + row.company_sign_date_time_format) : ''
+    );
+    $('#delivery_name').val(
+        row.customer_sign_name
+            ? row.customer_sign_name
+            : (row.customer_name || '')
+    );
+    $('#delivery_signed_date').text(
+        row.customer_sign_datetime_format ? ('Signed on : ' + row.customer_sign_datetime_format) : ''
+    );
+
+    if (!receiptSignModalShown) return;
+
+    const hirerCanvas = document.getElementById('hirerCanvas');
+    const deliveryCanvas = document.getElementById('deliveryCanvas');
+
+    if (row.company_signature && row.company_signature.trim() !== '' && hirerPad && hirerCanvas) {
+        let image = new Image();
+        image.onload = function () {
+            hirerPad.clear();
+            const ctx = hirerCanvas.getContext('2d');
+            ctx.clearRect(0, 0, hirerCanvas.width, hirerCanvas.height);
+            ctx.drawImage(image, 0, 0, hirerCanvas.width, hirerCanvas.height);
+        };
+        image.src = row.company_signature;
+    } else if (hirerPad) {
+        hirerPad.clear();
+    }
+
+    if (row.customer_signature && row.customer_signature.trim() !== '' && deliveryPad && deliveryCanvas) {
+        let delimage = new Image();
+        delimage.onload = function () {
+            deliveryPad.clear();
+            const ctx = deliveryCanvas.getContext('2d');
+            ctx.clearRect(0, 0, deliveryCanvas.width, deliveryCanvas.height);
+            ctx.drawImage(delimage, 0, 0, deliveryCanvas.width, deliveryCanvas.height);
+        };
+        delimage.src = row.customer_signature;
+    } else if (deliveryPad) {
+        deliveryPad.clear();
+    }
+}
+
+$('#signatureModal').on('shown.bs.modal', function () {
+    const hirerCanvas = document.getElementById('hirerCanvas');
+    const deliveryCanvas = document.getElementById('deliveryCanvas');
+    hirerCanvas.width = hirerCanvas.offsetWidth || 450;
+    hirerCanvas.height = 250;
+    deliveryCanvas.width = deliveryCanvas.offsetWidth || 450;
+    deliveryCanvas.height = 250;
+
+    hirerPad = new SignaturePad(hirerCanvas);
+    deliveryPad = new SignaturePad(deliveryCanvas);
+    hirerPad.clear();
+    deliveryPad.clear();
+
+    receiptSignModalShown = true;
+    if (pendingReceiptSignRow !== null) {
+        applyReceiptSignDetails(pendingReceiptSignRow);
+    }
+});
+
+$('#signatureModal').on('hidden.bs.modal', function () {
+    receiptSignModalShown = false;
+    pendingReceiptSignRow = null;
+});
+
 $(document).on('click', '.btnOpenSignature', function () {
-     let btn = $(this);
+    let btn = $(this);
     let cashmemo_id = btn.data('id');
-     $('#sig_modal_cashmemoid').val(cashmemo_id);
-    
-    // 🔥 2. Hide tooltip (IMPORTANT)
+    $('#sig_modal_cashmemoid').val(cashmemo_id);
+    pendingReceiptSignRow = null;
+    receiptSignModalShown = false;
+
     let tooltip = bootstrap.Tooltip.getInstance(btn);
     if (tooltip) {
         tooltip.hide();
     }
     $('#signatureModal').modal('show');
-    
-    setTimeout(function () {
 
-        const hirerCanvas = document.getElementById('hirerCanvas');
-        const deliveryCanvas = document.getElementById('deliveryCanvas');
-
-        hirerCanvas.width = hirerCanvas.offsetWidth;
-        hirerCanvas.height = 250;
-
-        deliveryCanvas.width = deliveryCanvas.offsetWidth;
-        deliveryCanvas.height = 250;
-
-        hirerPad = new SignaturePad(hirerCanvas);
-
-        deliveryPad = new SignaturePad(deliveryCanvas);
-        hirerPad.clear();
-        deliveryPad.clear();
-
-    }, 300);
-   
-   $.ajax({
-       url: '/CashMemoController',
-    type: 'POST',
-    data: {
-        action: 'GetSignDetails',
-        cashmemo_id: $(this).data('id')
-    },
-        success: function (response) {
-
-    if (response.data.length > 0) {
-
-        let row = response.data[0];
-
-        // =====================================
-        // HIRER SIGNATURE
-        // =====================================
-
-        if (
-            row.company_signature &&
-            row.company_signature.trim() !== ''
-        ) {
-            
-             let image = new Image();
-
-                image.onload = function () {
-                    hirerPad.clear();
-
-                    const ctx = hirerCanvas.getContext('2d');
-                    
-                    ctx.clearRect(0, 0, hirerCanvas.width, hirerCanvas.height);
-                    ctx.drawImage(image, 0, 0, hirerCanvas.width, hirerCanvas.height);
-            
-                };
-            
-                image.src = row.company_signature;
-            
-           
-        } else {
-
-           hirerPad.clear();
-      
-
+    $.ajax({
+        url: '/CashMemoController',
+        type: 'POST',
+        data: {
+            action: 'GetSignDetails',
+            cashmemo_id: cashmemo_id
+        },
+        success: function (rawResponse) {
+            let response = rawResponse;
+            if (typeof rawResponse === 'string') {
+                try { response = JSON.parse(rawResponse); } catch (e) { response = {}; }
+            }
+            const row = (response && Array.isArray(response.data) && response.data.length > 0) ? response.data[0] : null;
+            pendingReceiptSignRow = row;
+            applyReceiptSignDetails(row);
         }
-
-        const defaultLoggedUser = <?= json_encode($_SESSION['profile_name'] ?? $_SESSION['full_name'] ?? $_SESSION['user_name'] ?? $_SESSION['username'] ?? '') ?>;
-        $('#hirer_name')
-            .val(row.company_sign_name
-                ? row.company_sign_name
-                : (row.logged_user_name || defaultLoggedUser || row.user_name || ''));
-
-       
-        $('#hirer_signed_date')
-        .text(
-            row.company_sign_date_time_format
-                ? 'Signed on : ' + row.company_sign_date_time_format
-                : ''
-        );
-
-
-        // =====================================
-        // DELIVERY SIGNATURE
-        // =====================================
-
-        if (
-            row.customer_signature &&
-            row.customer_signature.trim() !== ''
-        ) {
-
-            let delimage = new Image();
-
-                delimage.onload = function () {
-                    deliveryPad.clear();
-
-                const ctx = deliveryCanvas.getContext('2d');
-                
-                ctx.clearRect(0, 0, deliveryCanvas.width, deliveryCanvas.height);
-                ctx.drawImage(delimage, 0, 0, deliveryCanvas.width, deliveryCanvas.height);
-                };
-            
-                delimage.src = row.customer_signature;
-
-        } else {
-
-             deliveryPad.clear();
-
-        }
-         $('#delivery_name')
-            .val(row.customer_sign_name
-                ? row.customer_sign_name
-                : (row.customer_name || ''));
-
-       
-        $('#delivery_signed_date')
-        .text(
-            row.customer_sign_datetime_format
-                ? 'Signed on : ' + row.customer_sign_datetime_format
-                : ''
-        );
-       
-
-    } else {
-
-        // =====================================
-        // NO DATA RETURNED
-        // =====================================
-        
-       hirerPad.clear();
-       deliveryPad.clear();
-        $('#hirer_name').val('');
-        $('#hirer_signed_date').text('');
-        $('#delivery_name').val('');
-        $('#delivery_signed_date').text('');
-
-    }
-  
-
-}
-       
     });
-   
-        
 });
 
 

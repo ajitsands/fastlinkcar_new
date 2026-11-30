@@ -222,3 +222,12 @@ CREATE TABLE IF NOT EXISTS tbl_invoice_print_settings (
     updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     UNIQUE KEY uq_inv_print_company (company_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 15. Cash Memo Customer Type/Account & Company Badge Colors
+ALTER TABLE cashmemo
+    ADD COLUMN IF NOT EXISTS customer_type VARCHAR(100) NULL AFTER customer_cpr_cr,
+    ADD COLUMN IF NOT EXISTS customer_account VARCHAR(150) NULL AFTER customer_type;
+
+ALTER TABLE tbl_company
+    ADD COLUMN IF NOT EXISTS badge_bg_color VARCHAR(30) NULL,
+    ADD COLUMN IF NOT EXISTS badge_text_color VARCHAR(30) NULL;

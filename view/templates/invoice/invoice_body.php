@@ -1,34 +1,36 @@
-<div class="container-fluid flex-grow-1 container-p-y">
-    <div class="layout-demo-placeholder">
-        <form id="invocieForm">
-            <div class="accordion mt-0" id="accordionWithIcon">
-                <!-- CARD 1: INVOICE INFORMATION -->
-                <div class="accordion-item active">
-                    <h2 class="accordion-header d-flex align-items-center">
-                        <button type="button" class="accordion-button" data-bs-toggle="collapse" data-bs-target="#accordionWithIcon-1" aria-expanded="true">
-                            <i class="icon-base ri ri-file-list-3-line me-2"></i>
-                            Invoice Information
-                            <span class="badge bg-label-primary ms-2" id="invCompanyBadge" style="display:none;"></span>
-                            <span class="badge bg-label-danger ms-2" id="invoiceNumber"></span>
-                        </button>
-                    </h2>
+<div class="mb-3 pb-2 border-bottom">
+    <h5 class="mb-0 fw-bold text-primary">
+        <i class="ri-file-list-3-line me-1"></i> Invoices
+    </h5>
+    <small class="text-muted">Generate and manage customer tax invoices.</small>
+</div>
 
-                    <div id="accordionWithIcon-1" class="accordion-collapse collapse show">
-                        <div class="accordion-body">
-                            <input type="hidden" id="invoice_id" name="invoice_id">
-                            <input type="hidden" id="invoice_number" name="invoice_number">
-                            <input type="hidden" id="original_draft" name="original_draft">
-                            <input type="hidden" id="save_type_hidden" name="save_type_hidden">
+<form id="invocieForm">
+    <!-- CARD 1: INVOICE INFORMATION -->
+    <div class="card shadow-sm mb-3">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 border-bottom bg-white">
+            <div class="d-flex align-items-center gap-2">
+                <h6 class="mb-0 fw-bold text-primary">
+                    <i class="ri-file-list-3-line me-1"></i> Invoice Information
+                </h6>
+                <span class="badge bg-label-primary" id="invCompanyBadge" style="display:none;"></span>
+                <span class="badge bg-label-danger" id="invoiceNumber"></span>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <button type="button" class="btn btn-sm btn-outline-primary" id="openInvoice">
+                    <i class="ri-file-list-3-line me-1"></i> Invoice List
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-dark" id="btnOpenInvoiceSettings">
+                    <i class="ri-settings-3-line me-1"></i> Invoice Settings
+                </button>
+            </div>
+        </div>
 
-                            <!-- Top Action Strip (Invoice List & Invoice Settings) -->
-                            <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mb-3">
-                                <button type="button" class="btn btn-sm btn-outline-primary" id="openInvoice">
-                                    <i class="ri-file-list-3-line me-1"></i> Invoice List
-                                </button>
-                                <button type="button" class="btn btn-sm btn-outline-dark" id="btnOpenInvoiceSettings">
-                                    <i class="ri-settings-3-line me-1"></i> Invoice Settings
-                                </button>
-                            </div>
+        <div class="card-body pt-3">
+            <input type="hidden" id="invoice_id" name="invoice_id">
+            <input type="hidden" id="invoice_number" name="invoice_number">
+            <input type="hidden" id="original_draft" name="original_draft">
+            <input type="hidden" id="save_type_hidden" name="save_type_hidden">
 
                             <!-- Company / Customer / Dates Row -->
                             <div class="row g-3 mb-3">
@@ -179,26 +181,21 @@
                                     </div>
                                 </div>
                             </div>
-                        </div>
-                    </div>
-                </div>
+        </div>
+    </div>
 
-                <!-- CARD 2: INVOICE ITEMS & PRICING -->
-                <div class="accordion-item">
-                    <h2 class="accordion-header d-flex align-items-center">
-                        <button type="button" class="accordion-button" data-bs-toggle="collapse" data-bs-target="#accordionWithIcon-2" aria-expanded="true">
-                            <i class="icon-base ri ri-briefcase-line me-2"></i>
-                            Invoice Items &amp; Pricing
-                        </button>
-                    </h2>
-                    <div id="accordionWithIcon-2" class="accordion-collapse collapse show">
-                        <div class="accordion-body">
-                            <div class="d-flex justify-content-end mb-2">
-                                <button type="button" class="btn btn-sm btn-primary waves-effect waves-light" id="addRow">
-                                    <span class="ri ri-add-box-line icon-18px"></span>
-                                    &nbsp;&nbsp;Add Item (Alt+N)
-                                </button>
-                            </div>
+    <!-- CARD 2: INVOICE ITEMS & PRICING -->
+    <div class="card shadow-sm">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 border-bottom bg-white">
+            <h6 class="mb-0 fw-bold text-primary">
+                <i class="ri-briefcase-line me-1"></i> Invoice Items &amp; Pricing
+            </h6>
+            <button type="button" class="btn btn-sm btn-primary waves-effect waves-light" id="addRow">
+                <span class="ri ri-add-box-line icon-18px"></span>
+                &nbsp;&nbsp;Add Item (Alt+N)
+            </button>
+        </div>
+        <div class="card-body pt-3">
 
                             <div class="table-responsive">
                                 <table id="itemTable" class="table table-sm align-middle">
@@ -282,8 +279,4 @@
                             </div>
                         </div>
                     </div>
-                </div>
-            </div>
-        </form>
-    </div>
-</div>
+                </form>

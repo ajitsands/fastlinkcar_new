@@ -20,45 +20,42 @@ if (empty($allowedCompanies) && !empty($_SESSION['company_id'])) {
     $canManageQuotation = $isSuperAdmin || in_array('*', $userPermissions) || in_array('quotation_manage', $userPermissions);
 ?>
 
+<div class="mb-3 pb-2 border-bottom">
+    <h5 class="mb-0 fw-bold text-primary">
+        <i class="ri-file-list-3-line me-1"></i> Quotations
+    </h5>
+    <small class="text-muted">Create and manage customer vehicle rental quotations.</small>
+</div>
+
 <form id="quotationForm">
-               
+    <!-- CARD 1: QUOTATION INFORMATION -->
+    <div class="card shadow-sm mb-3">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 border-bottom bg-white">
+            <div class="d-flex align-items-center gap-2">
+                <h6 class="mb-0 fw-bold text-primary">
+                    <i class="ri-file-list-3-line me-1"></i> Quotation Information
+                </h6>
+                <span id="quotationNumber" class="badge bg-label-primary"></span>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <button type="button" class="btn btn-sm btn-outline-primary" id="openQuotations">
+                    <i class="ri-file-list-3-line me-1"></i> Quotation List
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="openDraftQuotations">
+                    <i class="ri-draft-line me-1"></i> Drafts List
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-dark" id="btnOpenQuotationSettings">
+                    <i class="ri-settings-3-line me-1"></i> Quotation Settings
+                </button>
+            </div>
+        </div>
 
- <!--New Accordation Starts Here -->
- 
- <div class="accordion mt-0" id="accordionWithIcon">
-                    <div class="accordion-item active">
-                      <h2 class="accordion-header d-flex align-items-center">
-                        <button
-                          type="button"
-                          class="accordion-button"
-                          data-bs-toggle="collapse"
-                          data-bs-target="#accordionWithIcon-1"
-                          aria-expanded="true">
-                          <i class="icon-base ri ri-bar-chart-fill me-2"></i>
-                           Quotation Information
-                        </button>
-                      </h2>
-
-                      <div id="accordionWithIcon-1" class="accordion-collapse collapse show">
-                        <div class="accordion-body">
-                            <!--Client Information-->
-                                        <input type="hidden" id="quotation_id" name="quotation_id">
-                                        <input type="hidden" id="quotation_number" name="quotation_number">
-                                        <input type="hidden" id="original_draft" name="original_draft">
-                                        <input type="hidden" id="save_type_hidden" name="save_type_hidden">
-
-                                        <!-- Top Action Strip (Quotation List, Drafts List, Quotation Settings) -->
-                                        <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mb-3">
-                                            <button type="button" class="btn btn-sm btn-outline-primary" id="openQuotations">
-                                                <i class="ri-file-list-3-line me-1"></i> Quotation List
-                                            </button>
-                                            <button type="button" class="btn btn-sm btn-outline-secondary" id="openDraftQuotations">
-                                                <i class="ri-draft-line me-1"></i> Drafts List
-                                            </button>
-                                            <button type="button" class="btn btn-sm btn-outline-dark" id="btnOpenQuotationSettings">
-                                                <i class="ri-settings-3-line me-1"></i> Quotation Settings
-                                            </button>
-                                        </div>
+        <div class="card-body pt-3">
+            <!--Client Information-->
+            <input type="hidden" id="quotation_id" name="quotation_id">
+            <input type="hidden" id="quotation_number" name="quotation_number">
+            <input type="hidden" id="original_draft" name="original_draft">
+            <input type="hidden" id="save_type_hidden" name="save_type_hidden">
 
                                         <div class="row">
                                             <div class="col-12 col-xl-3">
@@ -215,24 +212,17 @@ if (empty($allowedCompanies) && !empty($_SESSION['company_id'])) {
 
                          
                                 <!--Client Information End-->
-                        </div>
-                      </div>
-                    </div>
+        </div>
+    </div>
 
-                    <div class="accordion-item">
-                      <h2 class="accordion-header d-flex align-items-center">
-                        <button
-                          type="button"
-                          class="accordion-button"
-                          data-bs-toggle="collapse"
-                          data-bs-target="#accordionWithIcon-2"
-                          aria-expanded="true">
-                          <i class="icon-base ri ri-briefcase-line me-2"></i>
-                           Quotation Items &amp; Pricing &nbsp;&nbsp;<span id="quotationNumber" class="text-primary fw-bold"></span>
-                        </button>
-                      </h2>
-                      <div id="accordionWithIcon-2" class="accordion-collapse collapse show">
-                        <div class="accordion-body">
+    <!-- CARD 2: QUOTATION ITEMS & PRICING -->
+    <div class="card shadow-sm">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 border-bottom bg-white">
+            <h6 class="mb-0 fw-bold text-primary">
+                <i class="ri-briefcase-line me-1"></i> Quotation Items &amp; Pricing
+            </h6>
+        </div>
+        <div class="card-body pt-3">
                             <style>
                                 #itemTable { width: 100%; border-collapse: collapse; }
                                 #itemTable > thead > tr > th {
@@ -397,15 +387,8 @@ if (empty($allowedCompanies) && !empty($_SESSION['company_id'])) {
                                 </div>
                             </div>
                             <!--Item Details End-->
-                         
                         </div>
-                      </div>
-                    </div>
-
-         
-                  </div>
-
-    <!--<button type="submit" class="btn">Save Quotation</button>-->
+    </div>
 </form>
 
 <?php if (!$canManageQuotation): ?>

@@ -320,14 +320,15 @@ $html = '
 <thead>
 <tr class="bg-light bold text-center">
     <th width="4%">Sl</th>
-    <th width="18%">Agreement No</th>
-    <th width="25%">Item</th>
+    <th width="17%">Agreement No</th>
+    <th width="22%">Item</th>
     <th width="8%">From</th>
     <th width="8%">To</th>
-    <th width="5%">Qty</th>
-    <th width="9%">Unit Price</th>
+    <th width="4%">Qty</th>
+    <th width="8%">Unit Price</th>
     <th width="9%">Excl VAT</th>
     <th width="5%">VAT%</th>
+    <th width="6%">VAT Amt</th>
     <th width="9%">Total (BHD)</th>
 </tr>
 </thead>
@@ -349,14 +350,15 @@ foreach ($items as $index => $item) {
     $html .= '
         <tr>
             <td width="4%" class="text-center">' . $no . '</td>
-            <td width="18%" class="text-center" style="white-space:nowrap;">' . $agr_no . '</td>
-            <td width="25%">' . $srv . '</td>
+            <td width="17%" class="text-center" style="white-space:nowrap;">' . $agr_no . '</td>
+            <td width="22%">' . $srv . '</td>
             <td width="8%" class="text-center">' . $from . '</td>
             <td width="8%" class="text-center">' . $to . '</td>
-            <td width="5%" class="text-center">' . $qty . '</td>
-            <td width="9%" class="text-right">' . number_format($u_price, 3) . '</td>
+            <td width="4%" class="text-center">' . $qty . '</td>
+            <td width="8%" class="text-right">' . number_format($u_price, 3) . '</td>
             <td width="9%" class="text-right">' . number_format($amt_excl, 3) . '</td>
             <td width="5%" class="text-center">' . $vat_percent . '%</td>
+            <td width="6%" class="text-right">' . number_format($vat_amount, 3) . '</td>
             <td width="9%" class="text-right bold">' . number_format($amount_incl, 3) . '</td>
         </tr>';
 }
@@ -365,7 +367,8 @@ $html .= '
         <tr class="bg-light bold">
             <td colspan="7" class="text-right">TOTAL (BHD)</td>
             <td class="text-right">' . number_format((float)$data['subtotal'], 3) . '</td>
-            <td class="text-center">VAT: ' . number_format((float)$data['vat_total'], 3) . '</td>
+            <td class="text-center">-</td>
+            <td class="text-right">' . number_format((float)$data['vat_total'], 3) . '</td>
             <td class="text-right">' . number_format((float)$data['grand_total'], 3) . '</td>
         </tr>
 </tbody>

@@ -161,7 +161,7 @@ class VehicleStatusController
                                 WHERE 
                                     v2.model_id = ?
                                     AND v2.company_id = ?
-                                    AND v2.vehicle_status = 'Available'
+                                    AND v2.vehicle_status IN ('Available', 'Parking')
                                 GROUP BY v2.model_names
                             ) t
                         ) AS model_summary_json
@@ -183,7 +183,7 @@ class VehicleStatusController
                     WHERE 
                         v.model_id = ? 
                         AND v.company_id = ? 
-                        AND v.vehicle_status = 'Available'
+                        AND v.vehicle_status IN ('Available', 'Parking')
                         GROUP BY v.ids
                     ORDER BY v.ids DESC
                     ";
@@ -241,7 +241,7 @@ class VehicleStatusController
             WHERE 
                 v2.vehicle_number = ?
                 AND v2.company_id = ?
-                AND v2.vehicle_status = 'Available'
+                AND v2.vehicle_status IN ('Available', 'Parking')
             GROUP BY v2.model_names
         ) t
     ) AS model_summary_json
@@ -263,7 +263,7 @@ LEFT JOIN JSON_TABLE(
 WHERE 
     v.vehicle_number = ? 
     AND v.company_id = ? 
-    AND v.vehicle_status = 'Available'
+    AND v.vehicle_status IN ('Available', 'Parking')
     GROUP BY v.ids
 ORDER BY v.ids DESC
 ";
@@ -343,7 +343,7 @@ IFNULL(MAX(CASE
             WHERE 
                 v2.company_id = ?
                AND v2.model_id = ?
-                AND v2.vehicle_status = 'Available'
+                AND v2.vehicle_status IN ('Available', 'Parking')
                 AND bc2.vehicle_id IS NULL
 
             GROUP BY v2.model_names
@@ -398,7 +398,7 @@ LEFT JOIN (
     WHERE 
         v3.company_id = ?
         AND v3.model_id = ?
-        AND v3.vehicle_status = 'Available'
+        AND v3.vehicle_status IN ('Available', 'Parking')
         AND bc3.vehicle_id IS NULL
 
     GROUP BY v3.model_names
@@ -408,7 +408,7 @@ LEFT JOIN (
 WHERE 
     v.company_id = ?
     AND v.model_id = ?
-    AND v.vehicle_status = 'Available'
+    AND v.vehicle_status IN ('Available', 'Parking')
     AND bc.vehicle_id IS NULL
 
 GROUP BY v.ids
@@ -505,7 +505,7 @@ IFNULL(MAX(CASE
 
             WHERE 
                 v2.company_id = ?
-                AND v2.vehicle_status = 'Available'
+                AND v2.vehicle_status IN ('Available', 'Parking')
                 AND bc2.vehicle_id IS NULL
 
             GROUP BY v2.model_names
@@ -559,7 +559,7 @@ LEFT JOIN (
 
     WHERE 
         v3.company_id = ?
-        AND v3.vehicle_status = 'Available'
+        AND v3.vehicle_status IN ('Available', 'Parking')
         AND bc3.vehicle_id IS NULL
 
     GROUP BY v3.model_names
@@ -568,7 +568,7 @@ LEFT JOIN (
 
 WHERE 
     v.company_id = ?
-    AND v.vehicle_status = 'Available'
+    AND v.vehicle_status IN ('Available', 'Parking')
     AND bc.vehicle_id IS NULL
 
 GROUP BY v.ids
@@ -656,7 +656,7 @@ IFNULL(MAX(CASE
             WHERE 
                 v2.company_id = ?
                 AND v2.vehicle_number = ?
-                AND v2.vehicle_status = 'Available'
+                AND v2.vehicle_status IN ('Available', 'Parking')
                 AND bc2.vehicle_id IS NULL
 
             GROUP BY v2.model_names
@@ -696,7 +696,7 @@ LEFT JOIN tbl_vehicle_bookings b
 
 WHERE 
     v.company_id = ?
-    AND v.vehicle_status = 'Available'
+    AND v.vehicle_status IN ('Available', 'Parking')
     AND v.vehicle_number = ?
     AND bc.vehicle_id IS NULL
 
@@ -722,6 +722,54 @@ $this->params[9] = [
     $this->company_id,
     $this->vehicleNumber
 ];
+
+        $array[11] = "
+            SELECT 
+                v.*,
+                c.category_name,
+                0 AS has_unconfirmed_overlap,
+                IFNULL(MAX(CASE WHEN jt.item = 'Price per hour rental without driver' THEN jt.amount END), 0) AS price_hour_without_driver,
+                IFNULL(MAX(CASE WHEN jt.item = 'Price per hour rental with driver' THEN jt.amount END), 0) AS price_hour_with_driver,
+                IFNULL(MAX(CASE WHEN jt.item = 'Price per day rental without driver' THEN jt.amount END), 0) AS price_day_without_driver,
+                IFNULL(MAX(CASE WHEN jt.item = 'Price per day rental with driver' THEN jt.amount END), 0) AS price_day_with_driver,
+                IFNULL(MAX(CASE WHEN jt.item = 'Price per week rental with driver' THEN jt.amount END), 0) AS price_week_with_driver,
+                IFNULL(MAX(CASE WHEN jt.item = 'Price per week rental without driver' THEN jt.amount END), 0) AS price_week_without_driver,
+                IFNULL(MAX(CASE WHEN jt.item = 'Price per month rental without driver' THEN jt.amount END), 0) AS price_month_without_driver,
+                IFNULL(MAX(CASE WHEN jt.item = 'Price per month rental with driver' THEN jt.amount END), 0) AS price_month_with_driver,
+                (
+                    SELECT JSON_OBJECTAGG(t.model_names, t.model_count)
+                    FROM (
+                        SELECT
+                            v2.model_names,
+                            COUNT(*) AS model_count
+                        FROM tbl_vehicles v2
+                        WHERE
+                            v2.company_id = ?
+                            AND v2.vehicle_status IN ('Available', 'Parking')
+                        GROUP BY v2.model_names
+                    ) t
+                ) AS model_summary_json
+            FROM tbl_vehicles v
+            LEFT JOIN tbl_vehicle_model vm ON vm.ids = v.model_id
+            LEFT JOIN tbl_vehicle_category c ON c.ids = v.category_id
+            LEFT JOIN JSON_TABLE(
+                vm.price_json,
+                '$[*]' COLUMNS (
+                    item VARCHAR(255) PATH '$.item',
+                    amount DECIMAL(10,3) PATH '$.amount'
+                )
+            ) jt ON TRUE
+            WHERE
+                v.company_id = ?
+                AND v.vehicle_status IN ('Available', 'Parking')
+            GROUP BY v.ids
+            ORDER BY v.model_names, v.ids DESC
+        ";
+        $this->params[11] = [
+            $this->company_id,
+            $this->company_id
+        ];
+
         return $array;
     }
     
@@ -740,6 +788,73 @@ $this->params[9] = [
             default:
                 return 'bg-light text-white';        // Default
         }
+    }
+
+    private function fetchActiveBookingsForVehicles($rows)
+    {
+        $bookingsByVehicle = [];
+        $vehicleIds = array_values(array_unique(array_filter(array_column($rows, 'ids'))));
+        if (empty($vehicleIds)) {
+            return $bookingsByVehicle;
+        }
+        $placeholders = implode(',', array_fill(0, count($vehicleIds), '?'));
+        $bSql = "SELECT vehicle_id, booking_no, customer_name, book_from_date, book_to_date, book_status
+                 FROM tbl_vehicle_bookings
+                 WHERE vehicle_id IN ($placeholders)
+                   AND book_status IN ('Booked', 'Confirmed')
+                   AND book_to_date >= NOW()
+                 ORDER BY book_from_date ASC";
+        $bRes = json_decode($this->varPDOModelObj->ListFromTable($bSql, $vehicleIds), true);
+        if (!empty($bRes['status']) && !empty($bRes['data'])) {
+            foreach ($bRes['data'] as $bRow) {
+                $vid = $bRow['vehicle_id'];
+                $bookingsByVehicle[$vid][] = [
+                    'booking_no'    => $bRow['booking_no'] ?? '',
+                    'customer_name' => $bRow['customer_name'] ?? '',
+                    'from'          => $bRow['book_from_date'] ?? '',
+                    'to'            => $bRow['book_to_date'] ?? '',
+                    'status'        => $bRow['book_status'] ?? ''
+                ];
+            }
+        }
+        return $bookingsByVehicle;
+    }
+
+    private function buildVehicleAlertFlagsHtml($item, $fromDate = null, $toDate = null)
+    {
+        $todayYmd = date('Y-m-d');
+        $soonYmd  = date('Y-m-d', strtotime('+30 days'));
+        $toYmd    = (!empty($toDate) && $toDate !== 'NA') ? date('Y-m-d', strtotime($toDate)) : null;
+
+        $checks = [
+            ['label' => 'Ins',   'date' => $item['next_insurance_date'] ?? '',   'icon' => 'ri-shield-check-line'],
+            ['label' => 'Pass',  'date' => $item['next_passing_date'] ?? '',     'icon' => 'ri-file-check-line'],
+            ['label' => 'Maint', 'date' => $item['next_maintenance_date'] ?? '', 'icon' => 'ri-tools-line'],
+        ];
+
+        $badges = [];
+        foreach ($checks as $chk) {
+            $raw = trim((string)$chk['date']);
+            if ($raw === '' || strpos($raw, '0000-00-00') === 0) {
+                continue;
+            }
+            $ts = strtotime($raw);
+            if ($ts === false) {
+                continue;
+            }
+            $ymd  = date('Y-m-d', $ts);
+            $disp = date('d-M-y', $ts);
+            if ($ymd < $todayYmd) {
+                $badges[] = '<span class="badge bg-danger text-white" style="font-size:0.65rem;" title="' . $chk['label'] . ' Expired"><i class="' . $chk['icon'] . ' me-1"></i>' . $chk['label'] . ' Exp: ' . $disp . '</span>';
+            } elseif ($ymd <= $soonYmd || ($toYmd && $ymd <= $toYmd)) {
+                $badges[] = '<span class="badge bg-warning text-dark" style="font-size:0.65rem;" title="' . $chk['label'] . ' Due Soon"><i class="' . $chk['icon'] . ' me-1"></i>' . $chk['label'] . ' Due: ' . $disp . '</span>';
+            }
+        }
+
+        if (empty($badges)) {
+            return '';
+        }
+        return '<div class="d-flex flex-wrap gap-1 mb-2">' . implode('', $badges) . '</div>';
     }
 
     function DataRequest($action)
@@ -961,6 +1076,11 @@ $this->params[9] = [
                     $var[6],$this->params[6]);
                    
                 }
+                elseif(empty($this->modelId) || $this->modelId=='All')
+                {
+                    $this->ReturnData = $this->varPDOModelObj->ListFromTable(
+                    $var[11],$this->params[11]);
+                }
                 else
                 {
                     $this->ReturnData = $this->varPDOModelObj->ListFromTable(
@@ -982,6 +1102,7 @@ $this->params[9] = [
                 exit;
             }
             $html = '';
+            $bookingsByVehicle = $this->fetchActiveBookingsForVehicles($resultvehicle['data']);
         foreach ($resultvehicle['data'] as $item) {
         
             $images = [];
@@ -1036,9 +1157,10 @@ $this->params[9] = [
                           <div class="col-6">
                             <div class="card-body p-2 d-flex flex-column h-100">
                                 <div class="mb-2">
-                                    <h5 class="mb-0 fw-bold text-danger text-truncate" title="<?=$item['vehicle_number']?>"><?=$item['vehicle_number']?></h5>
+                                    <h5 class="mb-0 fw-bold text-danger text-truncate veh_no" title="<?=$item['vehicle_number']?>"><?=$item['vehicle_number']?></h5>
                                     <small class="text-body fw-semibold text-truncate d-block" title="<?=$item['model_names']?>" style="font-size: 1rem;"><?=$item['model_names']?></small>
                                 </div>
+                                <?= $this->buildVehicleAlertFlagsHtml($item) ?>
                                 
                                 <div class="row g-1 mb-2 mt-auto" style="font-size: 1rem;">
                                     <div class="col-12 d-flex align-items-center text-truncate text-secondary fw-semibold" title="Chassis: <?=$item['chassis_number'] ?? 'N/A'?>">
@@ -1140,30 +1262,7 @@ $this->params[9] = [
                 exit;
             }
               $html = '';
-              $bookingsByVehicle = [];
-              $vehicleIds = array_values(array_unique(array_filter(array_column($resultvehicle['data'], 'ids'))));
-              if (!empty($vehicleIds)) {
-                  $placeholders = implode(',', array_fill(0, count($vehicleIds), '?'));
-                  $bSql = "SELECT vehicle_id, booking_no, customer_name, book_from_date, book_to_date, book_status
-                           FROM tbl_vehicle_bookings
-                           WHERE vehicle_id IN ($placeholders)
-                             AND book_status IN ('Booked', 'Confirmed')
-                             AND book_to_date >= NOW()
-                           ORDER BY book_from_date ASC";
-                  $bRes = json_decode($this->varPDOModelObj->ListFromTable($bSql, $vehicleIds), true);
-                  if (!empty($bRes['status']) && !empty($bRes['data'])) {
-                      foreach ($bRes['data'] as $bRow) {
-                          $vid = $bRow['vehicle_id'];
-                          $bookingsByVehicle[$vid][] = [
-                              'booking_no' => $bRow['booking_no'] ?? '',
-                              'customer_name' => $bRow['customer_name'] ?? '',
-                              'from' => $bRow['book_from_date'] ?? '',
-                              'to' => $bRow['book_to_date'] ?? '',
-                              'status' => $bRow['book_status'] ?? ''
-                          ];
-                      }
-                  }
-              }
+              $bookingsByVehicle = $this->fetchActiveBookingsForVehicles($resultvehicle['data']);
            foreach ($resultvehicle['data'] as $item) {
         
             $images = [];
@@ -1218,9 +1317,10 @@ $this->params[9] = [
                           <div class="col-6">
                             <div class="card-body p-2 d-flex flex-column h-100">
                                 <div class="mb-2">
-                                    <h5 class="mb-0 fw-bold text-danger text-truncate" title="<?=$item['vehicle_number']?>"><?=$item['vehicle_number']?></h5>
+                                    <h5 class="mb-0 fw-bold text-danger text-truncate veh_no" title="<?=$item['vehicle_number']?>"><?=$item['vehicle_number']?></h5>
                                     <small class="text-body fw-semibold text-truncate d-block" title="<?=$item['model_names']?>" style="font-size: 1rem;"><?=$item['model_names']?></small>
                                 </div>
+                                <?= $this->buildVehicleAlertFlagsHtml($item) ?>
                                 
                                 <div class="row g-1 mb-2 mt-auto" style="font-size: 1rem;">
                                     <div class="col-12 d-flex align-items-center text-truncate text-secondary fw-semibold" title="Chassis: <?=$item['chassis_number'] ?? 'N/A'?>">

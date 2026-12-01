@@ -1,20 +1,22 @@
  <div class="card">
                 <div class="card-header border-bottom">
                   <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h5 class="card-title mb-0">Contract Generation</h5>
-                
-                     <button type="button"
-        class="btn btn-dark fw-semibold px-3 d-none"
-        id="btnWalkIns"
-        data-bs-toggle="tooltip"
-        data-bs-trigger="hover"
-        data-bs-placement="top"
-        title="Create Direct Booking">
-
-    <i class="ri ri-add-circle-line me-1 fs-5"></i>
-    Direct Booking
-
-</button>
+                        <h5 class="card-title mb-0 fw-bold text-primary">Reservation List</h5>
+                        <div class="d-flex align-items-center gap-2">
+                          <button type="button" class="btn btn-sm btn-outline-primary" id="btnOpenContractConditions">
+                            <i class="ri-settings-3-line me-1"></i> Contract Settings
+                          </button>
+                          <button type="button"
+                            class="btn btn-dark fw-semibold px-3 d-none"
+                            id="btnWalkIns"
+                            data-bs-toggle="tooltip"
+                            data-bs-trigger="hover"
+                            data-bs-placement="top"
+                            title="Create Direct Booking">
+                            <i class="ri ri-add-circle-line me-1 fs-5"></i>
+                            Direct Booking
+                          </button>
+                        </div>
                     </div>
 
                  <div class="row align-items-end g-2">
@@ -58,6 +60,7 @@
                    id="filter_from_date"
                    name="filter_from_date"
                    type="date"
+                   value="<?= date('Y-01-01') ?>"
                    placeholder="dd-mm-yyyy">
             <label for="filter_from_date">From Date</label>
         </div>
@@ -68,6 +71,7 @@
                    id="filter_to_date"
                    name="filter_to_date"
                    type="date"
+                   value="<?= date('Y-12-31') ?>"
                    placeholder="dd-mm-yyyy">
             <label for="filter_to_date">To Date</label>
         </div>

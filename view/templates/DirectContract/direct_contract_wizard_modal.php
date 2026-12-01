@@ -11,15 +11,19 @@
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       
-      <div class="modal-body p-0">
-        
-        <div class="bs-stepper wizard-modern mt-2" id="dcWizard">
-          <!-- DYNAMIC HEADER INJECTED BY JS -->
-          <div class="bs-stepper-header px-4" id="dcWizardHeader">
+      <div class="modal-body p-3">
+        <style>
+          #dcWizardHeader { display: none !important; }
+          #dcWizardContent .content { display: block !important; opacity: 1 !important; visibility: visible !important; margin-bottom: 1.5rem; }
+          #dcWizardContent .btn-next, #dcWizardContent .btn-prev { display: none !important; }
+        </style>
+        <div class="bs-stepper wizard-modern mt-0" id="dcWizard">
+          <!-- DYNAMIC HEADER INJECTED BY JS (hidden in single-page mode) -->
+          <div class="bs-stepper-header px-4 d-none" id="dcWizardHeader">
           </div>
           
           <!-- DYNAMIC CONTENT INJECTED BY JS -->
-          <div class="bs-stepper-content px-4" id="dcWizardContent">
+          <div class="bs-stepper-content px-2" id="dcWizardContent">
           </div>
         </div>
 
@@ -388,34 +392,35 @@
             </div>
         </div>
 
-        <h6 class="fw-bold text-primary mb-2">Car Survey (OUT — تسليم للزبون)</h6>
-        <div class="p-2 mb-4 rounded border bg-white">
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-                <small class="text-muted">Click on the car diagram to mark scratches/damages (✕) or switch to Draw mode.</small>
-                <div class="btn-group btn-group-sm" role="group">
-                    <button type="button" class="btn btn-outline-primary active" onclick="CarSurveyWidget.setMode('dc_survey_out_{ID}', 'x'); $(this).addClass('active').siblings().removeClass('active');">
-                        <i class="ri-close-line me-1"></i>Mark ✕
-                    </button>
-                    <button type="button" class="btn btn-outline-primary" onclick="CarSurveyWidget.setMode('dc_survey_out_{ID}', 'line'); $(this).addClass('active').siblings().removeClass('active');">
-                        <i class="ri-pencil-line me-1"></i>Draw
-                    </button>
-                    <button type="button" class="btn btn-outline-secondary" onclick="CarSurveyWidget.undo('dc_survey_out_{ID}')">
-                        <i class="ri-arrow-go-back-line"></i> Undo
-                    </button>
-                    <button type="button" class="btn btn-outline-danger" onclick="CarSurveyWidget.clear('dc_survey_out_{ID}')">
-                        <i class="ri-delete-bin-line"></i> Clear
-                    </button>
+        <div class="row g-3 mb-4">
+            <div class="col-12 col-md-6">
+                <h6 class="fw-bold text-primary mb-2">Car Survey (OUT — تسليم للزبون)</h6>
+                <div class="p-2 rounded border bg-white h-100">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                        <small class="text-muted">Click on the car diagram to mark scratches/damages (✕) or Draw.</small>
+                        <div class="btn-group btn-group-sm" role="group">
+                            <button type="button" class="btn btn-outline-primary active" onclick="CarSurveyWidget.setMode('dc_survey_out_{ID}', 'x'); $(this).addClass('active').siblings().removeClass('active');">
+                                <i class="ri-close-line me-1"></i>Mark ✕
+                            </button>
+                            <button type="button" class="btn btn-outline-primary" onclick="CarSurveyWidget.setMode('dc_survey_out_{ID}', 'line'); $(this).addClass('active').siblings().removeClass('active');">
+                                <i class="ri-pencil-line me-1"></i>Draw
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary" onclick="CarSurveyWidget.undo('dc_survey_out_{ID}')">
+                                <i class="ri-arrow-go-back-line"></i> Undo
+                            </button>
+                            <button type="button" class="btn btn-outline-danger" onclick="CarSurveyWidget.clear('dc_survey_out_{ID}')">
+                                <i class="ri-delete-bin-line"></i> Clear
+                            </button>
+                        </div>
+                    </div>
+                    <div class="text-center">
+                        <canvas id="dc_survey_out_{ID}" width="360" height="220" class="border rounded" style="max-width: 100%; cursor: crosshair; touch-action: none;"></canvas>
+                    </div>
                 </div>
             </div>
-            <div class="text-center">
-                <canvas id="dc_survey_out_{ID}" width="360" height="220" class="border rounded" style="max-width: 100%; cursor: crosshair; touch-action: none;"></canvas>
-            </div>
-        </div>
-
-        <h6 class="fw-bold text-primary mb-3">Rentout Images</h6>
-        <div class="row mb-4">
-            <div class="col-12">
-                <div class="p-4 border border-dashed rounded text-center mb-3">
+            <div class="col-12 col-md-6">
+                <h6 class="fw-bold text-primary mb-2">Rentout Images</h6>
+                <div class="p-4 border border-dashed rounded text-center mb-2">
                     <i class="ri-camera-lens-fill text-muted" style="font-size: 2rem;"></i>
                     <p class="mb-2 text-muted">Take photos or select images to auto-upload.</p>
                     <label for="carImages_{ID}" class="btn btn-outline-primary btn-sm rounded-pill" style="cursor: pointer;">
@@ -423,7 +428,7 @@
                     </label>
                     <input type="file" id="carImages_{ID}" class="d-none dc-car-images" data-vid="{ID}" multiple accept="image/*" capture="environment">
                 </div>
-                <div id="preview_{ID}" class="d-flex flex-wrap gap-2 mt-3"></div>
+                <div id="preview_{ID}" class="d-flex flex-wrap gap-2 mt-2"></div>
             </div>
         </div>
         

@@ -329,7 +329,7 @@ class VehiclesContractController
 			
              case 'ListBookings':
 
-                        $baseQuery = "SELECT b.*, c.company_name, v.chassis_number, r.ids AS contract_id
+                        $baseQuery = "SELECT b.*, c.company_name, v.chassis_number, r.ids AS contract_id, r.agreement_no
     FROM tbl_vehicle_bookings b
     LEFT JOIN tbl_company c ON b.company_id = c.ids 
     LEFT JOIN tbl_vehicles v ON b.vehicle_id = v.ids
@@ -412,6 +412,7 @@ class VehiclesContractController
                                 "customer_code"   => $row['customer_code'],
                                 "mobile"          => $details['phone'] ?? '-',
                                 "company_name"    => $row['company_name'],
+                                "created_date"    => $row['created_date'],
                                 "reservation_date"=> date(defined('SYS_DATE_FORMAT') ? SYS_DATE_FORMAT : 'd-m-Y', strtotime($row['created_date'])),
                                 "entries"         => [],
                                 "pending_count"   => 0,   // ✅ initialize
@@ -450,6 +451,7 @@ class VehiclesContractController
                             "id"=> $row['ids'],
                             "ids" => $row['ids'],
                             "contract_id" => $row['contract_id'],
+                            "agreement_no" => $row['agreement_no'] ?? '',
                             "booking_ref"     => $bookingNo,
                             "vehicle_id" => $row['vehicle_id'],
                             "model_id" => $row['model_id'],
@@ -478,9 +480,17 @@ class VehiclesContractController
 
                     // 1. Customer Details
                     $result_cust = $this->varPDOModelObj->selectexecuteQuery(
-                        "SELECT customer_id, customer_name, customer_mobile, customer_email, customer_addr, customer_attn 
-                         FROM customer_details 
-                         WHERE customer_id = :customer_code",
+                        "SELECT cd.customer_id, cd.customer_name, cd.customer_mobile,
+                                cd.phone_1 AS customer_telephone,
+                                cd.customer_email, cd.customer_addr, cd.customer_attn, cd.customer_cr_cpr,
+                                cd.nationality AS customer_nationality,
+                                cd.license_no AS customer_license_no,
+                                cd.license_issue_place AS customer_license_issue_place,
+                                cd.license_expiry_date AS customer_license_expiry_date,
+                                COALESCE(ca.account_name, '') AS customer_account_name
+                         FROM customer_details cd
+                         LEFT JOIN tbl_customer_accounts ca ON ca.ids = cd.customer_account_id
+                         WHERE cd.customer_id = :customer_code",
                         [':customer_code' => $this->customer_code]
                     );
                     $customer = $result_cust->fetch(PDO::FETCH_ASSOC);
@@ -488,6 +498,7 @@ class VehiclesContractController
                     // 2. Vehicle Details
                     $result_vehicle = $this->varPDOModelObj->selectexecuteQuery(
                         "SELECT v.ids, v.category_id, v.model_id, v.category_name, v.brand_name, v.model_names, v.vehicle_number, v.vehicle_year, v.vehicle_color,
+                                v.vehicle_status,
                                 v.next_insurance_date, v.next_maintenance_date,v.next_passing_date,DATE_FORMAT(v.next_insurance_date, '%d/%m/%Y') AS formatted_next_insurance_date,DATE_FORMAT(v.next_maintenance_date, '%d/%m/%Y') AS formatted_next_maintenance_date,DATE_FORMAT(v.next_passing_date, '%d/%m/%Y') AS formatted_next_passing_date, t.chassis_number, t.image_json, t.other_details_json
                          FROM view_vehicle_details v
                          LEFT JOIN tbl_vehicles t ON v.ids = t.ids 
@@ -549,16 +560,34 @@ class VehiclesContractController
                     } else {
                         // 4. Fallback to Booking
                         $result_booking = $this->varPDOModelObj->selectexecuteQuery(
-                            "SELECT book_from_date AS service_start_date_time,
-                                    book_to_date AS service_end_date_time,
-                                    quotation_number,book_details_json 
-                             FROM tbl_vehicle_bookings 
-                             WHERE ids = :booking_id",
+                            "SELECT b.book_from_date AS service_start_date_time,
+                                    b.book_to_date AS service_end_date_time,
+                                    b.quotation_number, b.book_details_json, b.company_id,
+                                    COALESCE(comp.company_name, '') AS company_name
+                             FROM tbl_vehicle_bookings b
+                             LEFT JOIN tbl_company comp ON b.company_id = comp.ids
+                             WHERE b.ids = :booking_id",
                             [':booking_id' => $this->bookingid]
                         );
                 
                         $contract = $result_booking->fetch(PDO::FETCH_ASSOC);
                         $source = "booking";
+                    }
+
+                    // 4b. Overlapping / Future bookings for this vehicle (excluding current booking_id)
+                    $overlappingBookings = [];
+                    if (!empty($this->vehicleid)) {
+                        $stmtOv = $this->varPDOModelObj->selectexecuteQuery(
+                            "SELECT ids, booking_no, customer_name, book_from_date, book_to_date, book_status
+                             FROM tbl_vehicle_bookings
+                             WHERE vehicle_id = :vid
+                               AND ids <> :curr_bid
+                               AND book_status IN ('Booked', 'Confirmed')
+                               AND book_to_date >= NOW()
+                             ORDER BY book_from_date ASC",
+                            [':vid' => $this->vehicleid, ':curr_bid' => (int)($this->bookingid ?? 0)]
+                        );
+                        $overlappingBookings = $stmtOv->fetchAll(PDO::FETCH_ASSOC) ?: [];
                     }
                 
                     // 5. Final Response
@@ -567,6 +596,7 @@ class VehiclesContractController
                         'vehicle'  => $vehicle ?: [],
                         'contract' => $contract ?: [],
                         'price_list' => $price_list,
+                        'overlapping_bookings' => $overlappingBookings,
                         'source'   => $source ?? 'none'
                     ];
                 
@@ -580,7 +610,7 @@ class VehiclesContractController
                         
                         $json_log = json_encode($log_details);
                         // Fetch company_id from the booking if it exists
-                        $bookingCompanyId = $this->company_id;
+                        $bookingCompanyId = (!empty($this->company_id) && $this->company_id !== 'all') ? (int)$this->company_id : 1;
                         if (!empty($this->booking_ids)) {
                             $stmtBook = $this->varPDOModelObj->selectexecuteQuery(
                                 "SELECT company_id FROM tbl_vehicle_bookings WHERE ids = :booking_id",
@@ -588,7 +618,7 @@ class VehiclesContractController
                             );
                             $bookRow = $stmtBook->fetch(PDO::FETCH_ASSOC);
                             if ($bookRow && !empty($bookRow['company_id'])) {
-                                $bookingCompanyId = $bookRow['company_id'];
+                                $bookingCompanyId = (int)$bookRow['company_id'];
                             }
                         }
 
@@ -724,7 +754,7 @@ class VehiclesContractController
                                     $old_status = $oldStatusStmt ? ($oldStatusStmt->fetchColumn() ?: 'Available') : 'Available';
                                     $this->varPDOModelObj->executeQuery("UPDATE tbl_vehicles SET vehicle_status = 'Rentout' WHERE ids = " . intval($actual_vehicle_id));
                                     
-                                    $existing_agreement_no = $this->generateAgreementNo($this->varPDOModelObj, $this->company_id, $this->contract_ids);
+                                    $existing_agreement_no = $this->generateAgreementNo($this->varPDOModelObj, $bookingCompanyId, $this->contract_ids);
 
                                     $this->varPDOModelObj->executeQuery("
                                         INSERT INTO tbl_vehicle_log_movement 
@@ -749,29 +779,42 @@ class VehiclesContractController
                                     $b_vat_perc = $this->contract_details['vat'] ?? 0;
                                     $debit = number_format(($b_unit_price * (float)$duration) + (($b_unit_price * (float)$duration) * ((float)$b_vat_perc / 100)), 3, '.', '');
                                     
-                                    $this->varPDOModelObj->executeQuery("
-                                        INSERT INTO tbl_customer_ledger
-                                        (customer_code, quotation_no, booking_no, trans_date, trans_type, payment_method, debit, credit, ref_no, description, user_id, company_id, created_at, booking_ids, contract_ids, agreement_no)
-                                        VALUES
-                                        (:customer_code, '', '', :trans_date, 'Direct Contract Rentout', 'N/A', :debit, 0, :ref_no, :description, :user_id, :company_id, :created_at, :booking_ids, :contract_ids, :agreement_no)
-                                    ", [
-                                        ':customer_code' => $this->customer_data['customer_code'] ?? '',
-                                        ':trans_date'    => date('Y-m-d'),
-                                        ':debit'         => $debit,
-                                        ':ref_no'        => $existing_agreement_no,
-                                        ':description'   => 'Rentout from Direct Contract (Agreement No: ' . $existing_agreement_no . ')',
-                                        ':user_id'       => $this->user_id,
-                                        ':company_id'    => $this->company_id,
-                                        ':created_at'    => date('Y-m-d H:i:s'),
-                                        ':booking_ids'   => $this->booking_ids,
-                                        ':contract_ids'  => $this->contract_ids,
-                                        ':agreement_no'  => $existing_agreement_no
-                                    ]);
+                                    $stmtCheckLedger = $this->varPDOModelObj->selectexecuteQuery(
+                                        "SELECT ids FROM tbl_customer_ledger WHERE contract_ids = :cid AND debit > 0 LIMIT 1",
+                                        [':cid' => $this->contract_ids]
+                                    );
+                                    if (!$stmtCheckLedger || !$stmtCheckLedger->fetch(PDO::FETCH_ASSOC)) {
+                                        $this->varPDOModelObj->executeQuery("
+                                            INSERT INTO tbl_customer_ledger
+                                            (customer_code, quotation_no, booking_no, trans_date, trans_type, payment_method, debit, credit, ref_no, description, user_id, company_id, created_at, booking_ids, contract_ids, agreement_no)
+                                            VALUES
+                                            (:customer_code, :quotation_no, :booking_no, :trans_date, 'Contract Rentout', 'N/A', :debit, 0, :ref_no, :description, :user_id, :company_id, :created_at, :booking_ids, :contract_ids, :agreement_no)
+                                        ", [
+                                            ':customer_code' => $this->customer_data['customer_code'] ?? '',
+                                            ':quotation_no'  => $this->contract_details['qtn_ref_no'] ?? '',
+                                            ':booking_no'    => $this->booking_ref_no ?? '',
+                                            ':trans_date'    => date('Y-m-d'),
+                                            ':debit'         => $debit,
+                                            ':ref_no'        => $existing_agreement_no,
+                                            ':description'   => 'Rentout from Reservation (Agreement No: ' . $existing_agreement_no . ')',
+                                            ':user_id'       => $this->user_id,
+                                            ':company_id'    => $bookingCompanyId,
+                                            ':created_at'    => date('Y-m-d H:i:s'),
+                                            ':booking_ids'   => $this->booking_ids,
+                                            ':contract_ids'  => $this->contract_ids,
+                                            ':agreement_no'  => $existing_agreement_no
+                                        ]);
+                                    }
+                                } else {
+                                    $existing_agreement_no = $this->generateAgreementNo($this->varPDOModelObj, $bookingCompanyId, $this->contract_ids);
                                 }
 
                                 echo json_encode([
                                     "status" => true,
-                                    "message" => "Saved successfully",
+                                    "message" => "Contract Generated Successfully",
+                                    "contract_id" => $this->contract_ids,
+                                    "agreement_no" => $existing_agreement_no ?? '',
+                                    "customer_code" => $this->customer_data['customer_code'] ?? '',
                                     "data" => $this->ReturnData
                                 ]);
                         
@@ -898,13 +941,14 @@ class VehiclesContractController
                                         $updateBookingParams
                                     );
                                 
+                                    $inserted_contract_id = $this->varPDOModelObj->varDBPDO->lastInsertId();
+                                    $inserted_agreement_no = $this->generateAgreementNo($this->varPDOModelObj, $bookingCompanyId, $inserted_contract_id);
+
                                     if ($this->is_rentout == 1) {
-                                        $oldStatusStmt = $this->varPDOModelObj->selectexecuteQuery("SELECT vehicle_status FROM tbl_vehicles WHERE ids = :vid", [':vid' => intval($this->vehicleid)]);
+                                        $actual_vehicle_id = !empty($this->vehicleid) ? $this->vehicleid : ($this->vehicle_data['vehicle_id'] ?? 0);
+                                        $oldStatusStmt = $this->varPDOModelObj->selectexecuteQuery("SELECT vehicle_status FROM tbl_vehicles WHERE ids = :vid", [':vid' => intval($actual_vehicle_id)]);
                                         $old_status = $oldStatusStmt ? ($oldStatusStmt->fetchColumn() ?: 'Available') : 'Available';
-                                        $this->varPDOModelObj->executeQuery("UPDATE tbl_vehicles SET vehicle_status = 'Rentout' WHERE ids = " . intval($this->vehicleid));
-                                        
-                                        $inserted_contract_id = $this->varPDOModelObj->varDBPDO->lastInsertId();
-                                        $inserted_agreement_no = $this->generateAgreementNo($this->varPDOModelObj, $bookingCompanyId, $inserted_contract_id);
+                                        $this->varPDOModelObj->executeQuery("UPDATE tbl_vehicles SET vehicle_status = 'Rentout' WHERE ids = " . intval($actual_vehicle_id));
                                         
                                         $this->varPDOModelObj->executeQuery("
                                             INSERT INTO tbl_vehicle_log_movement 
@@ -912,7 +956,7 @@ class VehiclesContractController
                                             VALUES 
                                             (:vehicle_id, :vehicle_no, NOW(), 'Rentout', :old_status, 'Rentout', 'Direct Contract', :reference_id, :reference_no, :odometer, :fuel_level, :customer_code, :user_id, :created_name, NOW())
                                         ", [
-                                            ':vehicle_id' => $this->vehicleid,
+                                            ':vehicle_id' => $actual_vehicle_id,
                                             ':vehicle_no' => $this->vehicle_data['veh_no'] ?? '',
                                             ':old_status' => $old_status,
                                             ':reference_id' => $inserted_contract_id,
@@ -933,15 +977,17 @@ class VehiclesContractController
                                             INSERT INTO tbl_customer_ledger
                                             (customer_code, quotation_no, booking_no, trans_date, trans_type, payment_method, debit, credit, ref_no, description, user_id, company_id, created_at, booking_ids, contract_ids, agreement_no)
                                             VALUES
-                                            (:customer_code, '', '', :trans_date, 'Direct Contract Rentout', 'N/A', :debit, 0, :ref_no, :description, :user_id, :company_id, :created_at, :booking_ids, :contract_ids, :agreement_no)
+                                            (:customer_code, :quotation_no, :booking_no, :trans_date, 'Contract Rentout', 'N/A', :debit, 0, :ref_no, :description, :user_id, :company_id, :created_at, :booking_ids, :contract_ids, :agreement_no)
                                         ", [
                                             ':customer_code' => $this->customer_data['customer_code'] ?? '',
+                                            ':quotation_no'  => $this->contract_details['qtn_ref_no'] ?? '',
+                                            ':booking_no'    => $this->booking_ref_no ?? '',
                                             ':trans_date'    => date('Y-m-d'),
                                             ':debit'         => $debit,
                                             ':ref_no'        => $inserted_agreement_no,
-                                            ':description'   => 'Rentout from Direct Contract (Agreement No: ' . $inserted_agreement_no . ')',
+                                            ':description'   => 'Rentout from Reservation (Agreement No: ' . $inserted_agreement_no . ')',
                                             ':user_id'       => $this->user_id,
-                                            ':company_id'    => $this->company_id,
+                                            ':company_id'    => $bookingCompanyId,
                                             ':created_at'    => date('Y-m-d H:i:s'),
                                             ':booking_ids'   => $this->booking_ids,
                                             ':contract_ids'  => $inserted_contract_id,
@@ -951,7 +997,10 @@ class VehiclesContractController
                                 }
                                 echo json_encode([
                                     "status" => true,
-                                    "message" => "Saved successfully",
+                                    "message" => "Contract Generated Successfully",
+                                    "contract_id" => $inserted_contract_id ?? 0,
+                                    "agreement_no" => $inserted_agreement_no ?? '',
+                                    "customer_code" => $this->customer_data['customer_code'] ?? '',
                                     "data" => $this->ReturnData
                                 ]);
                         

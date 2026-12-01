@@ -19,10 +19,14 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       
-      <div class="modal-body p-0">
-        
-        <div class="bs-stepper wizard-modern mt-2" id="contractWizard">
-          <div class="bs-stepper-header px-4">
+      <div class="modal-body p-3">
+        <style>
+          #contractWizard .bs-stepper-header { display: none !important; }
+          #contractWizard .bs-stepper-content .content { display: block !important; opacity: 1 !important; visibility: visible !important; margin-bottom: 1.5rem; }
+          #contractWizard .btn-next, #contractWizard .btn-prev { display: none !important; }
+        </style>
+        <div class="bs-stepper wizard-modern mt-0" id="contractWizard">
+          <div class="bs-stepper-header px-4 d-none">
             <div class="step" data-target="#tab-customer-vehicle">
               <button type="button" class="step-trigger">
                 <span class="bs-stepper-circle"><i class="ri-user-line"></i></span>
@@ -78,24 +82,52 @@
                             <h6 class="fw-bold text-danger mb-1" style="font-size:13px;">Customer Details</h6>
                             <div class="p-2 rounded h-100" style="background-color: #fff1f1; border: 1px solid #ffc9c9;">
                                 <div class="row g-1">
-                                    <div class="col-6 mb-1">
+                                    <div class="col-4 mb-1">
                                         <div class="text-muted" style="font-size: 10px; line-height: 1.2;">Customer Name</div>
                                         <div class="fw-semibold text-truncate" style="font-size: 11px; line-height: 1.2;" id="c_name"></div>
                                     </div>
-                                    <div class="col-6 mb-1">
+                                    <div class="col-4 mb-1">
                                         <div class="text-muted" style="font-size: 10px; line-height: 1.2;">Customer Code</div>
                                         <div class="fw-semibold text-truncate" style="font-size: 11px; line-height: 1.2;" id="c_code"></div>
                                     </div>
-                                    <div class="col-6 mb-1">
-                                        <div class="text-muted" style="font-size: 10px; line-height: 1.2;">Contact Number</div>
+                                    <div class="col-4 mb-1">
+                                        <div class="text-muted" style="font-size: 10px; line-height: 1.2;">ID / CPR Number</div>
+                                        <div class="fw-semibold text-truncate" style="font-size: 11px; line-height: 1.2;" id="c_cpr">-</div>
+                                    </div>
+                                    <div class="col-4 mb-1">
+                                        <div class="text-muted" style="font-size: 10px; line-height: 1.2;">Customer Account</div>
+                                        <div class="fw-semibold text-truncate" style="font-size: 11px; line-height: 1.2;" id="c_account">-</div>
+                                    </div>
+                                    <div class="col-4 mb-1">
+                                        <div class="text-muted" style="font-size: 10px; line-height: 1.2;">Nationality</div>
+                                        <div class="fw-semibold text-truncate" style="font-size: 11px; line-height: 1.2;" id="c_nationality">-</div>
+                                    </div>
+                                    <div class="col-4 mb-1">
+                                        <div class="text-muted" style="font-size: 10px; line-height: 1.2;">Licence No.</div>
+                                        <div class="fw-semibold text-truncate" style="font-size: 11px; line-height: 1.2;" id="c_license_no">-</div>
+                                    </div>
+                                    <div class="col-4 mb-1">
+                                        <div class="text-muted" style="font-size: 10px; line-height: 1.2;">Issue Place</div>
+                                        <div class="fw-semibold text-truncate" style="font-size: 11px; line-height: 1.2;" id="c_license_issue">-</div>
+                                    </div>
+                                    <div class="col-4 mb-1">
+                                        <div class="text-muted" style="font-size: 10px; line-height: 1.2;">Licence Expire Date</div>
+                                        <div class="fw-semibold text-truncate" style="font-size: 11px; line-height: 1.2;" id="c_license_exp">-</div>
+                                    </div>
+                                    <div class="col-4 mb-1">
+                                        <div class="text-muted" style="font-size: 10px; line-height: 1.2;">Mobile</div>
                                         <div class="fw-semibold text-truncate" style="font-size: 11px; line-height: 1.2;" id="c_mobile"></div>
                                     </div>
-                                    <div class="col-6 mb-1">
+                                    <div class="col-4 mb-1">
+                                        <div class="text-muted" style="font-size: 10px; line-height: 1.2;">Telephone</div>
+                                        <div class="fw-semibold text-truncate" style="font-size: 11px; line-height: 1.2;" id="c_telephone">-</div>
+                                    </div>
+                                    <div class="col-4 mb-1">
                                         <div class="text-muted" style="font-size: 10px; line-height: 1.2;">Email</div>
                                         <div class="fw-semibold text-truncate" style="font-size: 11px; line-height: 1.2;" id="c_email"></div>
                                     </div>
-                                    <div class="col-12 mt-1">
-                                        <div class="text-muted" style="font-size: 10px; line-height: 1.2;">Attn & Address</div>
+                                    <div class="col-4 mb-1">
+                                        <div class="text-muted" style="font-size: 10px; line-height: 1.2;">Attn &amp; Address</div>
                                         <div class="fw-semibold text-truncate" style="font-size: 11px; line-height: 1.2;"><span id="c_attn"></span> - <span id="c_attr"></span></div>
                                     </div>
                                 </div>
@@ -592,11 +624,11 @@
           <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
         </div>
         <div class="d-flex gap-2">
-          <button type="button" class="btn btn-success px-4 ladda-button" id="btn_save_contract">
+          <button type="button" class="btn btn-success px-4 ladda-button d-none" id="btn_save_contract">
               <span class="ladda-label">Save Contract</span>
           </button>
           <button type="button" class="btn btn-primary px-4 ladda-button" id="btn_save_rentout_contract">
-              <span class="ladda-label">Save Contract & Rentout</span>
+              <span class="ladda-label">Generate Contract</span>
           </button>
         </div>
       </div>

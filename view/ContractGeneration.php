@@ -128,6 +128,21 @@ tr.shown {
 }
 #confirmActionModal {
     z-index: 999999 !important;
+}
+#bookingTable1 td.dt-control {
+    text-align: center;
+    cursor: pointer;
+    vertical-align: middle;
+}
+#bookingTable1 td.dt-control::before {
+    display: none !important;
+}
+#customerDriverDocumentsModal,
+#terms_condition_modal,
+#companyDriverDocSliderModal,
+#vehicleImagePreviewModal {
+    z-index: 10085 !important;
+}
    
 }
 #customConfirmModalAfterOTPValidation {
@@ -235,6 +250,7 @@ tr.shown {
               <?php include('templates/VehicleContractGeneration/otp_submit_modal.php'); ?>
              
               <?php include('templates/VehicleContractGeneration/terms_condition_modal.php'); ?>
+               <?php include('templates/DirectContract/contract_conditions_modal.php'); ?>
                <?php include('templates/VehicleContractGeneration/walkin_contract_model.php'); ?>
                
               
@@ -242,6 +258,7 @@ tr.shown {
                    
                          <?php include('templates/VehicleContractGeneration/vehicleFloatingFooter.php'); ?>
                          <?php include('templates/VehicleStatus/vehicle_filepreview_modal.php'); ?>
+                         <?php include('templates/VehicleContractList/return_receipt_modal.php'); ?>
                          <?php include('templates/VehicleContractGeneration/reservation_preview_modal.php'); ?>
                          <?php include('templates/VehicleReservation/vehicle_images_slider.php'); ?>
                          <?php include('templates/VehicleReservation/custom_confirm_modal.php'); ?>
@@ -302,6 +319,8 @@ tr.shown {
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Ladda/1.0.6/ladda.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.0.0/dist/signature_pad.umd.min.js"></script>
      <script src="../httpdocs/user_js/vehicle_info.js"></script>
+     <script src="../httpdocs/user_js/car_survey_widget.js?v=<?= time() ?>"></script>
+     <script src="../httpdocs/user_js/return_receipt_modal.js?v=<?= time() ?>"></script>
     <script>
 
 $(document).ready(function() {
@@ -443,11 +462,41 @@ function convertDDMMYYYYtoYYYYMMDD(dateStr) {
               });
              
     </script>
+<?php
+require_once ROOT_PATH . '/model/common/VehicleStatusHelper.php';
+$cgContractColorMap = VehicleStatusHelper::getContractStatusColorMap();
+?>
 <script>
+const CONTRACT_STATUS_COLORS = <?= json_encode($cgContractColorMap, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
+function getMasterContractStatusStyle(status) {
+    let k = String(status || '').toLowerCase().replace(/\s+/g, '');
+    if (CONTRACT_STATUS_COLORS[k] && CONTRACT_STATUS_COLORS[k].badge_color) {
+        const entry = CONTRACT_STATUS_COLORS[k];
+        return `background-color: ${entry.badge_color} !important; color: ${entry.text_color || '#ffffff'} !important;`;
+    }
+    if (k === 'return') k = 'returned';
+    if (k === 'booked' || k === 'pending') k = 'generated';
+    const entry = CONTRACT_STATUS_COLORS[k];
+    if (entry && entry.badge_color) {
+        return `background-color: ${entry.badge_color} !important; color: ${entry.text_color || '#ffffff'} !important;`;
+    }
+    return '';
+}
+function renderStatusCountBadge(label, count, fallbackClass) {
+    const stStyle = getMasterContractStatusStyle(label);
+    return stStyle
+        ? `<span class="badge rounded-pill" style="${stStyle}">${label}: ${count}</span>`
+        : `<span class="badge rounded-pill ${fallbackClass}">${label}: ${count}</span>`;
+}
 let contractWizard;
 $(document).ready(function() {
-    if (document.getElementById('contractWizard')) {
-        contractWizard = new Stepper(document.getElementById('contractWizard'), { linear: false });
+    // Single-page contract modal: keep contractWizard as no-op stub
+    contractWizard = { to: function() {}, next: function() {}, previous: function() {} };
+    if (!$('#filter_from_date').val()) {
+        $('#filter_from_date').val(new Date().getFullYear() + '-01-01');
+    }
+    if (!$('#filter_to_date').val()) {
+        $('#filter_to_date').val(new Date().getFullYear() + '-12-31');
     }
     
     $('.modal').on('hidden.bs.modal', function () {
@@ -474,6 +523,7 @@ let otpVerified = false;
                     $('#companySelect').append(option);
                 });
                 $('#companySelect').trigger('change');
+                searchBookingList();
             }
         });
     }
@@ -539,9 +589,9 @@ function formatCustomer(customer) {
 }
 
 function formatCustomerSelection(customer) {
-    return customer.customer_name
-        ? `${customer.customer_name}`
-        : customer.text;
+    if (!customer.customer_name) return customer.text;
+    const parts = [customer.customer_name, customer.customer_mobile, customer.customer_cr_cpr].filter(Boolean);
+    return parts.join(' | ');
 }
 
 
@@ -653,7 +703,6 @@ function searchBookingList()
 }
 
  var table;
- load_booking_list();
 function load_booking_list(
     customer_code = 'All',
     filter_from = '',
@@ -693,7 +742,7 @@ function load_booking_list(
         className: 'dt-control',
         orderable: false,
         data: null,
-        defaultContent: '<i class="ri-add-line"></i>'
+        defaultContent: '<span class="btn btn-icon btn-sm rounded-pill btn-outline-primary p-0 d-inline-flex align-items-center justify-content-center" style="width:24px;height:24px;"><i class="ri-add-line"></i></span>'
     },
     {
         data: null,
@@ -710,10 +759,9 @@ function load_booking_list(
           data: 'reservation_date',
           render: function (data, type, row) {
               if (row.created_date) {
-                  let sysFormat = window.SYS_DATE_FORMAT ? window.SYS_DATE_FORMAT : 'DD-MM-YYYY';
-                  return moment(row.created_date).format(sysFormat);
+                  return moment(row.created_date).format('DD-MMM-YYYY HH:mm');
               }
-              return data;
+              return data || '-';
           }
       },
     {
@@ -736,12 +784,12 @@ function load_booking_list(
         let total = d.entries.length;
 
         let badges = [];
-        if (d.pending_count > 0) badges.push(`<span class="badge rounded-pill bg-label-warning">Pending: ${d.pending_count}</span>`);
-        if (d.confirmed_count > 0) badges.push(`<span class="badge rounded-pill bg-label-info">Confirmed: ${d.confirmed_count}</span>`);
-        if (d.rentout_count > 0) badges.push(`<span class="badge rounded-pill bg-label-success">Rentout: ${d.rentout_count}</span>`);
-        if (d.return_count > 0) badges.push(`<span class="badge rounded-pill bg-label-primary">Return: ${d.return_count}</span>`);
-        if (d.cancelled_count > 0) badges.push(`<span class="badge rounded-pill bg-label-danger">Cancelled: ${d.cancelled_count}</span>`);
-        if (d.closed_count > 0) badges.push(`<span class="badge rounded-pill bg-label-secondary">Closed: ${d.closed_count}</span>`);
+        if (d.pending_count > 0) badges.push(renderStatusCountBadge('Pending', d.pending_count, 'bg-label-warning'));
+        if (d.confirmed_count > 0) badges.push(renderStatusCountBadge('Confirmed', d.confirmed_count, 'bg-label-info'));
+        if (d.rentout_count > 0) badges.push(renderStatusCountBadge('Rentout', d.rentout_count, 'bg-label-success'));
+        if (d.return_count > 0) badges.push(renderStatusCountBadge('Return', d.return_count, 'bg-label-primary'));
+        if (d.cancelled_count > 0) badges.push(renderStatusCountBadge('Cancelled', d.cancelled_count, 'bg-label-danger'));
+        if (d.closed_count > 0) badges.push(renderStatusCountBadge('Closed', d.closed_count, 'bg-label-secondary'));
         
         let badgesHtml = badges.length > 0 ? badges.join(' ') : '';
 
@@ -774,27 +822,26 @@ function load_booking_list(
 }
 
 
-$('#bookingTable1 tbody').on('click', 'td.dt-control', function () {
-
+$(document).on('click', '#bookingTable1 tbody td.dt-control', function () {
     var tr = $(this).closest('tr');
-    var row = table.row(tr);
+    var dt = $('#bookingTable1').DataTable();
+    var row = dt.row(tr);
+    if (!row || !row.data()) return;
+
     if (row.child.isShown()) {
         row.child.hide();
         tr.removeClass('shown');
-        $(this).html('<i class="ri-add-line"></i>');
+        $(this).html('<span class="btn btn-icon btn-sm rounded-pill btn-outline-primary p-0 d-inline-flex align-items-center justify-content-center" style="width:24px;height:24px;"><i class="ri-add-line"></i></span>');
     } else {
         row.child(format(row.data())).show();
         tr.addClass('shown');
-        $(this).html('<i class="ri-subtract-line"></i>');
-         setTimeout(function () {
-    
-                $(row.child()).find('[data-bs-toggle="tooltip"]').each(function () {
-                    new bootstrap.Tooltip(this);
-                });
-    
-            }, 50);
+        $(this).html('<span class="btn btn-icon btn-sm rounded-pill btn-primary p-0 d-inline-flex align-items-center justify-content-center" style="width:24px;height:24px;"><i class="ri-subtract-line"></i></span>');
+        setTimeout(function () {
+            $(row.child()).find('[data-bs-toggle="tooltip"]').each(function () {
+                new bootstrap.Tooltip(this);
+            });
+        }, 50);
     }
-   
 });
 function format(d) {
     let hasManage = window.USER_PERMISSIONS && (window.USER_PERMISSIONS.includes('*') || window.USER_PERMISSIONS.includes('generate_contract_manage'));
@@ -821,17 +868,10 @@ function format(d) {
     `;
 
     d.entries.forEach(row => {
+        const statusNorm = String(row.book_status || '').trim().toLowerCase();
+        const hasContract = !!(row.contract_id || row.agreement_no || ['rentout', 'extended', 'return', 'returned', 'closed', 'replaced'].includes(statusNorm));
         let actionsHtml = '';
-        if (hasManage) {
-            // Confirm hidden for now as per request
-            // if (row.book_status === 'Pending' || row.book_status === 'Booked') {
-            //     actionsHtml += `
-            //         <li>
-            //             <a class="dropdown-item changeStatus" data-id="${row.ids}" data-status="Confirmed" data-vehicleid="${row.vehicle_id}" style="cursor: pointer;">
-            //                 ✅ Confirm
-            //             </a>
-            //         </li>`;
-            // }
+        if (hasManage && !hasContract) {
             if (row.book_status === 'Pending' || row.book_status === 'Confirmed' || row.book_status === 'Booked') {
                 actionsHtml += `
                     <li>
@@ -867,43 +907,40 @@ function format(d) {
                     ${row.chassis_number ? `<br><small class="text-muted">Chassis: ${row.chassis_number}</small>` : ''}
                 </td>
                 <td>${row.model_name}</td>
-                <td>${row.from_date ? moment(row.from_date).format((window.SYS_DATE_FORMAT ? window.SYS_DATE_FORMAT : 'DD-MM-YYYY') + ' HH:mm') : '-'}</td>
-                <td>${row.to_date ? moment(row.to_date).format((window.SYS_DATE_FORMAT ? window.SYS_DATE_FORMAT : 'DD-MM-YYYY') + ' HH:mm') : '-'}</td>
-                <td  class="status-cell">
-                    <span class="badge rounded-pill ${
-                        row.book_status === 'Booked' ? 'bg-label-warning' :
-                         row.book_status === 'Pending' ? 'bg-label-warning' :
-                         row.book_status === 'Confirmed' ? 'bg-label-info' :
-                         row.book_status === 'Rentout' ? 'bg-label-success' :
-                          row.book_status === 'Extended' ? 'bg-label-success' :
-                         row.book_status === 'Return' || row.book_status === 'Returned' ? 'bg-label-primary' :
-                         row.book_status === 'Cancelled' ? 'bg-label-danger' :
-                         'bg-label-secondary'
-                    }">
-                        ${row.book_status}
-                    </span>
+                <td>${row.from_date ? moment(row.from_date).format('DD-MMM-YYYY HH:mm') : '-'}</td>
+                <td>${row.to_date ? moment(row.to_date).format('DD-MMM-YYYY HH:mm') : '-'}</td>
+                <td class="status-cell">
+                    ${(() => {
+                        const stStyle = getMasterContractStatusStyle(row.book_status);
+                        return `<span class="badge rounded-pill ${stStyle ? '' : 'bg-label-secondary'}" ${stStyle ? `style="${stStyle}"` : ''}>${row.book_status}</span>`;
+                    })()}
                 </td>
                <td class="text-nowrap">
                     <div class="d-flex gap-1">
                          ${dropdownHtml}
-                        <!-- Generate Contract -->
-                        <button class="btn btn-sm btn-primary generate-contract"
-                                data-id="${row.ids}" data-vehicle="${row.vehicle_id}"  data-customer_code="${row.customer_code}" data-booking_ref="${row.booking_ref}" data-model_id="${row.model_id}"
-                                data-bs-toggle="tooltip"
-                                title="Generate Contract">
-                            <i class="ri ri-file-text-line me-1"></i> Generate Contract
-                        </button>
-                
-                       
-                         <!-- Signature buttons removed and moved to the modal -->                
-                         <button class="btn btn-sm btn-success print-contract"
-                                data-id="${row.ids}" data-vehicle="${row.vehicle_id}"  data-customer_code="${row.customer_code}" data-booking_ref="${row.booking_ref}" data-model_id="${row.model_id}"
-                                data-bs-toggle="tooltip"
-                                title="Print Contract">
-                             <i class="ri ri-printer-fill"></i>
-                        </button>
-                       
-                
+                        ${(() => {
+                            if (hasContract) {
+                                return `
+                                    <button class="btn btn-sm btn-success print-contract"
+                                            data-id="${row.ids}" data-vehicle="${row.vehicle_id}" data-customer_code="${row.customer_code}" data-booking_ref="${row.booking_ref}" data-model_id="${row.model_id}"
+                                            data-bs-toggle="tooltip"
+                                            title="Print Contract">
+                                        <i class="ri ri-printer-fill me-1"></i> Print Contract
+                                    </button>
+                                `;
+                            }
+                            if (statusNorm === 'cancelled') {
+                                return '';
+                            }
+                            return `
+                                <button class="btn btn-sm btn-primary generate-contract"
+                                        data-id="${row.ids}" data-vehicle="${row.vehicle_id}" data-customer_code="${row.customer_code}" data-booking_ref="${row.booking_ref}" data-model_id="${row.model_id}"
+                                        data-bs-toggle="tooltip"
+                                        title="Generate Contract">
+                                    <i class="ri ri-file-text-line me-1"></i> Generate Contract
+                                </button>
+                            `;
+                        })()}
                     </div>
                 </td>
             </tr>
@@ -981,6 +1018,7 @@ $(document).on('click', '#confirmActionBtn', function () {
 
     // ✅ Update badge
     let badge = rowEl.find('.status-cell span');
+    let stStyle = getMasterContractStatusStyle(status);
 
     let badgeClass =
         status === 'Booked' || status === 'Pending' ? 'bg-label-warning' :
@@ -990,7 +1028,14 @@ $(document).on('click', '#confirmActionBtn', function () {
         status === 'Rentout' || status === 'Extended' ? 'bg-label-success' :
         'bg-label-secondary';
 
-    badge.attr('class', 'badge rounded-pill ' + badgeClass).text(status);
+    if (stStyle) {
+        badge.attr('class', 'badge rounded-pill').attr('style', stStyle).text(status);
+    } else {
+        badge.removeAttr('style').attr('class', 'badge rounded-pill ' + badgeClass).text(status);
+    }
+    if (String(status).toLowerCase() === 'cancelled') {
+        rowEl.find('.generate-contract').remove();
+    }
 
     // ✅ Find parent row
     let parentRow = null;
@@ -1302,6 +1347,16 @@ function openContractModal(id,vehicleid,customer_code,model_ids, isReadOnly = fa
         success: function (res) {
           populateContractModal(res);
             new bootstrap.Modal(document.getElementById('contractModal')).show();
+            if (window.CarSurveyWidget) {
+                let existingMarks = [];
+                try {
+                    const acc = res.contract && res.contract.vehicle_accessories_details
+                        ? JSON.parse(res.contract.vehicle_accessories_details)
+                        : null;
+                    if (acc && Array.isArray(acc.car_survey_out)) existingMarks = acc.car_survey_out;
+                } catch (e) {}
+                CarSurveyWidget.init('vc_survey_out', existingMarks);
+            }
             // Initialize signature data but defer canvas sizing until the tab is shown
             initSignaturePads(res.customer_name || $('#c_name').text(), id);
         }
@@ -1315,12 +1370,34 @@ function populateContractModal(d) {
 
     let data = (typeof d === "string") ? JSON.parse(d) : d;
    
-        $('#c_name').text(data.customer.customer_name || '');
-        $('#c_code').text(data.customer.customer_id || '');
-        $('#c_mobile').text(data.customer.customer_mobile || '');
-        $('#c_email').text(data.customer.customer_email || '');
+        $('#c_name').text(data.customer.customer_name || '-');
+        $('#c_code').text(data.customer.customer_id || '-');
+        $('#c_cpr').text(data.customer.customer_cr_cpr || '-');
+        $('#c_account').text(data.customer.customer_account_name || '-');
+        $('#c_nationality').text(data.customer.customer_nationality || '-');
+        $('#c_license_no').text(data.customer.customer_license_no || '-');
+        $('#c_license_issue').text(data.customer.customer_license_issue_place || '-');
+        $('#c_license_exp').text(data.customer.customer_license_expiry_date ? moment(data.customer.customer_license_expiry_date).format('DD-MMM-YYYY') : '-');
+        $('#c_mobile').text(data.customer.customer_mobile || '-');
+        $('#c_telephone').text(data.customer.customer_telephone || '-');
+        $('#c_email').text(data.customer.customer_email || '-');
         $('#c_attn').text(data.customer.customer_attn || '');
         $('#c_attr').text(data.customer.customer_addr || '');
+
+        $('#cg_overlapping_bookings_alert').remove();
+        if (Array.isArray(data.overlapping_bookings) && data.overlapping_bookings.length > 0) {
+            const ovItems = data.overlapping_bookings.map(ov => {
+                const f = ov.book_from_date ? moment(ov.book_from_date).format('DD-MMM-YYYY HH:mm') : '-';
+                const t = ov.book_to_date ? moment(ov.book_to_date).format('DD-MMM-YYYY HH:mm') : '-';
+                return `<li><strong>${ov.booking_no}</strong> (${ov.customer_name || '-'}): ${f} → ${t} [${ov.book_status}]</li>`;
+            }).join('');
+            $('#contractModal .modal-body').prepend(`
+                <div id="cg_overlapping_bookings_alert" class="alert alert-warning mb-3" role="alert">
+                    <div class="fw-bold mb-1"><i class="ri-alarm-warning-line me-1"></i> Overlapping / Future Booking(s) on this Vehicle:</div>
+                    <ul class="mb-0 ps-3 small">${ovItems}</ul>
+                </div>
+            `);
+        }
         
         $('#v_no').text(data.vehicle.vehicle_number || '');
         $('#v_model').text(data.vehicle.model_names || '');
@@ -2754,7 +2831,8 @@ let vehicle_accessories ={
                 cust_driver_name: $('#cust_driver').val(),
                 cust_driver_contact_no: $('#cust_driver_contact_no').val(),
                 cust_driver_documents: bookingMaster,
-                vehicle_images: existingFileNames // Will be updated later
+                vehicle_images: existingFileNames, // Will be updated later
+                car_survey_out: window.CarSurveyWidget ? CarSurveyWidget.getMarks('vc_survey_out') : []
                 };
 
     if (carImageQueue.length > 0) {
@@ -2888,6 +2966,37 @@ let vehicle_accessories ={
                             // Update the background datatable immediately
                             if ($.fn.DataTable.isDataTable('#bookingTable1')) {
                                 $('#bookingTable1').DataTable().ajax.reload(null, false);
+                            }
+
+                            if (res.contract_id && window.ReturnReceiptModal) {
+                                const recOpts = {
+                                    contract_id: res.contract_id,
+                                    agreement_no: res.agreement_no || '',
+                                    customer_code: res.customer_code || (customer_data && customer_data.customer_code) || '',
+                                    default_payment_type: 'ADVANCE / DEPOSIT',
+                                    onClose: function () {
+                                        if ($.fn.DataTable.isDataTable('#bookingTable1')) {
+                                            $('#bookingTable1').DataTable().ajax.reload(null, false);
+                                        }
+                                    }
+                                };
+                                if (typeof Swal !== 'undefined') {
+                                    Swal.fire({
+                                        title: 'Contract Generated Successfully!',
+                                        text: 'Do you want to collect a Deposit or Payment for ' + (res.agreement_no || 'this contract') + '?',
+                                        icon: 'success',
+                                        showCancelButton: true,
+                                        confirmButtonText: 'Yes, Collect Payment / Deposit',
+                                        cancelButtonText: 'No, Later',
+                                        confirmButtonColor: '#1b3d94'
+                                    }).then(function (result) {
+                                        if (result.isConfirmed) {
+                                            window.ReturnReceiptModal.open(recOpts);
+                                        }
+                                    });
+                                } else if (confirm('Contract generated! Do you want to collect a Deposit or Payment now?')) {
+                                    window.ReturnReceiptModal.open(recOpts);
+                                }
                             }
                         
                             return;
@@ -5244,7 +5353,7 @@ $(document).on('click', '.bookingReport', function (e) {
 });
 
 </script>
-
+<script src="<?= $_ENV['BASE_URL'] ?>httpdocs/user_js/contract_conditions_configurator.js?v=<?= time() ?>"></script>
    
   </body>
   

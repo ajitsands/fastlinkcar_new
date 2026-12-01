@@ -511,29 +511,22 @@ function buildDirectContractWizard(bookingDetails, vehicles) {
     $('#dc_btnClearHirer_wizard').on('click', () => clearCanvas('dc_hirerCanvas_wizard'));
     $('#dc_btnClearDelivery_wizard').on('click', () => clearCanvas('dc_deliveryCanvas_wizard'));
     
-    // Initialize Stepper
-    const stepperEl = document.getElementById('dcWizard');
-    if (dcWizardObj) {
-        dcWizardObj.destroy();
-    }
-    dcWizardObj = new Stepper(stepperEl, {
-        linear: false,
-        animation: true
-    });
-    
-    // Fix image dimensions before init canvases
-    setTimeout(() => {
+    // Single-page modal: keep dcWizardObj as no-op stub so all sections remain visible
+    dcWizardObj = { destroy: function() {}, next: function() {}, previous: function() {}, to: function() {} };
+
+    function initDcSignCanvases() {
         dcCanvases['dc_hirerCanvas_wizard'] = initScratchCanvas('dc_hirerCanvas_wizard');
         dcCanvases['dc_deliveryCanvas_wizard'] = initScratchCanvas('dc_deliveryCanvas_wizard');
-        
-        // Auto-populate signature names
         if ($('#dc_hirer_name_wizard').length) {
             $('#dc_hirer_name_wizard').val(bookingDetails.customerName || '');
         }
         if ($('#dc_delivery_name_wizard').length && typeof SYSTEM_LOGGED_IN_USER !== 'undefined') {
             $('#dc_delivery_name_wizard').val(SYSTEM_LOGGED_IN_USER);
         }
-    }, 500);
+    }
+
+    $('#directContractWizardModal').off('shown.bs.modal.dcSign').on('shown.bs.modal.dcSign', initDcSignCanvases);
+    setTimeout(initDcSignCanvases, 300);
 }
 
 function loadDcDefaultTerms() {

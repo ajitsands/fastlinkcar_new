@@ -762,6 +762,27 @@ $this->params[9] = [
                 ]);
             
             break;
+            case 'get_contract_conditions':
+                require_once ROOT_PATH . '/model/common/ContractConditionsHelper.php';
+                $cid = (int)($_POST['company_id'] ?? $_SESSION['company_id'] ?? 1);
+                $rows = ContractConditionsHelper::getConditionsByCompany($this->varPDOModelObj->varDBPDO, $cid, true);
+                echo json_encode([
+                    'status' => true,
+                    'data'   => $rows
+                ], JSON_INVALID_UTF8_SUBSTITUTE);
+            break;
+            case 'save_contract_conditions':
+                require_once ROOT_PATH . '/model/common/ContractConditionsHelper.php';
+                $cid = (int)($_POST['company_id'] ?? $_SESSION['company_id'] ?? 1);
+                $rawConditions = $_POST['conditions'] ?? '[]';
+                $rows = is_string($rawConditions) ? json_decode($rawConditions, true) : $rawConditions;
+                if (!is_array($rows)) $rows = [];
+                ContractConditionsHelper::saveConditions($this->varPDOModelObj->varDBPDO, $cid, $rows);
+                echo json_encode([
+                    'status'  => true,
+                    'message' => 'Contract conditions saved successfully.'
+                ], JSON_INVALID_UTF8_SUBSTITUTE);
+            break;
             case 'get_model_price_details':
 
                 $this->ReturnData = $this->varPDOModelObj->ListFromTable(

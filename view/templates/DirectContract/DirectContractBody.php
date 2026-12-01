@@ -34,6 +34,12 @@ $isMultiCompany = count($allowedCompanies) > 1;
 ?>
 <div class="container-fluid px-2 mt-1">
 
+  <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mb-1">
+    <button type="button" class="btn btn-sm btn-outline-primary" id="btnOpenContractConditions">
+      <i class="ri-settings-3-line me-1"></i> Contract Settings
+    </button>
+  </div>
+
   <div class="bs-stepper wizard-modern wizard-modern-example mt-2" id="reservationWizard">
     <!-- Wizard Header -->
     <div class="bs-stepper-header">
@@ -364,6 +370,65 @@ $isMultiCompany = count($allowedCompanies) > 1;
         </div>
 
       </form>
+    </div>
+  </div>
+</div>
+
+<!-- Contract Settings — Conditions Configurator Modal -->
+<div class="modal fade" id="contractConditionsModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header py-2" style="background: var(--brand-nav-gradient, linear-gradient(135deg, #1b3d94 0%, #2a52be 100%)); color: #fff;">
+        <h6 class="modal-title mb-0 fw-bold text-white">
+          <i class="ri-list-settings-line me-1"></i> Contract Settings &mdash; Conditions Configurator
+        </h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div class="d-flex align-items-center gap-2">
+            <label for="cc_company_id" class="form-label mb-0 fw-semibold small text-nowrap">Company:</label>
+            <select id="cc_company_id" class="form-select form-select-sm" style="min-width: 220px;">
+              <?php foreach ($allowedCompanies as $comp): ?>
+                <option value="<?= htmlspecialchars($comp['ids']) ?>">
+                  <?= htmlspecialchars($comp['company_name']) ?>
+                </option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <button type="button" class="btn btn-sm btn-success" id="btnAddConditionRow">
+            <i class="ri-add-line me-1"></i> Add Condition
+          </button>
+        </div>
+
+        <div class="alert alert-info py-2 px-3 small mb-3">
+          Configure contract conditions in <strong>English</strong>, <strong>Arabic</strong>, or both (leave either language blank if not needed).
+          Use <code>{EXTRA_DAY_RATE}</code> in Value to automatically display the contract's daily extra rate (e.g. <code>BD 5.000/- For Day</code>).
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-sm table-bordered align-middle mb-0" id="ccConditionsTable">
+            <thead style="background-color: var(--brand-tint, #f4f7ff); color: var(--brand-primary, #1b3d94);">
+              <tr>
+                <th class="text-center" style="width: 45px;">#</th>
+                <th style="width: 30%;">CONDITION (ENGLISH)</th>
+                <th style="width: 30%;">CONDITION (ARABIC / عربي)</th>
+                <th style="width: 22%;">VALUE / RATE</th>
+                <th class="text-center" style="width: 120px;">ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody id="ccConditionsTbody">
+              <tr><td colspan="5" class="text-center text-muted py-3">Loading conditions...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer justify-content-between py-2">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btnSaveContractConditions">
+          <i class="ri-save-line me-1"></i> Save Conditions
+        </button>
+      </div>
     </div>
   </div>
 </div>

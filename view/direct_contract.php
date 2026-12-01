@@ -2521,6 +2521,142 @@ function openVehicleProfile(vehicleId) {
         }
     });
 }
+
+// ============================================================================
+// CONTRACT SETTINGS — CONDITIONS CONFIGURATOR
+// ============================================================================
+(function() {
+    function escCC(str) {
+        return String(str == null ? '' : str)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function renumberConditionRows() {
+        $('#ccConditionsTbody tr.cc-row').each(function(idx) {
+            $(this).find('.cc-sl').text(idx + 1);
+        });
+    }
+
+    function buildConditionRowHtml(idx, row) {
+        const en = escCC(row.label_en || '');
+        const ar = escCC(row.label_ar || '');
+        const val = escCC(row.value_text || '');
+        return `
+            <tr class="cc-row">
+                <td class="text-center fw-semibold cc-sl">${idx + 1}</td>
+                <td><input type="text" class="form-control form-control-sm cc-en" value="${en}" placeholder="English condition..."></td>
+                <td><input type="text" class="form-control form-control-sm cc-ar text-end" dir="rtl" value="${ar}" placeholder="الشرط بالعربية..."></td>
+                <td><input type="text" class="form-control form-control-sm cc-val" value="${val}" placeholder="Value or {EXTRA_DAY_RATE}"></td>
+                <td class="text-center text-nowrap">
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn btn-outline-secondary cc-move-up" title="Move Up"><i class="ri-arrow-up-s-line"></i></button>
+                        <button type="button" class="btn btn-outline-secondary cc-move-down" title="Move Down"><i class="ri-arrow-down-s-line"></i></button>
+                        <button type="button" class="btn btn-outline-danger cc-delete" title="Delete"><i class="ri-delete-bin-line"></i></button>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }
+
+    function loadContractConditions(companyId) {
+        $('#ccConditionsTbody').html('<tr><td colspan="5" class="text-center text-muted py-3">Loading conditions...</td></tr>');
+        $.post('/VehicleStatusController', {
+            action: 'get_contract_conditions',
+            company_id: companyId
+        }, function(res) {
+            const d = (typeof res === 'string') ? JSON.parse(res) : res;
+            const rows = (d && Array.isArray(d.data)) ? d.data : [];
+            if (!rows.length) {
+                $('#ccConditionsTbody').html('<tr class="cc-empty"><td colspan="5" class="text-center text-muted py-3">No conditions configured. Click "+ Add Condition" to add one.</td></tr>');
+                return;
+            }
+            $('#ccConditionsTbody').html(rows.map((r, i) => buildConditionRowHtml(i, r)).join(''));
+        }, 'json').fail(function() {
+            $('#ccConditionsTbody').html('<tr><td colspan="5" class="text-center text-danger py-3">Failed to load conditions.</td></tr>');
+        });
+    }
+
+    $(document).on('click', '#btnOpenContractConditions', function() {
+        const activeComp = $('#companySelect').val() || $('#cc_company_id option:first').val() || '1';
+        $('#cc_company_id').val(activeComp);
+        loadContractConditions(activeComp);
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('contractConditionsModal')).show();
+    });
+
+    $(document).on('change', '#cc_company_id', function() {
+        loadContractConditions($(this).val());
+    });
+
+    $(document).on('click', '#btnAddConditionRow', function() {
+        $('#ccConditionsTbody tr.cc-empty').remove();
+        const idx = $('#ccConditionsTbody tr.cc-row').length;
+        $('#ccConditionsTbody').append(buildConditionRowHtml(idx, { label_en: '', label_ar: '', value_text: '' }));
+        renumberConditionRows();
+        $('#ccConditionsTbody tr.cc-row:last .cc-en').focus();
+    });
+
+    $(document).on('click', '.cc-move-up', function() {
+        const $row = $(this).closest('tr.cc-row');
+        const $prev = $row.prev('tr.cc-row');
+        if ($prev.length) {
+            $row.insertBefore($prev);
+            renumberConditionRows();
+        }
+    });
+
+    $(document).on('click', '.cc-move-down', function() {
+        const $row = $(this).closest('tr.cc-row');
+        const $next = $row.next('tr.cc-row');
+        if ($next.length) {
+            $row.insertAfter($next);
+            renumberConditionRows();
+        }
+    });
+
+    $(document).on('click', '.cc-delete', function() {
+        $(this).closest('tr.cc-row').remove();
+        renumberConditionRows();
+        if (!$('#ccConditionsTbody tr.cc-row').length) {
+            $('#ccConditionsTbody').html('<tr class="cc-empty"><td colspan="5" class="text-center text-muted py-3">No conditions configured. Click "+ Add Condition" to add one.</td></tr>');
+        }
+    });
+
+    $(document).on('click', '#btnSaveContractConditions', function() {
+        const $btn = $(this);
+        const companyId = $('#cc_company_id').val() || '1';
+        const rows = [];
+        $('#ccConditionsTbody tr.cc-row').each(function() {
+            const en  = $.trim($(this).find('.cc-en').val());
+            const ar  = $.trim($(this).find('.cc-ar').val());
+            const val = $.trim($(this).find('.cc-val').val());
+            if (en !== '' || ar !== '' || val !== '') {
+                rows.push({ label_en: en, label_ar: ar, value_text: val });
+            }
+        });
+
+        $btn.prop('disabled', true);
+        $.post('/VehicleStatusController', {
+            action: 'save_contract_conditions',
+            company_id: companyId,
+            conditions: JSON.stringify(rows)
+        }, function(res) {
+            $btn.prop('disabled', false);
+            const d = (typeof res === 'string') ? JSON.parse(res) : res;
+            if (d && d.status) {
+                Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: d.message || 'Conditions saved.', showConfirmButton: false, timer: 2500 });
+                const inst = bootstrap.Modal.getInstance(document.getElementById('contractConditionsModal'));
+                if (inst) inst.hide();
+            } else {
+                Swal.fire('Error', (d && d.message) ? d.message : 'Failed to save conditions.', 'error');
+            }
+        }, 'json').fail(function() {
+            $btn.prop('disabled', false);
+            Swal.fire('Error', 'Network error saving conditions.', 'error');
+        });
+    });
+})();
 </script>
 </body>
 

@@ -524,45 +524,44 @@ $html = '
         <td class="lbl-en">Total Mileage</td>
         <td class="val-mid"><b>' . ($kmUsedVal > 0 ? number_format($kmUsedVal) : '-') . '</b></td>
         <td class="lbl-ar">اجمالي الكيلومتر</td>
-    </tr>
+    </tr>';
+
+require_once __DIR__ . '/../model/common/ContractConditionsHelper.php';
+$dynamicConditions = [];
+try {
+    $ccPdo = new PDO("mysql:host=" . DB_HOST . ";dbname=" . DB_NAME . ";charset=utf8mb4", DB_USER, DB_PASS, [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
+    ]);
+    $dynamicConditions = ContractConditionsHelper::getConditionsByCompany($ccPdo, (int)($data['company_id'] ?? 1), true);
+} catch (\Throwable $e) {
+    $dynamicConditions = ContractConditionsHelper::getDefaultConditions();
+}
+
+$extraDayRateStr = 'BD ' . number_format($unitPriceNum, 3) . '/- For Day';
+if (!empty($dynamicConditions)) {
+    $html .= '
     <tr>
         <td colspan="3" class="cond-hdr">Conditions :</td>
-    </tr>
-    <tr>
-        <td class="lbl-en">Limit of KM Per Day</td>
-        <td class="val-mid">100 KM</td>
-        <td class="lbl-ar">الحد الأقصى للكيلومترات في اليوم</td>
-    </tr>
-    <tr>
-        <td class="lbl-en">Exceeding KM Every 500 KM</td>
-        <td class="val-mid">BD 16.500/-</td>
-        <td class="lbl-ar">تعدي الكيلومتر لكل 500 كم</td>
-    </tr>
-    <tr>
-        <td class="lbl-en">Less Fuel</td>
-        <td class="val-mid">BD 5/-</td>
-        <td class="lbl-ar">إرجاع السيارة بدون وقود</td>
-    </tr>
-    <tr>
-        <td class="lbl-en">Deductible</td>
-        <td class="val-mid">BD 200/-</td>
-        <td class="lbl-ar">مبلغ التحمل</td>
-    </tr>
-    <tr>
-        <td class="lbl-en">Deductible under 25 year</td>
-        <td class="val-mid">BD 500/-</td>
-        <td class="lbl-ar">مبلغ التحمل لعمر أقل من 25 سنة</td>
-    </tr>
-    <tr>
-        <td class="lbl-en">Deductible under 2 years driving Exp</td>
-        <td class="val-mid">BD 500/-</td>
-        <td class="lbl-ar">مبلغ التحمل لخبرة السياقة أقل من سنتين</td>
-    </tr>
-    <tr class="sec-bot">
-        <td class="lbl-en">Rent for Extra days</td>
-        <td class="val-mid">BD ' . number_format($unitPriceNum, 3) . '/- For Day</td>
-        <td class="lbl-ar">مبلغ إيجار الأيام الإضافية</td>
-    </tr>
+    </tr>';
+    $condTotal = count($dynamicConditions);
+    foreach ($dynamicConditions as $cIdx => $cond) {
+        $trCls = ($cIdx === $condTotal - 1) ? ' class="sec-bot"' : '';
+        $lblEn = htmlspecialchars((string)($cond['label_en'] ?? ''), ENT_QUOTES, 'UTF-8');
+        $lblAr = htmlspecialchars((string)($cond['label_ar'] ?? ''), ENT_QUOTES, 'UTF-8');
+        $valRaw = (string)($cond['value_text'] ?? '');
+        $valResolved = str_ireplace('{EXTRA_DAY_RATE}', $extraDayRateStr, $valRaw);
+        $valEsc = htmlspecialchars($valResolved, ENT_QUOTES, 'UTF-8');
+        $html .= '
+    <tr' . $trCls . '>
+        <td class="lbl-en">' . $lblEn . '</td>
+        <td class="val-mid">' . $valEsc . '</td>
+        <td class="lbl-ar">' . $lblAr . '</td>
+    </tr>';
+    }
+}
+
+$html .= '
 </table>
 ';
 

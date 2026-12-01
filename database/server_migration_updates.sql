@@ -236,3 +236,16 @@ ALTER TABLE tbl_company
 ALTER TABLE expensevoucher
     ADD COLUMN IF NOT EXISTS customer_type VARCHAR(100) NULL AFTER customer_cpr_cr,
     ADD COLUMN IF NOT EXISTS customer_account VARCHAR(150) NULL AFTER customer_type;
+
+-- 17. Customizable Print Agreement Conditions (per Company)
+CREATE TABLE IF NOT EXISTS tbl_contract_conditions (
+    ids INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    company_id INT NOT NULL DEFAULT 1,
+    label_en VARCHAR(500) NULL,
+    label_ar VARCHAR(500) NULL,
+    value_text VARCHAR(500) NULL,
+    sort_order INT NOT NULL DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_cc_company_sort (company_id, sort_order)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -32,17 +32,17 @@ if (in_array($_SESSION['role_name'] ?? '', ['Super Admin', 'Administrator']) || 
 $defaultCompanyId = !empty($allowedCompanies) ? $allowedCompanies[0]['ids'] : $loggedInCompanyId;
 $isMultiCompany = count($allowedCompanies) > 1;
 ?>
-<div class="container-fluid px-2 mt-1">
+<div class="container-fluid px-2 mt-0">
 
-  <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mb-1">
-    <button type="button" class="btn btn-sm btn-outline-primary" id="btnOpenContractConditions">
+  <div class="d-flex justify-content-end align-items-center" style="margin-top: -10px; margin-bottom: 4px;">
+    <button type="button" class="btn btn-xs btn-outline-primary" id="btnOpenContractConditions">
       <i class="ri-settings-3-line me-1"></i> Contract Settings
     </button>
   </div>
 
-  <div class="bs-stepper wizard-modern wizard-modern-example mt-2" id="reservationWizard">
+  <div class="bs-stepper wizard-modern wizard-modern-example mt-0" id="reservationWizard">
     <!-- Wizard Header -->
-    <div class="bs-stepper-header">
+    <div class="bs-stepper-header py-1">
       <!-- Step 1 -->
       <div class="step active" data-target="#step-booking-type">
         <button type="button" class="step-trigger">

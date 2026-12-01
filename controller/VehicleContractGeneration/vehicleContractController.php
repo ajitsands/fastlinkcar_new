@@ -812,7 +812,7 @@ class VehiclesContractController
                                 echo json_encode([
                                     "status" => true,
                                     "message" => "Contract Generated Successfully",
-                                    "contract_id" => $this->contract_ids,
+                                    "contract_id" => (int)$this->contract_ids,
                                     "agreement_no" => $existing_agreement_no ?? '',
                                     "customer_code" => $this->customer_data['customer_code'] ?? '',
                                     "data" => $this->ReturnData
@@ -923,6 +923,16 @@ class VehiclesContractController
                                     ]
                                 );
                              if ($this->ReturnData) {
+                                    $inserted_contract_id = (int)$this->varPDOModelObj->varDBPDO->lastInsertId();
+                                    if ($inserted_contract_id <= 0 && !empty($this->booking_ids)) {
+                                        $stmtLookup = $this->varPDOModelObj->selectexecuteQuery(
+                                            "SELECT ids FROM tbl_vehicle_rentout_contracts WHERE booking_ids = :bid ORDER BY ids DESC LIMIT 1",
+                                            [':bid' => $this->booking_ids]
+                                        );
+                                        if ($stmtLookup) {
+                                            $inserted_contract_id = (int)$stmtLookup->fetchColumn();
+                                        }
+                                    }
 
                                     $updateBookingQuery = "
                                         UPDATE tbl_vehicle_bookings
@@ -941,7 +951,6 @@ class VehiclesContractController
                                         $updateBookingParams
                                     );
                                 
-                                    $inserted_contract_id = $this->varPDOModelObj->varDBPDO->lastInsertId();
                                     $inserted_agreement_no = $this->generateAgreementNo($this->varPDOModelObj, $bookingCompanyId, $inserted_contract_id);
 
                                     if ($this->is_rentout == 1) {
@@ -998,7 +1007,7 @@ class VehiclesContractController
                                 echo json_encode([
                                     "status" => true,
                                     "message" => "Contract Generated Successfully",
-                                    "contract_id" => $inserted_contract_id ?? 0,
+                                    "contract_id" => (int)($inserted_contract_id ?? 0),
                                     "agreement_no" => $inserted_agreement_no ?? '',
                                     "customer_code" => $this->customer_data['customer_code'] ?? '',
                                     "data" => $this->ReturnData
@@ -1390,12 +1399,13 @@ class VehiclesContractController
                         $this->ReturnData =
                             $this->varPDOModelObj
                                  ->executeQuery($query, $params);
-                          if ($this->ReturnData) {
+                          if ($this->ReturnData && (int)($this->is_rentout ?? 0) !== 1) {
 
                             $updateBookingQuery = "
                                 UPDATE tbl_vehicle_bookings
                                 SET book_status = 'Confirmed'
                                 WHERE ids = :booking_id
+                                  AND book_status NOT IN ('Rentout', 'Return', 'Returned', 'Closed', 'Cancelled')
                             ";
                         
                             $updateBookingParams = [

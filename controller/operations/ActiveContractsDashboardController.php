@@ -373,6 +373,7 @@ try {
         SELECT
             c.ids,
             c.agreement_no,
+            c.agreement_group_ref_no,
             c.agreement_date,
             c.agreement_status,
             c.quotation_number,
@@ -668,7 +669,7 @@ try {
             'agreement_no'          => $row['agreement_no'] ?? '',
             'agreement_date'        => $row['agreement_date'] ?? '',
             'status'                => $row['agreement_status'] ?? '',
-            'booking_no'            => $row['quotation_number'] ?? '',
+            'booking_no'            => !empty($row['agreement_group_ref_no']) ? $row['agreement_group_ref_no'] : ($row['quotation_number'] ?? ''),
             'booking_ids'           => (int)($row['booking_ids'] ?? 0),
             'vehicle_id'            => (int)($row['vehicle_id'] ?? 0),
             'model_id'              => (int)($row['vehicle_model_id'] ?? 0),
